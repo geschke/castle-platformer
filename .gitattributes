@@ -1,0 +1,2 @@
+# Godot-Dateien immer mit LF, unabhängig von core.autocrlf
+* text=auto eol=lf
