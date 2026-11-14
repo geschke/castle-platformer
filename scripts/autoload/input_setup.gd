@@ -7,7 +7,10 @@ extends Node
 func _ready() -> void:
 	_add("move_left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
 	_add("move_right", [KEY_RIGHT, KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
-	_add("jump", [KEY_SPACE, KEY_UP, KEY_W], [JOY_BUTTON_A], [])
+	# Up/W/Down/S are for climbing and stairs; jumping is Space only.
+	_add("move_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_add("move_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_add("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_add("interact", [KEY_E, KEY_ENTER], [JOY_BUTTON_X], [])
 	_add("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 	_add("quick_save", [KEY_F5], [], [])

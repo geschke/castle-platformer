@@ -62,6 +62,182 @@ func wait_idle() -> void:
 	await frames(5)
 
 
+## Checks that tiles, blocks, doors and spawns of a room lie inside one screen.
+func check_room_fits(file: String) -> void:
+	var r: Node = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+	var screen := Rect2(Vector2.ZERO, r.ROOM_SIZE)
+	var ok := true
+	for layer_name in ["Background", "Tiles"]:
+		var layer := r.get_node_or_null(layer_name) as TileMapLayer
+		if layer:
+			# 720 px = 22.5 rows, so the bottom row may be cut in half.
+			var cells := Rect2i(0, 0, ceili(screen.size.x / 32.0), ceili(screen.size.y / 32.0))
+			ok = ok and cells.encloses(layer.get_used_rect())
+	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items"]:
+		var parent := r.get_node_or_null(group)
+		if parent:
+			for n in parent.get_children():
+				var p: Vector2 = n.position
+				var size: Vector2 = n.get("size") if n.get("size") != null else Vector2.ZERO
+				ok = ok and screen.grow(1).encloses(Rect2(p, size))
+	check(ok, "room '%s' fits into %dx%d" % [file.get_basename(), r.ROOM_SIZE.x, r.ROOM_SIZE.y])
+	r.free()
+
+
+## Teleports the player and lets the areas notice it.
+func place(player: CharacterBody2D, pos: Vector2) -> void:
+	player._stop_climb()
+	player._arrival_frames = 0  # no "arrived on a ladder" grab after a teleport
+	player.global_position = pos
+	player.velocity = Vector2.ZERO
+	await frames(10)
+
+
+## Holds an action until the room changes (or the guard runs out), then waits for the fade.
+func hold_until_room_change(action: String, max_frames: int) -> void:
+	var start_room: String = main.room.room_id
+	Input.action_press(action)
+	var guard := 0
+	while main.room.room_id == start_room and guard < max_frames:
+		await physics_frame
+		guard += 1
+	Input.action_release(action)
+	await wait_idle()
+
+
+func test_controls(player: CharacterBody2D) -> void:
+	print("== Input bindings")
+	var jump_keys: Array = []
+	for ev in InputMap.action_get_events("jump"):
+		if ev is InputEventKey:
+			jump_keys.append(ev.physical_keycode)
+	check(jump_keys == [KEY_SPACE], "jump is bound to Space only")
+	check(InputMap.has_action("move_up") and InputMap.has_action("move_down"), "move_up/move_down exist")
+	var w := InputEventKey.new()
+	w.physical_keycode = KEY_W
+	check(InputMap.event_is_action(w, "move_up") and not InputMap.event_is_action(w, "jump"),
+			"W climbs instead of jumping")
+
+	print("== Ladder")
+	await main._transition("test_climb", "from_room_01", false, false)
+	check(main.room.room_id == "test_climb", "test room loaded")
+	await place(player, Vector2(304, 640))
+	check(player.is_on_floor() and not player.is_climbing(), "player stands in front of the ladder")
+	await hold("move_up", 30)
+	check(player.is_climbing(), "up at a ladder grabs it")
+	var ly := player.global_position.y
+	check(ly < 620.0, "player climbs upwards (y=%.0f)" % ly)
+	await frames(30)
+	check(absf(player.global_position.y - ly) < 1.0, "player stays put on the ladder (no gravity)")
+	await hold("move_up", 120)
+	check(absf(player.global_position.y - 400.0) < 1.0, "climbing stops at the top (y=%.0f)" % player.global_position.y)
+	await hold("move_right", 15)
+	await frames(10)
+	check(not player.is_climbing() and player.is_on_floor() and absf(player.global_position.y - 400.0) < 1.0,
+			"right at the top steps off onto the ledge")
+
+	print("== Ladder down")
+	await place(player, Vector2(328, 400))
+	check(player.is_on_floor(), "player stands on the ledge next to the ladder top")
+	await hold("move_down", 10)
+	check(player.is_climbing(), "down at the top grabs the ladder")
+	await hold("move_down", 150)
+	await frames(5)
+	check(not player.is_climbing() and player.is_on_floor() and absf(player.global_position.y - 640.0) < 1.0,
+			"player climbs down to the floor and lets go")
+
+	print("== No jumping onto ladders")
+	await place(player, Vector2(304, 640))
+	Input.action_press("jump")
+	await frames(8)
+	Input.action_press("move_up")
+	await frames(8)
+	check(not player.is_on_floor() and not player.is_climbing(), "up in the air does not grab the ladder")
+	Input.action_release("move_up")
+	Input.action_release("jump")
+	await frames(60)
+
+	print("== Letting go of a ladder")
+	await place(player, Vector2(304, 640))
+	await hold("move_up", 40)
+	check(player.is_climbing(), "player is on the ladder")
+	await tap("jump")
+	check(not player.is_climbing(), "Space lets go")
+	await frames(60)
+	check(player.is_on_floor() and absf(player.global_position.y - 640.0) < 1.0, "player falls back to the floor")
+
+	print("== Ladder across rooms")
+	await place(player, Vector2(656, 640))
+	await hold_until_room_change("move_up", 400)
+	check(main.room.room_id == "test_climb_upper", "climbing up leads to the upper room")
+	await frames(5)
+	check(player.is_climbing(), "player arrives on the ladder")
+	var uy := player.global_position.y
+	await frames(30)
+	check(absf(player.global_position.y - uy) < 1.0, "player does not fall after arriving")
+	await hold_until_room_change("move_down", 400)
+	check(main.room.room_id == "test_climb", "climbing down leads back")
+	await frames(5)
+	check(player.is_climbing() and absf(player.global_position.y - 40.0) < 2.0, "player arrives at the top of the ladder")
+
+	print("== Ladder top over a shaft")
+	await main._transition("test_climb_upper", "from_below", false, false)
+	await place(player, Vector2(610, 400))
+	await hold("move_right", 12)
+	await frames(30)
+	check(absf(player.global_position.x - 656.0) < 16.0 and player.is_on_floor()
+			and absf(player.global_position.y - 400.0) < 1.0,
+			"player can stand on the ladder top above the shaft (x=%.0f y=%.0f)" % [player.global_position.x, player.global_position.y])
+	await hold("move_down", 20)
+	check(player.is_climbing() and player.global_position.y > 420.0, "down climbs through the ladder top")
+
+	print("== Falling out of the room")
+	await tap("jump")  # let go inside the shaft
+	await frames(120)
+	# The safe position is the ladder top, so the player may be holding the ladder again.
+	check(absf(player.global_position.y - 400.0) < 1.0 and (player.is_on_floor() or player.is_climbing()),
+			"player is reset to the safe position (y=%.0f)" % player.global_position.y)
+
+	print("== Stairs")
+	await main._transition("room_01", "start", false, false)
+	await place(player, Vector2(700, 640))
+	await tap("move_left")
+	await tap("move_up")
+	await frames(10)
+	check(main.room.room_id == "room_01" and not main._changing, "left/right and up do not take stairs down")
+	await tap("move_down")
+	await wait_idle()
+	check(main.room.room_id == "test_climb", "down takes the stairs to the test room")
+	check(absf(player.global_position.x - 180.0) < 2.0, "player appears at spawn 'from_room_01'")
+	await place(player, Vector2(100, 640))
+	await tap("move_up")
+	await wait_idle()
+	check(main.room.room_id == "room_01", "up takes the stairs back")
+	check(absf(player.global_position.x - 780.0) < 2.0, "player appears at spawn 'from_test_climb'")
+
+	print("== Rope")
+	await main._transition("test_climb", "from_room_01", false, false)
+	await place(player, Vector2(950, 300))
+	Input.action_press("move_right")
+	var guard := 0
+	while not player.is_climbing() and guard < 30:
+		await physics_frame
+		guard += 1
+	Input.action_release("move_right")
+	check(player.is_climbing() and absf(player.global_position.x - 980.0) < 0.5, "player grabs the rope in the air")
+	var ry := player.global_position.y
+	await frames(30)
+	check(player.is_climbing() and absf(player.global_position.y - ry) < 1.0, "player holds on to the rope")
+	Input.action_press("move_right")
+	await tap("jump")
+	check(not player.is_climbing(), "Space lets go of the rope")
+	await frames(10)
+	check(not player.is_climbing() and player.global_position.x > 1000.0,
+			"player jumps off to the right without grabbing again (x=%.0f)" % player.global_position.x)
+	Input.action_release("move_right")
+	await frames(90)
+
+
 func _run() -> void:
 	wipe_saves()
 	game_state = root.get_node("GameState")
@@ -77,6 +253,12 @@ func _run() -> void:
 	check(game_state.has_position, "safe position was set")
 	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
 	check(tiles != null and tiles.get_used_cells().size() > 200, "entrance hall is built from tiles")
+
+	print("== Every room fits on one screen (no scrolling)")
+	check(player.get_node_or_null("Camera2D") == null, "no camera follows the player")
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() == "tscn":
+			check_room_fits(file)
 
 	print("== Walking and jumping")
 	var x0 := player.global_position.x
@@ -94,14 +276,14 @@ func _run() -> void:
 	check(player.is_on_floor(), "player lands again")
 
 	print("== Locked door without key")
-	player.global_position = Vector2(1000, 640)
+	player.global_position = Vector2(920, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
 	check(main.room.room_id == "room_01", "treasury door stays shut")
 
 	print("== Room change")
-	player.global_position = Vector2(1480, 640)
+	player.global_position = Vector2(1180, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
@@ -125,7 +307,7 @@ func _run() -> void:
 	await tap("interact")
 	await wait_idle()
 	check(main.room.room_id == "room_01", "back in the entrance hall")
-	player.global_position = Vector2(1000, 640)
+	player.global_position = Vector2(920, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
@@ -218,6 +400,9 @@ func _run() -> void:
 	game_state.has_position = true
 	main._place_room("does_not_exist", "start", true)
 	check(main.room.room_id == "room_01", "falls back to the default room")
+	await frames(10)
+
+	await test_controls(player)
 
 	print()
 	if failures == 0:

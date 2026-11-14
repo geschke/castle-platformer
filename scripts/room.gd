@@ -12,8 +12,10 @@ extends Node2D
 
 @export var room_id: String = ""
 @export var room_title: String = ""
-## Camera limits in pixels (default: one screen).
-@export var bounds: Rect2 = Rect2(0, 0, 1280, 720)
+
+## Every room is exactly one screen, always shown in full. There is no camera and no
+## scrolling: (0, 0) is the top left corner of the screen.
+const ROOM_SIZE := Vector2(1280, 720)
 
 
 func _enter_tree() -> void:
@@ -33,4 +35,4 @@ func get_spawn_position(spawn_name: String) -> Vector2:
 		if marker:
 			return marker.global_position
 	push_warning("Room '%s': spawn '%s' not found." % [room_id, spawn_name])
-	return bounds.position + Vector2(100, 100)
+	return Vector2(100, 100)

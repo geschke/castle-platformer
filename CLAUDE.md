@@ -10,13 +10,19 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - 2D-Plattformer für Gelegenheitsspieler, Inspiration: Midnight Mansion (Einzelentwickler-Klassiker).
 - Kurze Sitzungen (10 bis 30 Minuten), keine Story, keine große Einarbeitung, faire Gegner.
 - Ein großes Schloss zum Erkunden: Schlüssel und Türen, Geheimgänge, die man entdecken muss.
-- Geplante Entspannungsstufe: gleiche Räume, aber ohne Gegner und Gefahren.
+  Bildschirmgroße Räume, kein Scrolling. Auch Räume im Freien (Burghof, Außenanlagen).
+- Spielmodi (u. a. ein Entspannungsmodus ohne Gegner), siehe Abschnitt "Beschlossen, noch nicht gebaut".
 - Komplett offline, Einzelspieler. Kein Level-Editor für Spieler (nur für Ralf, im Godot-Editor).
 - Start klein: ein Schloss, fünf Level. Weitere Schlösser später als zusätzliche Räume.
 - Plattform: Windows zuerst, Mac später (nur Export-Schritt, nichts Windows-Spezifisches einbauen).
 - Optik: reines 2D, **zeitgemäß gemalt, keine Pixelart** (Entscheidung Ralf, 14.11.2026). Das Spiel ist
   von der Mechanik her schon retro, die Grafik darf moderner sein; Retro-Pixelart nur, weil sie gerade
   angesagt ist, will Ralf nicht. Pixelart-Variante wurde getestet und verworfen.
+- Midnight-Mansion-Screenshots dienen nur als Stimmungsbild: nichts nachbauen, nicht als KI-Bildvorlage
+  verwenden. Nicht jeder Raum braucht eine eigene Farbwelt, ein Tile-Satz für innen und einer für außen
+  reichen als Basis.
+- Setting ist eine Burg: **kein Lava, keine Lianen** (nur Seile). Gefahren sind Wasserlöcher, Fallgruben,
+  dunkle Abgründe, Gitter, später evtl. Strom.
 
 ## Technik und Regeln
 
@@ -32,15 +38,30 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 ## Architektur
 
 - **Ein Raum = eine Szene** unter `scenes/rooms/<room_id>.tscn`. Dateiname = `room_id`.
+- **Ein Raum = genau ein Bildschirm** (1280×720 = 40×22,5 Kacheln, `ROOM_SIZE` in `room.gd`). Es gibt keine
+  Kamera und kein Scrolling, (0, 0) ist die linke obere Bildschirmecke. Der Smoke-Test prüft, dass jeder Raum passt.
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
   (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.
 - Dinge im Raum (Türen, Schlüssel, Geheimgänge) identifizieren sich über `<room_id>/<Knotenname>`.
   Knotennamen in einem Raum deshalb eindeutig lassen und nach dem Veröffentlichen nicht umbenennen.
-- **Gegner werden nicht gespeichert**, sie starten beim Betreten eines Raums neu.
+- **Gegner:** Das Würfelergebnis pro Raum und besiegte Gegner werden gespeichert
+  (siehe "Gegner" unten). Das ersetzt die frühere Regel "Gegner starten beim Betreten neu".
 - Kollisionsebenen: 1 = Welt (Blöcke), 2 = Spielfigur. Bereiche (Türen, Schlüssel, Geheimgänge) prüfen Ebene 2.
-- Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür und Spawn = Füße (unten Mitte).
+- Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür, Treppe und Spawn = Füße (unten Mitte).
+  Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
+- **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
+  ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür.
+- **Leiter und Seil** sind `scenes/climbable.tscn` (`climbable.gd`, Gruppe `climbable`, `kind` = `ladder`/`rope`).
+  Die Bereiche melden sich bei der Figur, die Regeln zum Greifen stehen in `player.gd` (Zustand `CLIMB`).
+  Leiter am Raumrand: `exit_up_room/_spawn` bzw. `exit_down_room/_spawn`. Der Ziel-Spawn muss im
+  Leiterbereich des Zielraums liegen, dann hängt die Figur bei Ankunft an der Leiter.
+  Leitern brauchen einen offenen Schacht. Der Leiterkopf ist eine Einweg-Plattform (von oben trittfest),
+  beim Klettern ignoriert die Figur ihn.
+- Sicherheitsnetz in `main.gd`: Wer unten aus dem Raum fällt, kommt zurück an die sichere Position
+  (wird mit den Gruben in Schritt 2 ersetzt).
+- Testräume `test_climb` und `test_climb_upper` (Greybox), erreichbar über die Treppe „Test room“ in `room_01`.
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -58,6 +79,81 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Gespeichert wird immer die **letzte sichere Position** (Figur stand stabil am Boden), nicht die aktuelle.
 - Dateien werden erst als `.tmp` geschrieben und dann umbenannt. Beim Laden wird bei Defekt auf `.tmp` zurückgegriffen.
 - Nach dem Laden kein sofortiger Autosave.
+- Dass man nach einem Verlust den letzten Autosave laden kann, ist bewusst akzeptiert ("der Umweg ist der Preis").
+- Im Game Over wird nicht autogespeichert, sonst würde der Umweg über den Autosave zerstört.
+
+## Beschlossen, noch nicht gebaut
+
+Design-Entscheidungen von Ralf (14.11.2026). Reihenfolge der Umsetzung siehe "Nächste Schritte".
+Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
+
+### Steuerung (gebaut)
+
+| Aktion | Tasten |
+|---|---|
+| Laufen | links/rechts, A/D, Stick |
+| Springen | **nur Leertaste** (Controller: A). Pfeil hoch und W springen NICHT mehr, sie sind fürs Klettern frei |
+| Klettern, Treppe | hoch/runter, W/S, Stick |
+| Tür öffnen | E oder Enter (Controller: X) |
+
+Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
+
+### Verbindungen zwischen Räumen und Klettern (gebaut bis auf Hebel, Sperren, Zugbrücke)
+
+- **Tür:** E/Enter, wie gebaut. Optional mit Schlüssel.
+- **Treppe:** eine Markierung im Raum. Nur hoch/runter auf dem Cursor löst sie aus, links/rechts bleibt
+  normales Laufen. Führt in einen anderen Raum. Gleiche Daten wie die Tür (Ziel-Raum, Ziel-Spawn, optional Schlüssel).
+- **Leiter:** Davorstehen, hoch/runter drücken, klettern. Kein Anspringen. Innerhalb eines Raums ein Kletterbereich.
+  Eine Leiter am Raumrand führt beim Erreichen des Endes in den nächsten Raum.
+- **Seil:** In der Luft anspringen (Richtung + Leertaste) und festhalten, loslassen mit Sprung zur Seite.
+  Wann genau die Figur zupackt, soll ein einstellbarer Wert sein und beim Spielen getunt werden.
+- Leiter und Seil sind technisch beide ein Kletterbereich, nur die Regel zum Festhalten unterscheidet sich.
+- **Lesbarkeitsregel:** Alles, was Räume verbindet (Tür, Treppe, Leiter), sieht einladend und gestaltet aus.
+  Eine Gefahr (Fallgrube, Wasserloch) ist ein düsteres Nichts am unteren Rand und hat nie eine Leiter oder Treppe.
+- Wer in eine Grube fällt, landet NICHT in einem Keller. Keller erreicht man nur über Treppen und Leitern.
+- Weitere Bausteine: **Hebel und Sperren** (Zustand wird gespeichert), **Zugbrücke** (Plattform, per Hebel hoch/runter).
+
+### Leben, Gefahren, Fallschaden
+
+- Standard: 5 Leben. Ab einer bestimmten Münzenzahl später ein Extraleben (spätere Priorität).
+- Fallschaden: Wer von zu hoch stürzt, verliert ein Leben. Die Höhe ist ein einstellbarer Wert.
+- Fallgrube, Wasserloch, Gitter: Leben verloren, Neustart an der letzten sicheren Position.
+- **Bei 0 Leben ist das Spiel zu Ende** (Game Over, außer im Modus Entspannt). Game-Over-Bildschirm
+  mit New game, Load, Quit. Im Game Over kein Autosave.
+- **Münzen:** werden gezählt, angezeigt und gespeichert. Geldsäcke und Schriftrolle erst später.
+- **Karte:** füllt sich beim Betreten der Räume automatisch (kein Zeichnen). Dafür bekommt jeder Raum später eine Kartenposition.
+
+### Spielmodi
+
+- Der Modus wird beim Spielstart gewählt, im Spielstand gespeichert und nicht mitten im Spiel gewechselt
+  (später evtl. nur Wechsel zu leichter, noch nicht entschieden).
+- **Entspannt (relaxed):** keine Gegner (auch keine festen), unendlich Leben mit Unendlich-Anzeige. Feste Hindernisse
+  wie Fallgruben sind da, kosten aber kein Leben, man wird nur zurückgesetzt.
+- **Anfänger (beginner):** 0 bis 4 Gegner pro Raum (feste und besiegbare zusammen).
+- Später: Fortgeschritten (5 bis 10) und Experte (10 bis 20). Zahlen sind beliebig und werden an einer einzigen Stelle gepflegt.
+- Zuerst werden nur Entspannt und Anfänger gebaut.
+
+### Gegner
+
+- Jeder Raum hat feste **Gegner-Plätze**, jeder Platz hat eine Art (Läufer, Flieger, Spinne am Faden ...).
+  Der Modus bestimmt nur, wie viele Plätze belegt werden. Mehr als die vorhandenen Plätze gibt es nie,
+  dadurch überlagern sich nie zwei Gegner an einer Stelle. Zufallsauswahl mit Mindestabstand zum Eingang,
+  nach dem Betreten kurze Schonzeit.
+- **Der Wurf passiert einmal pro Raum beim ersten Betreten und wird im Spielstand gespeichert**
+  (welche Plätze belegt sind, welche Gegner besiegt sind). Neuladen würfelt nicht neu.
+- **Besiegbare Gegner** (Mario-Prinzip): Von oben draufspringen besiegt sie, von der Seite berührt kostet ein Leben.
+  Großzügige Trefferfläche, nach einem Treffer kurz unverwundbar. Besiegte bleiben besiegt, auch bei Rückkehr in den Raum.
+  Bewegung der besiegbaren Gegner ist noch nicht definiert.
+- **Feste Gegner:** feste Regel, nicht besiegbar, man weicht per Timing aus. Erstes Beispiel: Spinne am Faden
+  (z. B. 2 s oben, dann runter, dann zurück). Mehrere Spinnen im Raum bekommen unterschiedliche Startphasen.
+
+### Rüstung
+
+- Der Held findet irgendwo eine Rüstung (in einem Raum oder Geheimraum, ggf. hinter einem Schlüssel) und zieht sie an.
+- Die Rüstung bleibt dauerhaft. Wo der Held sonst ein Leben verlieren würde, verliert er stattdessen die Rüstung
+  (auch bei Fallgruben: Rüstung weg, Neustart an der sicheren Position).
+- Später evtl.: langsamer mit Rüstung. Jetzt noch nicht.
+- Zustand "gerüstet" gehört in den Spielstand.
 
 ## Grafik und Lizenzen
 
@@ -83,12 +179,20 @@ godot --headless --path . -s tests/smoke_test.gd
 
 ## Nächste Schritte
 
-1. Grafik: Technik und Stil stehen (gemalt, Platzhalter-Tiles). Offen: eigene Fotos als Quellbilder,
-   Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,
-   Figur, Türen und Gegner im selben Stil.
-2. Gegner und Entspannungsstufe.
-3. Karte, die sich beim Erkunden füllt.
-4. Fünf Level, Playtests, Sound, Windows-Export.
+Reihenfolge (mit Ralf abgestimmt):
+
+1. ~~**Steuerung:** Springen nur Leertaste, Hoch/Runter-Aktionen, Leitern, Treppen, ein Beispiel-Seil. Mit Testraum.~~
+   Erledigt. Tuning (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP`) nach Ralfs Spieltest.
+2. **Regelwerk:** Leben, Fallschaden, Fallgrube, Neustart an sicherer Position, Münzen, Anzeige, Game Over.
+   Modus Entspannt/Anfänger beim Spielstart wählbar.
+3. **Feste Gegner:** Gegner-Plätze, Würfeln pro Raum mit Speichern, Spinne.
+4. **Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.
+5. **Rüstung.**
+6. Danach: Hebel, Sperren, Zugbrücke, automatische Karte, fünf Level, Playtests, Sound, Windows-Export.
+
+Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
+Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,
+Figur, Türen und Gegner im selben Stil.
 
 ## Umgang miteinander
 

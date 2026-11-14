@@ -10,7 +10,6 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
 var room: Node2D
 var player: CharacterBody2D
-var camera: Camera2D
 
 var _changing: bool = false
 
@@ -18,7 +17,6 @@ var _changing: bool = false
 func _ready() -> void:
 	player = PLAYER_SCENE.instantiate()
 	world.add_child(player)
-	camera = player.get_node("Camera2D")
 
 	GameState.room_change_requested.connect(_on_room_change_requested)
 	SaveManager.loaded.connect(_on_save_loaded)
@@ -44,6 +42,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("quick_load"):
 		if not SaveManager.load_path(SaveManager.MANUAL_PATH):
 			GameState.toast.emit("No manual save found")
+
+
+func _physics_process(_delta: float) -> void:
+	# Safety net until pits exist (step 2): falling out of the room resets the player
+	# to the last safe position.
+	if _changing or room == null:
+		return
+	if player.global_position.y > room.ROOM_SIZE.y + 64.0 and GameState.has_position:
+		player.global_position = GameState.player_position
+		player.reset_motion()
 
 
 func new_game() -> void:
@@ -101,17 +109,8 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 	else:
 		pos = room.get_spawn_position(spawn)
 	player.global_position = pos
-	player.velocity = Vector2.ZERO
+	player.reset_motion()
 	GameState.set_safe_position(pos)
 
-	_apply_camera_limits(room.bounds)
 	hud.show_room_title(room.room_title)
 	GameState.hint_changed.emit("")
-
-
-func _apply_camera_limits(bounds: Rect2) -> void:
-	camera.limit_left = int(bounds.position.x)
-	camera.limit_top = int(bounds.position.y)
-	camera.limit_right = int(bounds.end.x)
-	camera.limit_bottom = int(bounds.end.y)
-	camera.reset_smoothing()

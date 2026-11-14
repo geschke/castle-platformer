@@ -16,7 +16,8 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Aktion | Tastatur | Controller |
 |---|---|---|
 | Laufen | Pfeiltasten / A D | Stick / Steuerkreuz |
-| Springen | Leertaste / W / Pfeil hoch | A |
+| Springen | Leertaste | A |
+| Klettern, Treppe | Pfeil hoch/runter / W S | Stick / Steuerkreuz |
 | Tür öffnen | E / Enter | X |
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
@@ -27,6 +28,8 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
 - Drei Testräume: Eingangshalle, Bibliothek, Schatzkammer.
 - Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.
+- Leitern (auch über Raumgrenzen), Treppen und Seile. Testraum über die Treppe „Test room“
+  in der Eingangshalle. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
 - Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
 - Rote Schlüssel öffnen die Tür zur Schatzkammer.
 
@@ -92,7 +95,7 @@ Ergebnis ist `assets/tiles/atlas.png` mit 32-px-Kacheln.
 godot --headless --path . -s tests/smoke_test.gd
 ```
 
-Prüft Laufen, Springen, Türen, Schlüssel, Geheimgang, Speichern/Laden, Autosave-Rotation und defekte Dateien.
+Prüft Laufen, Springen, Klettern (Leiter, Seil), Treppen, Türen, Schlüssel, Geheimgang, Speichern/Laden, Autosave-Rotation und defekte Dateien.
 **Achtung:** Der Test löscht die Spielstände im `user://`-Ordner.
 
 ## Lizenz

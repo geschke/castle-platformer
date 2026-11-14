@@ -1,0 +1,89 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="4"]
+
+[node name="TestClimb" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_climb"
+room_title = "Test: Climbing"
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1280, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="CeilingLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(640, 32)
+
+[node name="CeilingRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(672, 0)
+size = Vector2(608, 32)
+
+[node name="LedgeLeft" parent="Solids" instance=ExtResource("2")]
+position = Vector2(192, 400)
+size = Vector2(96, 24)
+
+[node name="LedgeRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(320, 400)
+size = Vector2(192, 24)
+
+[node name="PillarLeft" parent="Solids" instance=ExtResource("2")]
+position = Vector2(760, 544)
+size = Vector2(120, 96)
+
+[node name="PillarRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1080, 544)
+size = Vector2(168, 96)
+
+[node name="Climbables" type="Node2D" parent="."]
+
+[node name="Ladder" parent="Climbables" instance=ExtResource("4")]
+position = Vector2(304, 400)
+height = 240.0
+
+[node name="LadderUp" parent="Climbables" instance=ExtResource("4")]
+position = Vector2(656, 0)
+height = 640.0
+exit_up_room = "test_climb_upper"
+exit_up_spawn = "from_below"
+
+[node name="Rope" parent="Climbables" instance=ExtResource("4")]
+position = Vector2(980, 32)
+kind = "rope"
+height = 460.0
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToRoom01" parent="Doors" instance=ExtResource("3")]
+position = Vector2(100, 640)
+target_room = "room_01"
+target_spawn = "from_test_climb"
+label = "Entrance Hall"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_room_01" type="Marker2D" parent="Spawns"]
+position = Vector2(180, 640)
+
+[node name="from_above" type="Marker2D" parent="Spawns"]
+position = Vector2(656, 40)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 450.0
+offset_right = 560.0
+offset_bottom = 530.0
+theme_override_font_sizes/font_size = 16
+text = "Ladder: Up/Down, Space lets go
+Rope: jump at it, Space + direction jumps off"

@@ -1,9 +1,12 @@
 extends Area2D
-## Door. Origin = feet (bottom center). Opened with E (or X on a controller).
-## A door only knows where it leads and whether it needs a key.
+## Door or stairs. Origin = feet (bottom center).
+## A door is opened with E (or X on a controller); stairs are taken with up or down.
+## Both only know where they lead and whether they need a key.
 ## Once unlocked it stays open (stored in the save game).
 ## The key is not consumed and also fits other doors of the same color.
 
+## door = E/Enter, stairs_up = up, stairs_down = down. Left/right never triggers anything.
+@export_enum("door", "stairs_up", "stairs_down") var kind: String = "door"
 @export var target_room: String = ""
 @export var target_spawn: String = "start"
 ## Empty = not locked. Otherwise the key color: red, blue, green, yellow.
@@ -22,8 +25,17 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _player_inside and Input.is_action_just_pressed("interact"):
+	if _player_inside and Input.is_action_just_pressed(_trigger_action()):
 		_try_open()
+
+
+func _trigger_action() -> String:
+	match kind:
+		"stairs_up":
+			return "move_up"
+		"stairs_down":
+			return "move_down"
+	return "interact"
 
 
 func _door_id() -> String:
@@ -53,13 +65,15 @@ func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player"):
 		return
 	_player_inside = true
+	var key_name := {"door": "E", "stairs_up": "Up", "stairs_down": "Down"}[kind] as String
 	if _is_locked():
 		if GameState.has_key(required_key):
-			GameState.hint_changed.emit("E: Unlock")
+			GameState.hint_changed.emit("%s: Unlock" % key_name)
 		else:
 			GameState.hint_changed.emit("Locked – you need %s" % GameState.key_phrase(required_key))
 	else:
-		GameState.hint_changed.emit("E: Open door")
+		var verb := {"door": "Open door", "stairs_up": "Go upstairs", "stairs_down": "Go downstairs"}[kind] as String
+		GameState.hint_changed.emit("%s: %s" % [key_name, verb])
 
 
 func _on_body_exited(body: Node) -> void:
@@ -76,10 +90,29 @@ func _draw() -> void:
 		body_color = GameState.key_color(required_key).darkened(0.35)
 	if required_key != "" and not locked:
 		body_color = Color(0.10, 0.08, 0.12)  # unlocked: dark doorway
-	draw_rect(Rect2(-24, -80, 48, 80), body_color)
-	draw_rect(Rect2(-24, -80, 48, 80), body_color.lightened(0.35), false, 3.0)
+	if kind == "door":
+		draw_rect(Rect2(-24, -80, 48, 80), body_color)
+		draw_rect(Rect2(-24, -80, 48, 80), body_color.lightened(0.35), false, 3.0)
+	else:
+		_draw_stairs(body_color, kind == "stairs_up")
 	if locked:
 		draw_circle(Vector2(12, -38), 5.0, Color(0.95, 0.85, 0.4))
 	if label != "":
 		draw_string(ThemeDB.fallback_font, Vector2(-60, -90), label,
 				HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(0.9, 0.9, 0.9))
+
+
+## Archway with steps and an arrow (placeholder).
+func _draw_stairs(color: Color, up: bool) -> void:
+	draw_rect(Rect2(-32, -80, 64, 80), Color(0.08, 0.07, 0.10))
+	var steps := 5
+	for i in steps:
+		var h := 80.0 * (i + 1) / steps if up else 80.0 * (steps - i) / steps
+		var w := 64.0 / steps
+		draw_rect(Rect2(-32 + i * w, -h * 0.6, w, h * 0.6), color.lightened(0.1 * i))
+	draw_rect(Rect2(-32, -80, 64, 80), color.lightened(0.35), false, 3.0)
+	var tip := Vector2(0, -72) if up else Vector2(0, -52)
+	var dir := -1.0 if up else 1.0
+	draw_colored_polygon(PackedVector2Array([
+		tip, tip + Vector2(-10, -12 * dir), tip + Vector2(10, -12 * dir),
+	]), Color(0.95, 0.9, 0.7))

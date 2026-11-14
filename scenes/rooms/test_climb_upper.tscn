@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="3"]
+
+[node name="TestClimbUpper" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_climb_upper"
+room_title = "Test: Upper Floor"
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="BlockLeft" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 400)
+size = Vector2(640, 320)
+
+[node name="BlockRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(672, 400)
+size = Vector2(608, 320)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 400)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 400)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="Climbables" type="Node2D" parent="."]
+
+[node name="LadderDown" parent="Climbables" instance=ExtResource("3")]
+position = Vector2(656, 400)
+height = 320.0
+exit_down_room = "test_climb"
+exit_down_spawn = "from_above"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_below" type="Marker2D" parent="Spawns"]
+position = Vector2(656, 700)
