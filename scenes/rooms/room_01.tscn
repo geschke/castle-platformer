@@ -7,7 +7,7 @@
 [node name="Room01" type="Node2D" unique_id=1532816433]
 script = ExtResource("1")
 room_id = "room_01"
-room_title = "Eingangshalle"
+room_title = "Entrance Hall"
 bounds = Rect2(0, 0, 1600, 720)
 
 [node name="Background" type="TileMapLayer" parent="." unique_id=503609284]
@@ -24,14 +24,14 @@ tile_set = ExtResource("2_apclf")
 position = Vector2(1480, 640)
 target_room = "room_02"
 target_spawn = "from_room_01"
-label = "Bibliothek"
+label = "Library"
 
 [node name="ToRoom03" parent="Doors" unique_id=1706811060 instance=ExtResource("3")]
 position = Vector2(1000, 640)
 target_room = "room_03"
 target_spawn = "from_room_01"
-required_key = "rot"
-label = "Schatzkammer"
+required_key = "red"
+label = "Treasury"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=790693106]
 
@@ -50,7 +50,7 @@ offset_top = 540.0
 offset_right = 560.0
 offset_bottom = 620.0
 theme_override_font_sizes/font_size = 18
-text = "Laufen: Pfeiltasten / A D
-Springen: Leertaste
-Tür öffnen: E
-Menü: Esc"
+text = "Walk: arrow keys / A D
+Jump: Space
+Open door: E
+Menu: Esc"

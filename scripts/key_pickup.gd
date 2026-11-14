@@ -1,9 +1,8 @@
 extends Area2D
-## Schlüssel zum Einsammeln. Wurde er einmal genommen, erscheint er nicht mehr
-## (auch nach Speichern und Laden).
+## Collectible key. Once taken it never reappears (also after saving and loading).
 
-## rot, blau, gruen oder gelb
-@export var key_color: String = "rot"
+## red, blue, green or yellow
+@export var key_color: String = "red"
 
 
 func _ready() -> void:
@@ -29,7 +28,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	GameState.collect(_item_id())
 	GameState.add_key(key_color)
-	GameState.toast.emit("Du hast %s gefunden!" % GameState.key_phrase(key_color, true))
+	GameState.toast.emit("You found %s!" % GameState.key_phrase(key_color))
 	queue_free()
 
 

@@ -1,7 +1,9 @@
 # CLAUDE.md – Castle Platformer (Arbeitstitel)
 
-Projektkontext für Claude. Der Besitzer heißt Ralf. Sprache im Gespräch, in Kommentaren und in
-Spieltexten: Deutsch (Umlaute verwenden).
+Projektkontext für Claude. Der Besitzer heißt Ralf. Gespräch und Doku (CLAUDE.md, README): Deutsch.
+**Kommentare im Quelltext: Englisch.** **Alle Ausgaben (Spieltexte, Meldungen, Logs, Test-Ausgaben): Englisch.**
+Mehrsprachigkeit (i18n, Umschaltung u. a. auf Deutsch) kommt später; bis dahin reicht Englisch.
+Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue`).
 
 ## Vision
 
@@ -29,7 +31,7 @@ Spieltexten: Deutsch (Umlaute verwenden).
 
 - **Ein Raum = eine Szene** unter `scenes/rooms/<room_id>.tscn`. Dateiname = `room_id`.
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
-  (`rot`, `blau`, `gruen`, `gelb`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
+  (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.
 - Dinge im Raum (Türen, Schlüssel, Geheimgänge) identifizieren sich über `<room_id>/<Knotenname>`.
@@ -38,14 +40,14 @@ Spieltexten: Deutsch (Umlaute verwenden).
 - Kollisionsebenen: 1 = Welt (Blöcke), 2 = Spielfigur. Bereiche (Türen, Schlüssel, Geheimgänge) prüfen Ebene 2.
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür und Spawn = Füße (unten Mitte).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
-  ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stein“/„Holz“, Kollision Ebene 1).
+  ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
   `room_02`/`room_03` nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
 - Tiles entstehen mit `godot --headless --path . -s tools/build_tiles.gd` aus den nahtlosen
   Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis: zwei
   Atlanten mit gleichem Layout (`atlas_painted.png` 32 px, `atlas_retro.png` 16 px mit Palette, 2-fach).
   Das TileSet nur neu bauen (`-- --tileset`), wenn sich das Atlas-Layout ändert.
-- **Grafik-Test läuft:** F2 schaltet im Spiel zwischen „Gemalt“ und „Retro“ (`main.gd`,
+- **Grafik-Test läuft:** F2 schaltet im Spiel zwischen „Painted“ und „Retro“ (`main.gd`,
   `toggle_tile_style`). Das ist provisorisch und fliegt raus, sobald Ralf den Stil entschieden hat.
 - `SecretWall` zeichnet noch ein Rechteck. In gekachelten Räumen muss sie später wie die Wand aussehen.
 

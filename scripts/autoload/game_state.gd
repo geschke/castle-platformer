@@ -1,7 +1,7 @@
 extends Node
-## Der komplette Spielstand als reine Daten.
-## Alles, was gespeichert werden soll, steht hier und in to_dict()/from_dict().
-## Gegner werden bewusst NICHT gespeichert, sie starten beim Betreten eines Raums neu.
+## The complete game state as plain data.
+## Everything that should be saved lives here and in to_dict()/from_dict().
+## Enemies are deliberately NOT saved; they respawn whenever a room is entered.
 
 signal keys_changed
 signal hint_changed(text: String)
@@ -11,19 +11,18 @@ signal room_change_requested(room_id: String, spawn: String)
 const DEFAULT_ROOM := "room_01"
 const DEFAULT_SPAWN := "start"
 
-## Schlüsselfarben: Id -> Anzeigefarbe und Wortstamm für Meldungen ("rot" -> "roten").
+## Key colors: id -> display color. The id doubles as the color word in messages.
 const KEY_COLORS := {
-	"rot": Color(0.86, 0.26, 0.26),
-	"blau": Color(0.30, 0.50, 0.90),
-	"gruen": Color(0.30, 0.78, 0.40),
-	"gelb": Color(0.93, 0.82, 0.28),
+	"red": Color(0.86, 0.26, 0.26),
+	"blue": Color(0.30, 0.50, 0.90),
+	"green": Color(0.30, 0.78, 0.40),
+	"yellow": Color(0.93, 0.82, 0.28),
 }
-const KEY_STEMS := {"rot": "rot", "blau": "blau", "gruen": "grün", "gelb": "gelb"}
 
 var current_room: String = DEFAULT_ROOM
 var current_room_title: String = ""
-## Letzte sichere Position (Figur stand stabil am Boden). Wird beim Speichern verwendet,
-## damit man nie mitten im Sprung oder in einer Gefahrenzone wieder einsteigt.
+## Last safe position (player stood steadily on the ground). Used when saving,
+## so you never resume mid-jump or inside a hazard.
 var player_position: Vector2 = Vector2.ZERO
 var has_position: bool = false
 var keys: Array[String] = []
@@ -46,7 +45,7 @@ func reset() -> void:
 	keys_changed.emit()
 
 
-# --- Schlüssel ---------------------------------------------------------------
+# --- Keys --------------------------------------------------------------------
 
 func add_key(color: String) -> void:
 	if not keys.has(color):
@@ -62,13 +61,12 @@ func key_color(color: String) -> Color:
 	return KEY_COLORS.get(color, Color.WHITE)
 
 
-## "der rote Schlüssel" bzw. mit accusative=true "den roten Schlüssel".
-func key_phrase(color: String, accusative: bool = false) -> String:
-	var stem: String = KEY_STEMS.get(color, color)
-	return ("den %sen Schlüssel" if accusative else "der %se Schlüssel") % stem
+## "the red key"
+func key_phrase(color: String) -> String:
+	return "the %s key" % color
 
 
-# --- Türen, Fundstücke, Geheimgänge ------------------------------------------
+# --- Doors, items, secret passages -------------------------------------------
 
 func unlock_door(id: String) -> void:
 	if not unlocked_doors.has(id):
@@ -107,7 +105,7 @@ func set_safe_position(pos: Vector2) -> void:
 	has_position = true
 
 
-# --- Serialisierung ----------------------------------------------------------
+# --- Serialization -----------------------------------------------------------
 
 func to_dict() -> Dictionary:
 	return {
@@ -139,7 +137,7 @@ func from_dict(d: Dictionary) -> void:
 	keys_changed.emit()
 
 
-## JSON liefert untypisierte Arrays, wir brauchen Array[String].
+## JSON yields untyped arrays; we need Array[String].
 func _strings(value: Variant) -> Array[String]:
 	var out: Array[String] = []
 	if value is Array:

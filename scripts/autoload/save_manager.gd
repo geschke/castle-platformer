@@ -1,14 +1,14 @@
 extends Node
-## Speichern und Laden.
+## Saving and loading.
 ##
-## - Manueller Stand: user://savegame_manual.json (F5 oder Menü)
-## - Autosave: 3 rotierende Dateien (autosave_0..2.json), es wird immer der älteste Slot
-##   überschrieben. So kann man im Notfall einen oder zwei Schritte zurückgehen.
-## - Geschrieben wird erst in eine .tmp-Datei und dann umbenannt, damit bei einem
-##   Absturz mitten im Speichern kein halber Spielstand übrig bleibt.
-## - Gespeichert wird die letzte SICHERE Position aus GameState, nicht die aktuelle.
-##   Dadurch ist "überall speichern" möglich, ohne dass man nach dem Laden im Sprung
-##   über Stacheln oder in einer ausweglosen Lage landet.
+## - Manual save: user://savegame_manual.json (F5 or menu)
+## - Autosave: 3 rotating files (autosave_0..2.json); the oldest slot is always
+##   overwritten. That way you can go back one or two steps in an emergency.
+## - Files are written to a .tmp file first and then renamed, so a crash in the
+##   middle of saving never leaves a half-written save behind.
+## - The last SAFE position from GameState is saved, not the current one.
+##   This makes "save anywhere" possible without ever loading mid-jump above
+##   spikes or into a hopeless situation.
 
 signal saved(kind: String)
 signal loaded
@@ -20,7 +20,7 @@ const AUTOSAVE_INTERVAL := 30.0
 const SETTINGS_PATH := "user://settings.json"
 
 var autosave_enabled: bool = true
-## Wird von Main gesetzt, sobald ein Spiel läuft. Davor wird nichts gespeichert.
+## Set by Main once a game is running. Nothing is saved before that.
 var game_running: bool = false
 
 var _timer: Timer
@@ -41,7 +41,7 @@ func _notification(what: int) -> void:
 		autosave()
 
 
-# --- Einstellungen -----------------------------------------------------------
+# --- Settings ----------------------------------------------------------------
 
 func set_autosave_enabled(value: bool) -> void:
 	autosave_enabled = value
@@ -54,7 +54,7 @@ func _load_settings() -> void:
 		autosave_enabled = bool(data["autosave_enabled"])
 
 
-# --- Speichern ---------------------------------------------------------------
+# --- Saving ------------------------------------------------------------------
 
 func save_manual() -> bool:
 	if not game_running:
@@ -87,7 +87,7 @@ func _autosave_path(slot: int) -> String:
 	return "user://autosave_%d.json" % slot
 
 
-## Freien Slot nehmen, sonst den ältesten.
+## Use a free slot, otherwise the oldest one.
 func _next_autosave_slot() -> int:
 	var oldest_slot := 0
 	var oldest_time := INF
@@ -102,9 +102,9 @@ func _next_autosave_slot() -> int:
 	return oldest_slot
 
 
-# --- Laden -------------------------------------------------------------------
+# --- Loading -----------------------------------------------------------------
 
-## Alle vorhandenen Stände, neueste zuerst: [{path, kind, saved_at, room}]
+## All existing saves, newest first: [{path, kind, saved_at, room}]
 func list_saves() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var paths: Array[String] = [MANUAL_PATH]
@@ -127,7 +127,7 @@ func has_any_save() -> bool:
 	return not list_saves().is_empty()
 
 
-## Lädt den neuesten Stand in GameState. Gibt false zurück, wenn es keinen gibt.
+## Loads the newest save into GameState. Returns false if there is none.
 func load_latest() -> bool:
 	var saves := list_saves()
 	if saves.is_empty():
@@ -135,8 +135,8 @@ func load_latest() -> bool:
 	return load_path(saves[0]["path"], false)
 
 
-## Lädt einen bestimmten Stand. Mit notify=true wird `loaded` ausgelöst,
-## worauf Main den Raum neu aufbaut.
+## Loads a specific save. With notify=true `loaded` is emitted,
+## and Main rebuilds the room in response.
 func load_path(path: String, notify: bool = true) -> bool:
 	var data := _read_json(path)
 	if not _is_valid_save(data):
@@ -152,30 +152,30 @@ func _is_valid_save(data: Dictionary) -> bool:
 		and int(data.get("version", 0)) <= SAVE_VERSION
 
 
-# --- Dateizugriff ------------------------------------------------------------
+# --- File access -------------------------------------------------------------
 
 func _write_json(path: String, payload: Dictionary) -> bool:
 	var tmp := path + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
-		push_warning("Speichern fehlgeschlagen (%s): %s" % [tmp, error_string(FileAccess.get_open_error())])
+		push_warning("Saving failed (%s): %s" % [tmp, error_string(FileAccess.get_open_error())])
 		return false
 	file.store_string(JSON.stringify(payload, "\t"))
 	file.close()
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err != OK:
-		push_warning("Umbenennen fehlgeschlagen (%s): %s" % [path, error_string(err)])
+		push_warning("Renaming failed (%s): %s" % [path, error_string(err)])
 		return false
 	return true
 
 
-## Liest eine JSON-Datei. Fehlt sie oder ist sie kaputt, wird die .tmp-Datei
-## probiert (Absturz zwischen Schreiben und Umbenennen). Sonst: leeres Dictionary.
+## Reads a JSON file. If it is missing or broken, the .tmp file is tried
+## (crash between writing and renaming). Otherwise: empty dictionary.
 func _read_json(path: String) -> Dictionary:
 	for candidate in [path, path + ".tmp"]:
 		if not FileAccess.file_exists(candidate):
 			continue
-		# JSON-Instanz statt JSON.parse_string: kaputte Dateien erzeugen so keinen Fehler-Spam im Log.
+		# JSON instance instead of JSON.parse_string: broken files don't spam the log with errors.
 		var json := JSON.new()
 		if json.parse(FileAccess.get_file_as_string(candidate)) == OK and json.data is Dictionary:
 			return json.data

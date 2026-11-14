@@ -1,22 +1,24 @@
 extends Node2D
-## Ein Raum = eine Szene unter res://scenes/rooms/<room_id>.tscn.
-## Der Dateiname MUSS room_id entsprechen, Türen finden Räume darüber.
+## One room = one scene at res://scenes/rooms/<room_id>.tscn.
+## The file name MUST match room_id; doors find rooms that way.
 ##
-## Aufbau einer Raum-Szene:
-##   Solids  - Blöcke (Boden, Wände, Plattformen)
-##   Doors   - Türen (Ziel-Raum, Ziel-Spawn, optional Schlüsselfarbe)
-##   Items   - Schlüssel usw.
-##   Spawns  - Marker2D, Name = Spawn-Name ("start", "from_room_02", ...)
+## Room scene layout:
+##   Background - TileMapLayer, background wall (no collision)
+##   Tiles      - TileMapLayer, stone and wood (collision layer 1)
+##   Solids     - greybox blocks (rooms not yet converted to tiles)
+##   Doors      - doors (target room, target spawn, optional key color)
+##   Items      - keys etc.
+##   Spawns     - Marker2D, node name = spawn name ("start", "from_room_02", ...)
 
 @export var room_id: String = ""
 @export var room_title: String = ""
-## Kamera-Grenzen in Pixeln (Standard: ein Bildschirm).
+## Camera limits in pixels (default: one screen).
 @export var bounds: Rect2 = Rect2(0, 0, 1280, 720)
 
 
 func _enter_tree() -> void:
-	# _enter_tree läuft vor den _ready()-Aufrufen der Kinder, so finden Türen,
-	# Schlüssel und Geheimgänge ihren Raum sicher.
+	# _enter_tree runs before the children's _ready(), so doors, keys and
+	# secret passages can reliably find their room.
 	add_to_group("room")
 
 
@@ -30,5 +32,5 @@ func get_spawn_position(spawn_name: String) -> Vector2:
 			marker = spawns.get_node_or_null(GameState.DEFAULT_SPAWN) as Node2D
 		if marker:
 			return marker.global_position
-	push_warning("Raum '%s': Spawn '%s' nicht gefunden." % [room_id, spawn_name])
+	push_warning("Room '%s': spawn '%s' not found." % [room_id, spawn_name])
 	return bounds.position + Vector2(100, 100)

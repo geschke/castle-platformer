@@ -1,11 +1,11 @@
 extends Node
-## Hauptszene: hält Figur und aktuellen Raum, wechselt Räume, startet/lädt Spielstände.
+## Main scene: holds the player and the current room, switches rooms, starts/loads games.
 
 const ROOM_DIR := "res://scenes/rooms/"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
-# Nur für den Grafik-Test (F2): beide Atlanten haben dasselbe Layout, darum reicht es,
-# im gemeinsamen TileSet die Textur zu tauschen. Fliegt raus, sobald der Stil entschieden ist.
+# Graphics test only (F2): both atlases share the same layout, so swapping the texture
+# in the shared TileSet is enough. Remove once the style has been decided.
 const TILESET := preload("res://assets/tiles/castle_tileset.tres")
 const ATLAS_PAINTED := preload("res://assets/tiles/atlas_painted.png")
 const ATLAS_RETRO := preload("res://assets/tiles/atlas_retro.png")
@@ -42,15 +42,15 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Während eines Raumwechsels weder speichern noch laden: Laden würde den Spielstand
-	# sofort ersetzen, der neue Raum aufgebaut würde aber nicht (_transition läuft schon).
+	# No saving or loading during a room change: loading would replace the game state
+	# immediately, but the new room would never be built (_transition is already running).
 	if _changing:
 		return
 	if event.is_action_pressed("quick_save"):
 		SaveManager.save_manual()
 	elif event.is_action_pressed("quick_load"):
 		if not SaveManager.load_path(SaveManager.MANUAL_PATH):
-			GameState.toast.emit("Kein manueller Spielstand vorhanden")
+			GameState.toast.emit("No manual save found")
 	elif event.is_action_pressed("toggle_tile_style"):
 		toggle_tile_style()
 
@@ -58,10 +58,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_tile_style() -> void:
 	retro_tiles = not retro_tiles
 	(TILESET.get_source(0) as TileSetAtlasSource).texture = ATLAS_RETRO if retro_tiles else ATLAS_PAINTED
-	# Retro-Pixel sollen beim Skalieren scharf bleiben, die gemalte Variante darf weich sein.
+	# Retro pixels should stay crisp when scaled; the painted variant may be smooth.
 	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if retro_tiles \
 		else CanvasItem.TEXTURE_FILTER_LINEAR
-	GameState.toast.emit("Grafikstil: %s" % ("Retro" if retro_tiles else "Gemalt"))
+	GameState.toast.emit("Graphics style: %s" % ("Retro" if retro_tiles else "Painted"))
 
 
 func new_game() -> void:
@@ -74,8 +74,8 @@ func _on_room_change_requested(room_id: String, spawn: String) -> void:
 
 
 func _on_save_loaded() -> void:
-	# Nach dem Laden nicht sofort autospeichern, sonst würde der älteste Autosave-Slot
-	# überschrieben, obwohl sich am Stand nichts geändert hat.
+	# Don't autosave right after loading, otherwise the oldest autosave slot would be
+	# overwritten even though nothing has changed.
 	await _transition(GameState.current_room, "", true, false)
 
 
@@ -96,7 +96,7 @@ func _transition(room_id: String, spawn: String, use_saved_position: bool, autos
 func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> void:
 	var path := ROOM_DIR + room_id + ".tscn"
 	if not ResourceLoader.exists(path):
-		push_warning("Raum '%s' nicht gefunden, starte im Standardraum." % room_id)
+		push_warning("Room '%s' not found, starting in the default room." % room_id)
 		room_id = GameState.DEFAULT_ROOM
 		spawn = GameState.DEFAULT_SPAWN
 		use_saved_position = false
@@ -107,7 +107,7 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 		room.queue_free()
 	room = (load(path) as PackedScene).instantiate()
 	world.add_child(room)
-	world.move_child(room, 0)  # Raum hinter die Figur zeichnen
+	world.move_child(room, 0)  # draw the room behind the player
 
 	GameState.current_room = room_id
 	GameState.current_room_title = room.room_title

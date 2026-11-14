@@ -1,30 +1,30 @@
 @warning_ignore_start("integer_division")
 extends SceneTree
-## Baut aus den Quellbildern die Tile-Atlanten für beide Grafikstile.
+## Builds the tile atlases for both graphics styles from the source images.
 ##
 ##   godot --headless --path . -s tools/build_tiles.gd
 ##
-## Quellbilder liegen in assets/tiles/src/ (beliebige Größe, quadratisch, NAHTLOS):
-##   stone.png       Mauerwerk für Wände, Böden, Decken
-##   background.png  Hintergrundmauer (ohne Kollision, wird abgedunkelt)
-##   wood.png        Holzplanken für Plattformen
-## Fehlt ein Quellbild, wird ein Platzhalter erzeugt und dort abgelegt. Eigene Fotos also
-## einfach unter demselben Namen hineinlegen und das Script erneut starten.
+## Source images live in assets/tiles/src/ (any size, square, SEAMLESS):
+##   stone.png       masonry for walls, floors, ceilings
+##   background.png  background wall (no collision, gets darkened)
+##   wood.png        wooden planks for platforms
+## If a source image is missing, a placeholder is generated and stored there. So just drop
+## your own photos in under the same name and run the script again.
 ##
-## Ergebnis:
-##   assets/tiles/atlas_painted.png  32-px-Kacheln, weich ("gemalt")
-##   assets/tiles/atlas_retro.png    16-px-Kacheln mit fester Palette, 2-fach vergrößert
-## Beide haben dasselbe Layout, darum passt ein TileSet zu beiden.
+## Output:
+##   assets/tiles/atlas_painted.png  32 px tiles, smooth ("painted")
+##   assets/tiles/atlas_retro.png    16 px tiles with a fixed palette, scaled up 2x
+## Both share the same layout, so one TileSet fits both.
 ##
-## Mit `-- --tileset` wird zusätzlich assets/tiles/castle_tileset.tres neu gebaut.
-## Das ist nur nötig, wenn sich das Layout unten ändert (vorher einmal
-## `godot --headless --path . --import` ausführen, damit die PNGs importiert sind).
+## With `-- --tileset` assets/tiles/castle_tileset.tres is rebuilt as well.
+## Only needed when the layout below changes (run `godot --headless --path . --import`
+## first so the PNGs are imported).
 ##
-## Atlas-Layout (in Kacheln):
-##   Spalten 0-3, Zeilen 0-3: Stein, 16 Varianten. Index = oben*1 + rechts*2 + unten*4 + links*8,
-##                            ein Bit ist gesetzt, wenn auf der Seite ebenfalls Stein liegt.
-##   Spalte 4, Zeile 0:       Hintergrundmauer
-##   Spalten 4-7, Zeile 1:    Holz: einzeln, linkes Ende, Mitte, rechtes Ende
+## Atlas layout (in tiles):
+##   columns 0-3, rows 0-3: stone, 16 variants. Index = top*1 + right*2 + bottom*4 + left*8,
+##                          a bit is set when that side also borders stone.
+##   column 4, row 0:       background wall
+##   columns 4-7, row 1:    wood: single, left end, middle, right end
 
 const TILE := 32
 const DIR := "res://assets/tiles/"
@@ -35,7 +35,7 @@ const BG_POS := Vector2i(4, 0)
 const WOOD_ROW := 1
 const WOOD_FIRST_COL := 4
 
-## Retro-Palette: wenige, aufeinander abgestimmte Farben. Alles wird auf die nächste gerundet.
+## Retro palette: a few matching colors. Every pixel is snapped to the nearest one.
 const PALETTE := [
 	Color("0e0c12"), Color("1c1922"), Color("2a2633"), Color("3b3645"),
 	Color("4f4958"), Color("67606f"), Color("837b88"), Color("a59ca6"),
@@ -55,21 +55,21 @@ func _initialize() -> void:
 	var retro := _atlas(stone, background, wood, TILE / 2, true)
 	retro.resize(retro.get_width() * 2, retro.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	retro.save_png(DIR + "atlas_retro.png")
-	print("Atlanten geschrieben: atlas_painted.png, atlas_retro.png")
+	print("Atlases written: atlas_painted.png, atlas_retro.png")
 
 	if "--tileset" in OS.get_cmdline_user_args():
 		_build_tileset()
 	quit()
 
 
-# --- Quellbilder -------------------------------------------------------------
+# --- Source images -----------------------------------------------------------
 
 func _source(file: String, placeholder: Image) -> Image:
 	var path := SRC_DIR + file
 	if FileAccess.file_exists(path):
 		return Image.load_from_file(path)
 	placeholder.save_png(path)
-	print("Platzhalter erzeugt: ", path)
+	print("Placeholder generated: ", path)
 	return placeholder
 
 
@@ -81,25 +81,25 @@ func _noise(seed_value: int, frequency: float) -> Image:
 	return noise.get_seamless_image(64, 64)
 
 
-## Mauerwerk, 64x64, nahtlos: zwei Steinreihen, die zweite um einen halben Stein versetzt.
+## Masonry, 64x64, seamless: two rows of bricks, the second offset by half a brick.
 func _make_bricks(base: Color, mortar: Color, variation: float) -> Image:
 	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
 	var grain := _noise(7, 0.08)
 	for y in 64:
 		var row := y / 32
 		for x in 64:
-			var bx := (x + row * 32) % 64  # Position innerhalb des Steins
+			var bx := (x + row * 32) % 64  # position inside the brick
 			var by := y % 32
 			var n := grain.get_pixel(x, y).r - 0.5
 			if by < 3 or bx < 3:
 				img.set_pixel(x, y, mortar.lightened(n * 0.2))
 				continue
-			# Jeder Stein bekommt eine eigene, leicht andere Helligkeit.
+			# Each brick gets its own slightly different brightness.
 			var brick_id := row * 7 + int((x + row * 32) / 64.0)
 			var tint := (fmod(brick_id * 0.618, 1.0) - 0.5) * variation * 2.0
 			var c := base.lightened(tint + n * 0.25) if tint + n * 0.25 > 0.0 \
 				else base.darkened(-(tint + n * 0.25))
-			# Kanten des Steins etwas heller (oben/links) bzw. dunkler (unten/rechts).
+			# Brick edges slightly lighter (top/left) or darker (bottom/right).
 			if by < 6 or bx < 6:
 				c = c.lightened(0.08)
 			elif by > 28 or bx > 60:
@@ -108,7 +108,7 @@ func _make_bricks(base: Color, mortar: Color, variation: float) -> Image:
 	return img
 
 
-## Holzplanken, 64x64, nahtlos: zwei Bretter übereinander mit Maserung.
+## Wooden planks, 64x64, seamless: two boards stacked, with grain.
 func _make_wood() -> Image:
 	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
 	var grain := _noise(3, 0.05)
@@ -134,7 +134,7 @@ func _make_wood() -> Image:
 func _atlas(stone: Image, background: Image, wood: Image, size: int, retro: bool) -> Image:
 	var atlas := Image.create_empty(ATLAS_SIZE.x * size, ATLAS_SIZE.y * size, false, Image.FORMAT_RGBA8)
 	var stone_tile := _scaled(stone, size)
-	var edge := maxi(1, size / 10)  # Breite der Kantenschattierung
+	var edge := maxi(1, size / 10)  # width of the edge shading
 
 	for mask in 16:
 		var tile := stone_tile.duplicate() as Image
@@ -145,7 +145,7 @@ func _atlas(stone: Image, background: Image, wood: Image, size: int, retro: bool
 	_adjust(bg, 0.55)
 	_put(atlas, bg, BG_POS, size, retro)
 
-	# Holz: Bit 1 = links ist auch Holz, Bit 2 = rechts ist auch Holz.
+	# Wood: tile 1 = connects right, 2 = connects both sides, 3 = connects left.
 	var wood_tile := _scaled(wood, size)
 	for i in 4:
 		var tile := wood_tile.duplicate() as Image
@@ -172,7 +172,7 @@ func _put(atlas: Image, tile: Image, cell: Vector2i, size: int, retro: bool) -> 
 	atlas.blit_rect(tile, Rect2i(0, 0, size, size), cell * size)
 
 
-## Freie Seiten bekommen eine Kante: oben hell (Lauffläche), unten und seitlich dunkel.
+## Exposed sides get an edge: light on top (walking surface), dark at the bottom and sides.
 func _shade_edges(tile: Image, mask: int, edge: int) -> void:
 	var size := tile.get_width()
 	var open_top := mask & 1 == 0
@@ -181,7 +181,7 @@ func _shade_edges(tile: Image, mask: int, edge: int) -> void:
 	var open_left := mask & 8 == 0
 	if open_top:
 		_lighten_rect(tile, Rect2i(0, 0, size, edge * 2), 0.25)
-		tile.fill_rect(Rect2i(0, 0, size, maxi(1, edge / 2)), Color("0e0c12"))  # Umrisslinie
+		tile.fill_rect(Rect2i(0, 0, size, maxi(1, edge / 2)), Color("0e0c12"))  # outline
 	if open_bottom:
 		_darken_rect(tile, Rect2i(0, size - edge * 2, size, edge * 2), 0.4)
 	if open_left:
@@ -202,7 +202,7 @@ func _darken_rect(img: Image, r: Rect2i, amount: float) -> void:
 			img.set_pixel(x, y, img.get_pixel(x, y).darkened(amount))
 
 
-## Abdunkeln und leicht ins Blaue ziehen, damit der Hintergrund zurücktritt.
+## Darken and shift slightly towards blue so the background recedes.
 func _adjust(img: Image, brightness: float) -> void:
 	for y in img.get_height():
 		for x in img.get_width():
@@ -230,21 +230,21 @@ func _build_tileset() -> void:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TILE, TILE)
 	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, 1)  # Ebene 1 = Welt
+	ts.set_physics_layer_collision_layer(0, 1)  # layer 1 = world
 	ts.set_physics_layer_collision_mask(0, 0)
 	ts.add_terrain_set()
 	ts.set_terrain_set_mode(0, TileSet.TERRAIN_MODE_MATCH_SIDES)
 	ts.add_terrain(0)
-	ts.set_terrain_name(0, 0, "Stein")
+	ts.set_terrain_name(0, 0, "Stone")
 	ts.set_terrain_color(0, 0, Color(0.6, 0.6, 0.7))
 	ts.add_terrain(0)
-	ts.set_terrain_name(0, 1, "Holz")
+	ts.set_terrain_name(0, 1, "Wood")
 	ts.set_terrain_color(0, 1, Color(0.7, 0.45, 0.25))
 
 	var src := TileSetAtlasSource.new()
 	src.texture = load(DIR + "atlas_painted.png")
 	src.texture_region_size = Vector2i(TILE, TILE)
-	ts.add_source(src, 0)  # zuerst hinzufügen, sonst kennen die Kacheln Physik und Terrain nicht
+	ts.add_source(src, 0)  # add first, otherwise the tiles don't know about physics and terrains
 
 	var h := TILE / 2.0
 	var square := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
@@ -273,7 +273,7 @@ func _build_tileset() -> void:
 			td.set_terrain_peering_bit(TileSet.CELL_NEIGHBOR_RIGHT_SIDE, 1)
 
 	var err := ResourceSaver.save(ts, DIR + "castle_tileset.tres")
-	print("TileSet geschrieben: ", error_string(err))
+	print("TileSet written: ", error_string(err))
 
 
 func _create(src: TileSetAtlasSource, coords: Vector2i, collision: PackedVector2Array) -> TileData:

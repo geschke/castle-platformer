@@ -1,7 +1,7 @@
 extends Node
-## Registriert alle Eingabe-Aktionen per Code.
-## Vorteil: project.godot bleibt klein und lesbar. Wer eine Aktion später in den
-## Projekteinstellungen selbst belegt, wird hier nicht überschrieben.
+## Registers all input actions in code.
+## Keeps project.godot small and readable. Actions that are later bound manually
+## in the project settings are not overwritten here.
 
 
 func _ready() -> void:
@@ -12,7 +12,7 @@ func _ready() -> void:
 	_add("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
-	_add("toggle_tile_style", [KEY_F2], [], [])  # nur für den Grafik-Test
+	_add("toggle_tile_style", [KEY_F2], [], [])  # graphics test only
 
 
 func _add(action: String, keys: Array, buttons: Array, axes: Array) -> void:

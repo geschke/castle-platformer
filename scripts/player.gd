@@ -1,19 +1,19 @@
 extends CharacterBody2D
-## Spielfigur (Platzhalter-Rechteck). Ursprung = Füße.
-## Alle Werte oben sind zum Feintunen gedacht, das Spielgefühl entscheidet sich hier.
+## Player character (placeholder rectangle). Origin = feet.
+## The constants below are meant for tuning; this is where the game feel is decided.
 
 const SPEED := 230.0
 const ACCELERATION := 1800.0
 const AIR_ACCELERATION := 1200.0
 const FRICTION := 2200.0
-const JUMP_VELOCITY := -520.0       # ca. 108 px Sprunghöhe
+const JUMP_VELOCITY := -520.0       # about 108 px jump height
 const GRAVITY := 1250.0
-const FALL_GRAVITY_MULT := 1.25     # fällt etwas schneller als er steigt, fühlt sich knackiger an
+const FALL_GRAVITY_MULT := 1.25     # falls a bit faster than it rises, feels snappier
 const MAX_FALL_SPEED := 760.0
-const COYOTE_TIME := 0.10           # kurz nach der Kante darf man noch springen
-const JUMP_BUFFER_TIME := 0.12      # Sprung kurz vor der Landung wird gemerkt
-const JUMP_CUT_FACTOR := 0.5        # Taste früh loslassen = kleiner Sprung
-const SAFE_GROUND_TIME := 0.15      # so lange stabil am Boden = "sichere Position"
+const COYOTE_TIME := 0.10           # jumping is still allowed shortly after leaving a ledge
+const JUMP_BUFFER_TIME := 0.12      # a jump pressed shortly before landing is remembered
+const JUMP_CUT_FACTOR := 0.5        # releasing the button early = smaller jump
+const SAFE_GROUND_TIME := 0.15      # standing still on the ground this long = "safe position"
 
 var controls_enabled: bool = true
 var facing: int = 1
@@ -63,8 +63,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Zustand NACH der Bewegung prüfen: Im Moment des Absprungs stand die Figur eben noch
-	# am Boden, ist aber schon einen Schritt in der Luft. Das ist keine sichere Position.
+	# Check the state AFTER moving: on the frame of the jump the character was still on
+	# the ground a moment ago but is already one step in the air. That is not a safe position.
 	if is_on_floor() and _grounded_time >= SAFE_GROUND_TIME:
 		GameState.set_safe_position(global_position)
 
@@ -76,5 +76,5 @@ func _draw() -> void:
 	_drawn_facing = facing
 	draw_rect(Rect2(-12, -44, 24, 44), Color(0.86, 0.70, 0.35))
 	draw_rect(Rect2(-12, -44, 24, 44), Color(1.0, 0.9, 0.6), false, 2.0)
-	# Auge zeigt die Blickrichtung
+	# The eye shows the facing direction
 	draw_rect(Rect2(2 * facing - 2, -36, 4, 6), Color(0.1, 0.08, 0.1))

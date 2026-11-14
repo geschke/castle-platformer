@@ -1,8 +1,8 @@
 extends SceneTree
-## Smoke-Test ohne Fenster:
+## Headless smoke test:
 ##   godot --headless --path . -s tests/smoke_test.gd
-## Beendet sich mit Exit-Code 0 (alles ok) oder 1 (mindestens ein Test fehlgeschlagen).
-## ACHTUNG: löscht die Spielstände im user://-Ordner dieses Projekts.
+## Exits with code 0 (all good) or 1 (at least one check failed).
+## WARNING: deletes the save games in this project's user:// folder.
 
 var failures: int = 0
 var main: Node
@@ -18,7 +18,7 @@ func check(condition: bool, label: String) -> void:
 	if condition:
 		print("  ok    ", label)
 	else:
-		print("  FEHLER ", label)
+		print("  FAIL  ", label)
 		failures += 1
 
 
@@ -54,7 +54,7 @@ func wipe_saves() -> void:
 
 
 func wait_idle() -> void:
-	# wartet, bis Raumwechsel/Überblendung durch ist
+	# waits until the room change / screen fade is done
 	var guard := 0
 	while main._changing and guard < 600:
 		await physics_frame
@@ -72,24 +72,24 @@ func _run() -> void:
 	var player: CharacterBody2D = main.player
 
 	print("== Start")
-	check(main.room != null and main.room.room_id == "room_01", "Startraum ist room_01")
-	check(player.is_on_floor(), "Figur steht auf dem Boden")
-	check(game_state.has_position, "sichere Position wurde gesetzt")
+	check(main.room != null and main.room.room_id == "room_01", "start room is room_01")
+	check(player.is_on_floor(), "player stands on the floor")
+	check(game_state.has_position, "safe position was set")
 	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
-	check(tiles != null and tiles.get_used_cells().size() > 200, "Eingangshalle ist aus Kacheln gebaut")
+	check(tiles != null and tiles.get_used_cells().size() > 200, "entrance hall is built from tiles")
 
-	print("== Grafikstil umschalten (F2)")
+	print("== Toggle graphics style (F2)")
 	var atlas: TileSetAtlasSource = tiles.tile_set.get_source(0)
 	await tap("toggle_tile_style")
-	check(main.retro_tiles and atlas.texture == main.ATLAS_RETRO, "F2 schaltet auf Retro")
-	check(atlas.get_tiles_count() == 21, "Kacheln bleiben beim Umschalten erhalten (%d)" % atlas.get_tiles_count())
+	check(main.retro_tiles and atlas.texture == main.ATLAS_RETRO, "F2 switches to retro")
+	check(atlas.get_tiles_count() == 21, "tiles survive the switch (%d)" % atlas.get_tiles_count())
 	await tap("toggle_tile_style")
-	check(not main.retro_tiles and atlas.texture == main.ATLAS_PAINTED, "F2 schaltet zurück auf Gemalt")
+	check(not main.retro_tiles and atlas.texture == main.ATLAS_PAINTED, "F2 switches back to painted")
 
-	print("== Laufen und Springen")
+	print("== Walking and jumping")
 	var x0 := player.global_position.x
 	await hold("move_right", 30)
-	check(player.global_position.x > x0 + 40.0, "Figur läuft nach rechts")
+	check(player.global_position.x > x0 + 40.0, "player walks right")
 	var y0 := player.global_position.y
 	var min_y := y0
 	Input.action_press("jump")
@@ -98,67 +98,67 @@ func _run() -> void:
 		min_y = minf(min_y, player.global_position.y)
 	Input.action_release("jump")
 	await frames(60)
-	check(y0 - min_y > 60.0, "Sprung bringt mindestens 60 px Höhe (%.0f)" % (y0 - min_y))
-	check(player.is_on_floor(), "Figur landet wieder")
+	check(y0 - min_y > 60.0, "jump reaches at least 60 px (%.0f)" % (y0 - min_y))
+	check(player.is_on_floor(), "player lands again")
 
-	print("== Verschlossene Tür ohne Schlüssel")
+	print("== Locked door without key")
 	player.global_position = Vector2(1000, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
-	check(main.room.room_id == "room_01", "Tür zur Schatzkammer bleibt zu")
+	check(main.room.room_id == "room_01", "treasury door stays shut")
 
-	print("== Raumwechsel")
+	print("== Room change")
 	player.global_position = Vector2(1480, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
-	check(main.room.room_id == "room_02", "Wechsel in die Bibliothek")
-	check(absf(player.global_position.x - 160.0) < 2.0, "Figur erscheint am Spawn 'from_room_01'")
+	check(main.room.room_id == "room_02", "moved to the library")
+	check(absf(player.global_position.x - 160.0) < 2.0, "player appears at spawn 'from_room_01'")
 
-	print("== Geheimgang und Schlüssel")
+	print("== Secret passage and key")
 	player.global_position = Vector2(900, 640)
 	await frames(10)
 	await hold("move_right", 45)
-	check(player.global_position.x > 1000.0, "Figur läuft durch die Geheimwand (x=%.0f)" % player.global_position.x)
-	check(game_state.is_secret_discovered("room_02/SecretWall"), "Geheimgang ist als entdeckt gespeichert")
+	check(player.global_position.x > 1000.0, "player walks through the secret wall (x=%.0f)" % player.global_position.x)
+	check(game_state.is_secret_discovered("room_02/SecretWall"), "secret passage is stored as discovered")
 	player.global_position = Vector2(1110, 640)
 	await frames(10)
-	check(game_state.has_key("rot"), "roter Schlüssel eingesammelt")
-	check(game_state.is_collected("room_02/RedKey"), "Schlüssel als eingesammelt markiert")
+	check(game_state.has_key("red"), "red key collected")
+	check(game_state.is_collected("room_02/RedKey"), "key marked as collected")
 
-	print("== Aufschließen")
+	print("== Unlocking")
 	player.global_position = Vector2(90, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
-	check(main.room.room_id == "room_01", "zurück in der Eingangshalle")
+	check(main.room.room_id == "room_01", "back in the entrance hall")
 	player.global_position = Vector2(1000, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
-	check(main.room.room_id == "room_03", "mit Schlüssel in der Schatzkammer")
-	check(game_state.is_door_unlocked("room_01/ToRoom03"), "Tür bleibt als aufgeschlossen gemerkt")
+	check(main.room.room_id == "room_03", "in the treasury with the key")
+	check(game_state.is_door_unlocked("room_01/ToRoom03"), "door is remembered as unlocked")
 
-	print("== Speichern und Laden")
-	check(save_manager.save_manual(), "manuelles Speichern")
-	check(FileAccess.file_exists("user://savegame_manual.json"), "Datei savegame_manual.json existiert")
-	check(not FileAccess.file_exists("user://savegame_manual.json.tmp"), "keine .tmp-Reste")
+	print("== Saving and loading")
+	check(save_manager.save_manual(), "manual save")
+	check(FileAccess.file_exists("user://savegame_manual.json"), "savegame_manual.json exists")
+	check(not FileAccess.file_exists("user://savegame_manual.json.tmp"), "no .tmp leftovers")
 	var saved_room: String = game_state.current_room
 	game_state.reset()
-	check(not game_state.has_key("rot"), "Zustand zurückgesetzt")
-	check(save_manager.load_path(save_manager.MANUAL_PATH), "Laden aus manuellem Stand")
+	check(not game_state.has_key("red"), "state reset")
+	check(save_manager.load_path(save_manager.MANUAL_PATH), "load from manual save")
 	await wait_idle()
-	check(game_state.current_room == saved_room and main.room.room_id == saved_room, "richtiger Raum nach dem Laden")
-	check(game_state.has_key("rot"), "Schlüssel nach dem Laden vorhanden")
-	check(game_state.is_secret_discovered("room_02/SecretWall"), "Geheimgang nach dem Laden entdeckt")
+	check(game_state.current_room == saved_room and main.room.room_id == saved_room, "correct room after loading")
+	check(game_state.has_key("red"), "key present after loading")
+	check(game_state.is_secret_discovered("room_02/SecretWall"), "secret passage discovered after loading")
 
-	print("== Eingesammelter Schlüssel erscheint nicht neu")
+	print("== Collected key does not reappear")
 	await main._transition("room_02", "from_room_01", false, false)
 	var red_key: Node = main.room.get_node_or_null("Items/RedKey")
-	check(red_key == null or red_key.is_queued_for_deletion(), "Schlüssel ist nicht mehr da")
+	check(red_key == null or red_key.is_queued_for_deletion(), "key is gone")
 
-	print("== Autosave-Rotation")
+	print("== Autosave rotation")
 	for i in 5:
 		save_manager.autosave()
 		await create_timer(0.05).timeout
@@ -166,71 +166,71 @@ func _run() -> void:
 	for slot in 3:
 		if FileAccess.file_exists("user://autosave_%d.json" % slot):
 			count += 1
-	check(count == 3, "genau 3 Autosave-Slots belegt (%d)" % count)
-	check(not FileAccess.file_exists("user://autosave_3.json"), "kein vierter Slot")
+	check(count == 3, "exactly 3 autosave slots used (%d)" % count)
+	check(not FileAccess.file_exists("user://autosave_3.json"), "no fourth slot")
 	save_manager.set_autosave_enabled(false)
 	var before := FileAccess.get_modified_time("user://autosave_0.json")
-	check(not save_manager.autosave(), "Autosave lässt sich abschalten")
+	check(not save_manager.autosave(), "autosave can be turned off")
 	save_manager.set_autosave_enabled(true)
-	check(FileAccess.get_modified_time("user://autosave_0.json") == before, "bei ausgeschaltetem Autosave bleibt alles unverändert")
+	check(FileAccess.get_modified_time("user://autosave_0.json") == before, "nothing changes while autosave is off")
 
-	print("== Sichere Position beim Speichern mitten im Sprung")
+	print("== Safe position when saving mid-jump")
 	var floor_pos: Vector2 = game_state.player_position
 	Input.action_press("jump")
 	await frames(15)
-	check(not player.is_on_floor(), "Figur ist in der Luft")
+	check(not player.is_on_floor(), "player is in the air")
 	save_manager.save_manual()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://savegame_manual.json"))
 	var p: Array = data["state"]["player_position"]
-	check(absf(float(p[1]) - floor_pos.y) < 1.0, "gespeichert wird die Bodenposition, nicht die Luftposition")
+	check(absf(float(p[1]) - floor_pos.y) < 1.0, "the floor position is saved, not the air position")
 	Input.action_release("jump")
 	await frames(60)
 
-	print("== Laden und Menü während eines Raumwechsels gesperrt")
+	print("== Loading and menu blocked during a room change")
 	save_manager.save_manual()
-	game_state.add_key("blau")  # Zustand nach dem Speichern verändern
-	main._transition("room_01", "start", false, false)  # ohne await: Überblendung läuft
+	game_state.add_key("blue")  # change the state after saving
+	main._transition("room_01", "start", false, false)  # no await: the fade is running
 	await frames(2)
-	check(main._changing, "Raumwechsel läuft")
+	check(main._changing, "room change in progress")
 	await tap("quick_load")
 	await tap("pause")
-	check(not paused and not main.menu.visible, "Menü öffnet nicht während der Überblendung")
+	check(not paused and not main.menu.visible, "menu does not open during the fade")
 	await wait_idle()
-	check(main.room.room_id == "room_01" and game_state.current_room == "room_01", "Raumwechsel sauber abgeschlossen")
-	check(game_state.has_key("blau"), "F9 während der Überblendung wurde ignoriert")
+	check(main.room.room_id == "room_01" and game_state.current_room == "room_01", "room change completed cleanly")
+	check(game_state.has_key("blue"), "F9 during the fade was ignored")
 
-	print("== Defekte Dateien")
+	print("== Broken files")
 	var f := FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
-	f.store_string("{ das ist kein json")
+	f.store_string("{ this is not json")
 	f.close()
 	var entries: Array = save_manager.list_saves()
 	var manual_listed := false
 	for e in entries:
 		if e["kind"] == "manual":
 			manual_listed = true
-	check(not manual_listed, "kaputter manueller Stand wird ignoriert")
-	check(save_manager.load_latest(), "neuester gültiger Autosave wird trotzdem geladen")
+	check(not manual_listed, "broken manual save is ignored")
+	check(save_manager.load_latest(), "newest valid autosave is still loaded")
 	await wait_idle()
 
-	print("== Menü")
+	print("== Menu")
 	main.menu._open()
-	check(paused and main.menu.visible, "Menü öffnet und pausiert das Spiel")
+	check(paused and main.menu.visible, "menu opens and pauses the game")
 	main.menu._show_load()
-	check(main.menu._load_box.visible and main.menu._load_box.get_child_count() >= 3, "Ladeliste zeigt Einträge")
+	check(main.menu._load_box.visible and main.menu._load_box.get_child_count() >= 3, "load list shows entries")
 	main.menu._show_main()
 	main.menu._close()
-	check(not paused and not main.menu.visible, "Menü schließt und setzt das Spiel fort")
+	check(not paused and not main.menu.visible, "menu closes and resumes the game")
 
-	print("== Fehlender Raum im Spielstand")
-	game_state.current_room = "gibt_es_nicht"
+	print("== Missing room in save game")
+	game_state.current_room = "does_not_exist"
 	game_state.has_position = true
-	main._place_room("gibt_es_nicht", "start", true)
-	check(main.room.room_id == "room_01", "Fallback auf Standardraum")
+	main._place_room("does_not_exist", "start", true)
+	check(main.room.room_id == "room_01", "falls back to the default room")
 
 	print()
 	if failures == 0:
-		print("ALLE TESTS BESTANDEN")
+		print("ALL TESTS PASSED")
 	else:
-		print("%d TEST(S) FEHLGESCHLAGEN" % failures)
+		print("%d TEST(S) FAILED" % failures)
 	wipe_saves()
 	quit(1 if failures > 0 else 0)

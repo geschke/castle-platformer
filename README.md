@@ -67,14 +67,14 @@ assets/                später Grafik, Sound (mit Lizenznotiz, siehe unten)
 3. Blöcke, Türen und Schlüssel aus dem Dateisystem-Dock per Drag-and-drop in den Raum ziehen.
 4. In einer Tür `target_room` und `target_spawn` setzen. Der Spawn ist ein `Marker2D` unter `Spawns` im
    Zielraum, sein **Knotenname** ist der Spawn-Name. `start` ist der Standard.
-5. Optional `required_key` in der Tür setzen: `rot`, `blau`, `gruen` oder `gelb`.
+5. Optional `required_key` in der Tür setzen: `red`, `blue`, `green` oder `yellow`.
 
 Ein neues Schloss ist später einfach ein weiterer Satz Räume. Am Code ändert sich nichts.
 
 ## Grafik (Kacheln)
 
 Räume werden im Godot-Editor mit dem TileMap-Werkzeug gemalt: Ebene `Tiles` auswählen, unten
-*TileMap → Terrains*, „Stein“ oder „Holz“ wählen und malen. Kanten und Ecken setzt Godot selbst.
+*TileMap → Terrains*, „Stone“ oder „Wood“ wählen und malen. Kanten und Ecken setzt Godot selbst.
 Die Hintergrundmauer kommt in die Ebene `Background`. Raster: 32 px.
 
 Die Kacheln entstehen aus nahtlosen Quellbildern in `assets/tiles/src/` (`stone.png`,
@@ -84,7 +84,7 @@ Die Kacheln entstehen aus nahtlosen Quellbildern in `assets/tiles/src/` (`stone.
 godot --headless --path . -s tools/build_tiles.gd
 ```
 
-Das Script baut zwei Varianten: „Gemalt“ (32 px) und „Retro“ (16 px, feste Farbpalette).
+Das Script baut zwei Varianten: „Painted“ (32 px) und „Retro“ (16 px, feste Farbpalette).
 Im Spiel schaltet **F2** zwischen beiden um. Das ist nur für den Grafik-Test gedacht.
 
 ## Tests

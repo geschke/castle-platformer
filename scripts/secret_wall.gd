@@ -1,8 +1,8 @@
 @tool
 extends Area2D
-## Geheimgang: sieht aus wie eine Wand (gleiche Optik wie Block), hat aber keine Kollision.
-## Läuft die Figur hinein, wird die "Wand" durchsichtig. Das bleibt gespeichert.
-## Ursprung = obere linke Ecke, `size` im Inspector einstellbar.
+## Secret passage: looks like a wall (same look as Block) but has no collision.
+## When the player walks into it, the "wall" turns transparent. This is saved.
+## Origin = top-left corner, `size` adjustable in the inspector.
 
 @export var size: Vector2 = Vector2(32, 96):
 	set(value):
@@ -23,7 +23,7 @@ func _ready() -> void:
 	_rebuild()
 	if Engine.is_editor_hint():
 		return
-	z_index = 10  # liegt über der Figur, bis sie den Gang entdeckt hat
+	z_index = 10  # drawn above the player until the passage is discovered
 	collision_layer = 0
 	collision_mask = 2
 	body_entered.connect(_on_body_entered)
@@ -41,7 +41,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if not GameState.is_secret_discovered(_secret_id()):
 		GameState.discover_secret(_secret_id())
-		GameState.toast.emit("Ein Geheimgang!")
+		GameState.toast.emit("A secret passage!")
 	create_tween().tween_property(self, "modulate:a", DISCOVERED_ALPHA, 0.4)
 
 

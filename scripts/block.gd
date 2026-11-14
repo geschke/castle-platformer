@@ -1,8 +1,8 @@
 @tool
 extends StaticBody2D
-## Feste Fläche (Boden, Wand, Plattform). Ursprung = obere linke Ecke.
-## `size` lässt sich im Inspector ändern, Kollision und Optik passen sich an.
-## Für das fertige Spiel werden diese Blöcke später durch Tilemaps ersetzt.
+## Solid surface (floor, wall, platform). Origin = top-left corner.
+## `size` can be changed in the inspector; collision and visuals follow.
+## Greybox only: tiled rooms use TileMapLayer instead.
 
 @export var size: Vector2 = Vector2(64, 32):
 	set(value):

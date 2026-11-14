@@ -9,7 +9,7 @@
 [node name="Room02" type="Node2D"]
 script = ExtResource("1")
 room_id = "room_02"
-room_title = "Bibliothek"
+room_title = "Library"
 bounds = Rect2(0, 0, 1280, 720)
 
 [node name="Solids" type="Node2D" parent="."]
@@ -54,13 +54,13 @@ size = Vector2(32, 120)
 position = Vector2(90, 640)
 target_room = "room_01"
 target_spawn = "from_room_02"
-label = "Eingangshalle"
+label = "Entrance Hall"
 
 [node name="Items" type="Node2D" parent="."]
 
 [node name="RedKey" parent="Items" instance=ExtResource("4")]
 position = Vector2(1110, 612)
-key_color = "rot"
+key_color = "red"
 
 [node name="Spawns" type="Node2D" parent="."]
 

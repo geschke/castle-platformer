@@ -1,14 +1,14 @@
 extends Area2D
-## Tür. Ursprung = Füße (unten Mitte). Mit E (oder X am Controller) öffnen.
-## Eine Tür weiß nur, wohin sie führt und ob sie einen Schlüssel braucht.
-## Einmal aufgeschlossen bleibt sie offen (wird im Spielstand gespeichert).
-## Der Schlüssel wird dabei nicht verbraucht und passt auch zu anderen Türen der Farbe.
+## Door. Origin = feet (bottom center). Opened with E (or X on a controller).
+## A door only knows where it leads and whether it needs a key.
+## Once unlocked it stays open (stored in the save game).
+## The key is not consumed and also fits other doors of the same color.
 
 @export var target_room: String = ""
 @export var target_spawn: String = "start"
-## Leer = nicht abgeschlossen. Sonst Farbe des Schlüssels: rot, blau, gruen, gelb.
+## Empty = not locked. Otherwise the key color: red, blue, green, yellow.
 @export var required_key: String = ""
-## Beschriftung über der Tür (nur Greybox-Hilfe).
+## Caption above the door (greybox helper only).
 @export var label: String = ""
 
 var _player_inside: bool = false
@@ -40,10 +40,10 @@ func _try_open() -> void:
 		return
 	if _is_locked():
 		if not GameState.has_key(required_key):
-			GameState.toast.emit("Verschlossen. Dir fehlt %s." % GameState.key_phrase(required_key))
+			GameState.toast.emit("Locked. You need %s." % GameState.key_phrase(required_key))
 			return
 		GameState.unlock_door(_door_id())
-		GameState.toast.emit("Aufgeschlossen!")
+		GameState.toast.emit("Unlocked!")
 		queue_redraw()
 	GameState.hint_changed.emit("")
 	GameState.room_change_requested.emit(target_room, target_spawn)
@@ -55,11 +55,11 @@ func _on_body_entered(body: Node) -> void:
 	_player_inside = true
 	if _is_locked():
 		if GameState.has_key(required_key):
-			GameState.hint_changed.emit("E: aufschließen")
+			GameState.hint_changed.emit("E: Unlock")
 		else:
-			GameState.hint_changed.emit("Verschlossen – du brauchst %s" % GameState.key_phrase(required_key))
+			GameState.hint_changed.emit("Locked – you need %s" % GameState.key_phrase(required_key))
 	else:
-		GameState.hint_changed.emit("E: Tür öffnen")
+		GameState.hint_changed.emit("E: Open door")
 
 
 func _on_body_exited(body: Node) -> void:
@@ -75,7 +75,7 @@ func _draw() -> void:
 	if required_key != "":
 		body_color = GameState.key_color(required_key).darkened(0.35)
 	if required_key != "" and not locked:
-		body_color = Color(0.10, 0.08, 0.12)  # offen: dunkler Durchgang
+		body_color = Color(0.10, 0.08, 0.12)  # unlocked: dark doorway
 	draw_rect(Rect2(-24, -80, 48, 80), body_color)
 	draw_rect(Rect2(-24, -80, 48, 80), body_color.lightened(0.35), false, 3.0)
 	if locked:

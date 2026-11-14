@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Anzeige: Schlüssel, Raumname, Hinweise, Meldungen, Speicher-Symbol, Überblendung.
-## Alles wird per Code gebaut, damit es keine zusätzliche Szene braucht.
+## HUD: keys, room title, hints, messages, save indicator, screen fade.
+## Built entirely in code so it doesn't need a separate scene.
 
 var _keys_box: HBoxContainer
 var _title: Label
@@ -65,7 +65,7 @@ func _refresh_keys() -> void:
 	for child in _keys_box.get_children():
 		child.queue_free()
 	var caption := Label.new()
-	caption.text = "Schlüssel:" if not GameState.keys.is_empty() else ""
+	caption.text = "Keys:" if not GameState.keys.is_empty() else ""
 	_keys_box.add_child(caption)
 	for key in GameState.keys:
 		var swatch := ColorRect.new()
@@ -74,7 +74,7 @@ func _refresh_keys() -> void:
 		_keys_box.add_child(swatch)
 
 
-# --- Meldungen ---------------------------------------------------------------
+# --- Messages ----------------------------------------------------------------
 
 func show_toast(text: String) -> void:
 	_toast.text = text
@@ -97,7 +97,7 @@ func show_room_title(text: String) -> void:
 
 
 func _on_saved(kind: String) -> void:
-	_save_label.text = "Gespeichert" if kind == "manual" else "Autosave"
+	_save_label.text = "Saved" if kind == "manual" else "Autosave"
 	_save_label.modulate.a = 1.0
 	if _save_tween:
 		_save_tween.kill()
@@ -106,7 +106,7 @@ func _on_saved(kind: String) -> void:
 	_save_tween.tween_property(_save_label, "modulate:a", 0.0, 0.5)
 
 
-# --- Überblendung ------------------------------------------------------------
+# --- Screen fade -------------------------------------------------------------
 
 func set_black() -> void:
 	_fade.color.a = 1.0
