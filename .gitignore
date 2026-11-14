@@ -2,5 +2,5 @@
 .godot/
 *.translation
 
-# Temporäre Spielstand-Dateien
+# Temporary save-game files
 *.tmp

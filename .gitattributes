@@ -1,2 +1,2 @@
-# Godot-Dateien immer mit LF, unabhängig von core.autocrlf
+# Always use LF for Godot files, regardless of core.autocrlf
 * text=auto eol=lf
