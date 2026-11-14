@@ -12,7 +12,6 @@ func _ready() -> void:
 	_add("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
-	_add("toggle_tile_style", [KEY_F2], [], [])  # graphics test only
 
 
 func _add(action: String, keys: Array, buttons: Array, axes: Array) -> void:

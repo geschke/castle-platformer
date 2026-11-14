@@ -14,7 +14,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Komplett offline, Einzelspieler. Kein Level-Editor für Spieler (nur für Ralf, im Godot-Editor).
 - Start klein: ein Schloss, fünf Level. Weitere Schlösser später als zusätzliche Räume.
 - Plattform: Windows zuerst, Mac später (nur Export-Schritt, nichts Windows-Spezifisches einbauen).
-- Optik: reines 2D, altmodisch, Pixelart ist möglich, muss aber nicht sein.
+- Optik: reines 2D, **zeitgemäß gemalt, keine Pixelart** (Entscheidung Ralf, 14.11.2026). Das Spiel ist
+  von der Mechanik her schon retro, die Grafik darf moderner sein; Retro-Pixelart nur, weil sie gerade
+  angesagt ist, will Ralf nicht. Pixelart-Variante wurde getestet und verworfen.
 
 ## Technik und Regeln
 
@@ -44,11 +46,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
   `room_02`/`room_03` nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
 - Tiles entstehen mit `godot --headless --path . -s tools/build_tiles.gd` aus den nahtlosen
-  Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis: zwei
-  Atlanten mit gleichem Layout (`atlas_painted.png` 32 px, `atlas_retro.png` 16 px mit Palette, 2-fach).
-  Das TileSet nur neu bauen (`-- --tileset`), wenn sich das Atlas-Layout ändert.
-- **Grafik-Test läuft:** F2 schaltet im Spiel zwischen „Painted“ und „Retro“ (`main.gd`,
-  `toggle_tile_style`). Das ist provisorisch und fliegt raus, sobald Ralf den Stil entschieden hat.
+  Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis:
+  `assets/tiles/atlas.png` (32-px-Kacheln). Das TileSet nur neu bauen (`-- --tileset`), wenn sich das
+  Atlas-Layout ändert.
 - `SecretWall` zeichnet noch ein Rechteck. In gekachelten Räumen muss sie später wie die Wand aussehen.
 
 ## Speichern (Entscheidungen von Ralf)
@@ -83,9 +83,9 @@ godot --headless --path . -s tests/smoke_test.gd
 
 ## Nächste Schritte
 
-1. Grafik-Test mit einem Raum. Technik steht (Platzhalter-Tiles, beide Stile per F2). Offen:
-   eigene Fotos als Quellbilder, Stil-Entscheidung, Kachel-Varianten gegen Wiederholung,
-   restliche Räume umbauen.
+1. Grafik: Technik und Stil stehen (gemalt, Platzhalter-Tiles). Offen: eigene Fotos als Quellbilder,
+   Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,
+   Figur, Türen und Gegner im selben Stil.
 2. Gegner und Entspannungsstufe.
 3. Karte, die sich beim Erkunden füllt.
 4. Fünf Level, Playtests, Sound, Windows-Export.

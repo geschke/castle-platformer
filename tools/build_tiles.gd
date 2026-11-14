@@ -1,6 +1,6 @@
 @warning_ignore_start("integer_division")
 extends SceneTree
-## Builds the tile atlases for both graphics styles from the source images.
+## Builds the tile atlas from the source images.
 ##
 ##   godot --headless --path . -s tools/build_tiles.gd
 ##
@@ -11,10 +11,7 @@ extends SceneTree
 ## If a source image is missing, a placeholder is generated and stored there. So just drop
 ## your own photos in under the same name and run the script again.
 ##
-## Output:
-##   assets/tiles/atlas_painted.png  32 px tiles, smooth ("painted")
-##   assets/tiles/atlas_retro.png    16 px tiles with a fixed palette, scaled up 2x
-## Both share the same layout, so one TileSet fits both.
+## Output: assets/tiles/atlas.png (32 px tiles).
 ##
 ## With `-- --tileset` assets/tiles/castle_tileset.tres is rebuilt as well.
 ## Only needed when the layout below changes (run `godot --headless --path . --import`
@@ -35,15 +32,6 @@ const BG_POS := Vector2i(4, 0)
 const WOOD_ROW := 1
 const WOOD_FIRST_COL := 4
 
-## Retro palette: a few matching colors. Every pixel is snapped to the nearest one.
-const PALETTE := [
-	Color("0e0c12"), Color("1c1922"), Color("2a2633"), Color("3b3645"),
-	Color("4f4958"), Color("67606f"), Color("837b88"), Color("a59ca6"),
-	Color("c9bfc4"),
-	Color("2b1d17"), Color("4a3123"), Color("6e4a30"), Color("94673f"), Color("b98c58"),
-	Color("1d2230"), Color("2c3447"),
-]
-
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(SRC_DIR)
@@ -51,11 +39,8 @@ func _initialize() -> void:
 	var background := _source("background.png", _make_bricks(Color("4a4a5c"), Color("1e1e28"), 0.06))
 	var wood := _source("wood.png", _make_wood())
 
-	_atlas(stone, background, wood, TILE, false).save_png(DIR + "atlas_painted.png")
-	var retro := _atlas(stone, background, wood, TILE / 2, true)
-	retro.resize(retro.get_width() * 2, retro.get_height() * 2, Image.INTERPOLATE_NEAREST)
-	retro.save_png(DIR + "atlas_retro.png")
-	print("Atlases written: atlas_painted.png, atlas_retro.png")
+	_atlas(stone, background, wood, TILE).save_png(DIR + "atlas.png")
+	print("Atlas written: atlas.png")
 
 	if "--tileset" in OS.get_cmdline_user_args():
 		_build_tileset()
@@ -131,7 +116,7 @@ func _make_wood() -> Image:
 
 # --- Atlas -------------------------------------------------------------------
 
-func _atlas(stone: Image, background: Image, wood: Image, size: int, retro: bool) -> Image:
+func _atlas(stone: Image, background: Image, wood: Image, size: int) -> Image:
 	var atlas := Image.create_empty(ATLAS_SIZE.x * size, ATLAS_SIZE.y * size, false, Image.FORMAT_RGBA8)
 	var stone_tile := _scaled(stone, size)
 	var edge := maxi(1, size / 10)  # width of the edge shading
@@ -139,11 +124,11 @@ func _atlas(stone: Image, background: Image, wood: Image, size: int, retro: bool
 	for mask in 16:
 		var tile := stone_tile.duplicate() as Image
 		_shade_edges(tile, mask, edge)
-		_put(atlas, tile, Vector2i(mask % 4, mask / 4), size, retro)
+		_put(atlas, tile, Vector2i(mask % 4, mask / 4))
 
 	var bg := _scaled(background, size)
 	_adjust(bg, 0.55)
-	_put(atlas, bg, BG_POS, size, retro)
+	_put(atlas, bg, BG_POS)
 
 	# Wood: tile 1 = connects right, 2 = connects both sides, 3 = connects left.
 	var wood_tile := _scaled(wood, size)
@@ -155,7 +140,7 @@ func _atlas(stone: Image, background: Image, wood: Image, size: int, retro: bool
 			_darken_rect(tile, Rect2i(0, 0, edge, size), 0.45)
 		if not open_right:
 			_darken_rect(tile, Rect2i(size - edge, 0, edge, size), 0.45)
-		_put(atlas, tile, Vector2i(WOOD_FIRST_COL + i, WOOD_ROW), size, retro)
+		_put(atlas, tile, Vector2i(WOOD_FIRST_COL + i, WOOD_ROW))
 	return atlas
 
 
@@ -166,9 +151,8 @@ func _scaled(src: Image, size: int) -> Image:
 	return img
 
 
-func _put(atlas: Image, tile: Image, cell: Vector2i, size: int, retro: bool) -> void:
-	if retro:
-		_quantize(tile)
+func _put(atlas: Image, tile: Image, cell: Vector2i) -> void:
+	var size := tile.get_width()
 	atlas.blit_rect(tile, Rect2i(0, 0, size, size), cell * size)
 
 
@@ -210,20 +194,6 @@ func _adjust(img: Image, brightness: float) -> void:
 			img.set_pixel(x, y, Color(c.r * brightness * 0.9, c.g * brightness * 0.95, c.b * brightness, 1.0))
 
 
-func _quantize(img: Image) -> void:
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			var best: Color = PALETTE[0]
-			var best_d := INF
-			for p: Color in PALETTE:
-				var d := (c.r - p.r) ** 2 + (c.g - p.g) ** 2 + (c.b - p.b) ** 2
-				if d < best_d:
-					best_d = d
-					best = p
-			img.set_pixel(x, y, best)
-
-
 # --- TileSet -----------------------------------------------------------------
 
 func _build_tileset() -> void:
@@ -242,7 +212,7 @@ func _build_tileset() -> void:
 	ts.set_terrain_color(0, 1, Color(0.7, 0.45, 0.25))
 
 	var src := TileSetAtlasSource.new()
-	src.texture = load(DIR + "atlas_painted.png")
+	src.texture = load(DIR + "atlas.png")
 	src.texture_region_size = Vector2i(TILE, TILE)
 	ts.add_source(src, 0)  # add first, otherwise the tiles don't know about physics and terrains
 

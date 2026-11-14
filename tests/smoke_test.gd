@@ -78,14 +78,6 @@ func _run() -> void:
 	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
 	check(tiles != null and tiles.get_used_cells().size() > 200, "entrance hall is built from tiles")
 
-	print("== Toggle graphics style (F2)")
-	var atlas: TileSetAtlasSource = tiles.tile_set.get_source(0)
-	await tap("toggle_tile_style")
-	check(main.retro_tiles and atlas.texture == main.ATLAS_RETRO, "F2 switches to retro")
-	check(atlas.get_tiles_count() == 21, "tiles survive the switch (%d)" % atlas.get_tiles_count())
-	await tap("toggle_tile_style")
-	check(not main.retro_tiles and atlas.texture == main.ATLAS_PAINTED, "F2 switches back to painted")
-
 	print("== Walking and jumping")
 	var x0 := player.global_position.x
 	await hold("move_right", 30)

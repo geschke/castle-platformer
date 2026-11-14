@@ -84,8 +84,7 @@ Die Kacheln entstehen aus nahtlosen Quellbildern in `assets/tiles/src/` (`stone.
 godot --headless --path . -s tools/build_tiles.gd
 ```
 
-Das Script baut zwei Varianten: „Painted“ (32 px) und „Retro“ (16 px, feste Farbpalette).
-Im Spiel schaltet **F2** zwischen beiden um. Das ist nur für den Grafik-Test gedacht.
+Ergebnis ist `assets/tiles/atlas.png` mit 32-px-Kacheln.
 
 ## Tests
 

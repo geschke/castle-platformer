@@ -4,12 +4,6 @@ extends Node
 const ROOM_DIR := "res://scenes/rooms/"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
-# Graphics test only (F2): both atlases share the same layout, so swapping the texture
-# in the shared TileSet is enough. Remove once the style has been decided.
-const TILESET := preload("res://assets/tiles/castle_tileset.tres")
-const ATLAS_PAINTED := preload("res://assets/tiles/atlas_painted.png")
-const ATLAS_RETRO := preload("res://assets/tiles/atlas_retro.png")
-
 @onready var world: Node2D = $World
 @onready var hud: CanvasLayer = $Hud
 @onready var menu: CanvasLayer = $Menu
@@ -19,7 +13,6 @@ var player: CharacterBody2D
 var camera: Camera2D
 
 var _changing: bool = false
-var retro_tiles: bool = false
 
 
 func _ready() -> void:
@@ -51,17 +44,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("quick_load"):
 		if not SaveManager.load_path(SaveManager.MANUAL_PATH):
 			GameState.toast.emit("No manual save found")
-	elif event.is_action_pressed("toggle_tile_style"):
-		toggle_tile_style()
-
-
-func toggle_tile_style() -> void:
-	retro_tiles = not retro_tiles
-	(TILESET.get_source(0) as TileSetAtlasSource).texture = ATLAS_RETRO if retro_tiles else ATLAS_PAINTED
-	# Retro pixels should stay crisp when scaled; the painted variant may be smooth.
-	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if retro_tiles \
-		else CanvasItem.TEXTURE_FILTER_LINEAR
-	GameState.toast.emit("Graphics style: %s" % ("Retro" if retro_tiles else "Painted"))
 
 
 func new_game() -> void:

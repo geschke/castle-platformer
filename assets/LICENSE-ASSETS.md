@@ -16,4 +16,4 @@ Hinweise für KI-erzeugte Grafik:
 | `tiles/src/stone.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
 | `tiles/src/background.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
 | `tiles/src/wood.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
-| `tiles/atlas_painted.png`, `tiles/atlas_retro.png` | Tile-Atlas | `tools/build_tiles.gd` aus `tiles/src/` | siehe Quellbilder | wie Quellbilder | automatisch erzeugt |
+| `tiles/atlas.png` | Tile-Atlas | `tools/build_tiles.gd` aus `tiles/src/` | siehe Quellbilder | wie Quellbilder | automatisch erzeugt |
