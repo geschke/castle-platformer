@@ -24,6 +24,9 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 
 ## Was schon geht
 
+- Spielmodi Relaxed (unendlich Leben) und Beginner (5 Leben), Wahl beim Spielstart.
+- Gefahren (Grube, Wasser, Gitter) und Fallschaden kosten ein Leben, Neustart an der letzten
+  sicheren Position. Münzen, Anzeige von Leben und Münzen, Game Over. Testraum „Hazards“.
 - Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
 - Drei Testräume: Eingangshalle, Bibliothek, Schatzkammer.

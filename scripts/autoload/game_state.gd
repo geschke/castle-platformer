@@ -1,15 +1,27 @@
 extends Node
 ## The complete game state as plain data.
 ## Everything that should be saved lives here and in to_dict()/from_dict().
-## Enemies are deliberately NOT saved; they respawn whenever a room is entered.
 
-signal keys_changed
+## Lives, coins or keys changed (the HUD listens).
+signal stats_changed
+## The player touched a hazard or fell too far. reset = back to the safe position.
+signal player_hurt(reset: bool)
 signal hint_changed(text: String)
 signal toast(text: String)
 signal room_change_requested(room_id: String, spawn: String)
 
 const DEFAULT_ROOM := "room_01"
 const DEFAULT_SPAWN := "start"
+const DEFAULT_MODE := "beginner"
+
+## Game modes. The ONLY place where these numbers live.
+##   lives:             starting lives, -1 = infinite
+##   hazards_cost_life: pits, water, grates and falls cost a life
+##   enemies:           [min, max] occupied enemy slots per room (used from step 3 on)
+const MODES := {
+	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies": [0, 0]},
+	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies": [0, 4]},
+}
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.
 const KEY_COLORS := {
@@ -30,9 +42,19 @@ var unlocked_doors: Array[String] = []
 var collected_items: Array[String] = []
 var discovered_secrets: Array[String] = []
 var visited_rooms: Array[String] = []
+var mode: String = DEFAULT_MODE
+var lives: int = 5
+var coins: int = 0
+## Not saved: while true nothing is saved at all (otherwise the way back via
+## the last autosave would be destroyed).
+var game_over: bool = false
 
 
-func reset() -> void:
+func reset(new_mode: String = DEFAULT_MODE) -> void:
+	mode = new_mode if MODES.has(new_mode) else DEFAULT_MODE
+	lives = MODES[mode]["lives"]
+	coins = 0
+	game_over = false
 	current_room = DEFAULT_ROOM
 	current_room_title = ""
 	player_position = Vector2.ZERO
@@ -42,7 +64,37 @@ func reset() -> void:
 	collected_items = []
 	discovered_secrets = []
 	visited_rooms = []
-	keys_changed.emit()
+	stats_changed.emit()
+
+
+# --- Mode, lives, coins ------------------------------------------------------
+
+func mode_title() -> String:
+	return MODES[mode]["title"]
+
+
+func has_infinite_lives() -> bool:
+	return lives < 0
+
+
+func hazards_cost_life() -> bool:
+	return MODES[mode]["hazards_cost_life"]
+
+
+## Takes a life (unless infinite). Returns true when the game is over.
+func lose_life() -> bool:
+	if has_infinite_lives():
+		return false
+	lives = maxi(lives - 1, 0)
+	stats_changed.emit()
+	if lives == 0:
+		game_over = true
+	return game_over
+
+
+func add_coins(amount: int) -> void:
+	coins += amount
+	stats_changed.emit()
 
 
 # --- Keys --------------------------------------------------------------------
@@ -50,7 +102,7 @@ func reset() -> void:
 func add_key(color: String) -> void:
 	if not keys.has(color):
 		keys.append(color)
-		keys_changed.emit()
+		stats_changed.emit()
 
 
 func has_key(color: String) -> bool:
@@ -118,11 +170,17 @@ func to_dict() -> Dictionary:
 		"collected_items": collected_items,
 		"discovered_secrets": discovered_secrets,
 		"visited_rooms": visited_rooms,
+		"mode": mode,
+		"lives": lives,
+		"coins": coins,
 	}
 
 
 func from_dict(d: Dictionary) -> void:
-	reset()
+	# Old saves without mode/lives/coins load as beginner with full lives.
+	reset(str(d.get("mode", DEFAULT_MODE)))
+	lives = int(d.get("lives", lives))
+	coins = int(d.get("coins", 0))
 	current_room = str(d.get("current_room", DEFAULT_ROOM))
 	current_room_title = str(d.get("current_room_title", ""))
 	var p: Variant = d.get("player_position", null)
@@ -134,7 +192,7 @@ func from_dict(d: Dictionary) -> void:
 	collected_items = _strings(d.get("collected_items", []))
 	discovered_secrets = _strings(d.get("discovered_secrets", []))
 	visited_rooms = _strings(d.get("visited_rooms", []))
-	keys_changed.emit()
+	stats_changed.emit()
 
 
 ## JSON yields untyped arrays; we need Array[String].

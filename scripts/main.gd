@@ -21,15 +21,17 @@ func _ready() -> void:
 	GameState.room_change_requested.connect(_on_room_change_requested)
 	SaveManager.loaded.connect(_on_save_loaded)
 	menu.new_game_requested.connect(new_game)
+	GameState.player_hurt.connect(_on_player_hurt)
 
 	hud.set_black()
 	if SaveManager.load_latest():
 		_place_room(GameState.current_room, "", true)
+		SaveManager.game_running = true
+		await hud.fade_in()
 	else:
-		GameState.reset()
-		_place_room(GameState.DEFAULT_ROOM, GameState.DEFAULT_SPAWN, false)
-	SaveManager.game_running = true
-	await hud.fade_in()
+		# Very first start: choose a mode first (new_game builds the room).
+		player.controls_enabled = false
+		menu.open_first_start()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,18 +47,51 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Safety net until pits exist (step 2): falling out of the room resets the player
-	# to the last safe position.
+	# Falling out of the bottom of the room counts like a pit.
 	if _changing or room == null:
 		return
-	if player.global_position.y > room.ROOM_SIZE.y + 64.0 and GameState.has_position:
-		player.global_position = GameState.player_position
-		player.reset_motion()
+	if player.global_position.y > room.ROOM_SIZE.y + 64.0:
+		_on_player_hurt(true)
 
 
-func new_game() -> void:
-	GameState.reset()
+func new_game(mode: String) -> void:
+	GameState.reset(mode)
+	SaveManager.game_running = true
 	await _transition(GameState.DEFAULT_ROOM, GameState.DEFAULT_SPAWN, false, true)
+
+
+## Hazard (reset = true: back to the safe position) or fall damage (reset = false).
+func _on_player_hurt(reset: bool) -> void:
+	if _changing or GameState.game_over:
+		return
+	if GameState.hazards_cost_life():
+		if GameState.lose_life():
+			_game_over()
+			return
+		GameState.toast.emit("Ouch! Lives left: %d" % GameState.lives)
+	if reset:
+		await _respawn()
+
+
+## Back to the last safe position in the same room (the room is not rebuilt).
+func _respawn() -> void:
+	_changing = true
+	player.controls_enabled = false
+	await hud.fade_out()
+	if GameState.has_position:
+		player.global_position = GameState.player_position
+	else:
+		player.global_position = room.get_spawn_position(GameState.DEFAULT_SPAWN)
+	player.reset_motion()
+	await hud.fade_in()
+	player.controls_enabled = true
+	_changing = false
+
+
+func _game_over() -> void:
+	player.controls_enabled = false
+	player.velocity = Vector2.ZERO
+	menu.open_game_over()
 
 
 func _on_room_change_requested(room_id: String, spawn: String) -> void:

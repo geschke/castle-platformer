@@ -59,9 +59,20 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leiterbereich des Zielraums liegen, dann hängt die Figur bei Ankunft an der Leiter.
   Leitern brauchen einen offenen Schacht. Der Leiterkopf ist eine Einweg-Plattform (von oben trittfest),
   beim Klettern ignoriert die Figur ihn.
-- Sicherheitsnetz in `main.gd`: Wer unten aus dem Raum fällt, kommt zurück an die sichere Position
-  (wird mit den Gruben in Schritt 2 ersetzt).
-- Testräume `test_climb` und `test_climb_upper` (Greybox), erreichbar über die Treppe „Test room“ in `room_01`.
+- **Gefahren** (`hazard.gd`, `scenes/hazard.tscn`, Ursprung oben links, `kind` = `pit`/`water`/`grate`,
+  `size`): melden `GameState.player_hurt(reset = true)`. **Fallschaden** meldet `player_hurt(false)`
+  (`FALL_DAMAGE_HEIGHT` in `player.gd`, gemessen vom höchsten Punkt seit Boden/Klettern).
+  `main.gd` entscheidet: Leben abziehen (nur wenn der Modus es will), bei `reset` Abblenden und
+  Neustart an der sicheren Position (Raum wird nicht neu gebaut), bei 0 Leben Game Over.
+  Nach Fallschaden bleibt die Figur, wo sie gelandet ist. Unten aus dem Raum fallen zählt wie eine Grube.
+- **Modi** stehen nur in `GameState.MODES` (Leben, ob Gefahren Leben kosten, Gegnerzahl für Schritt 3).
+  `mode`, `lives` (-1 = unendlich) und `coins` sind im Spielstand; alte Stände laden als `beginner`.
+  `GameState.game_over` wird nicht gespeichert und blockiert jedes Speichern (auch beim Beenden).
+- **Münzen** (`coin.gd`, `scenes/coin.tscn`) wie Schlüssel über `collected_items`. HUD hört auf `stats_changed`.
+- **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
+  Spielstand) und Game Over (New Game, Load, Quit ohne Autosave; Esc schließt nicht).
+- Testräume `test_climb`, `test_climb_upper` und `test_hazards` (Greybox), erreichbar über die Treppe
+  „Test room“ in `room_01` und von dort die Tür „Hazards“ im oberen Stockwerk.
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -183,8 +194,9 @@ Reihenfolge (mit Ralf abgestimmt):
 
 1. ~~**Steuerung:** Springen nur Leertaste, Hoch/Runter-Aktionen, Leitern, Treppen, ein Beispiel-Seil. Mit Testraum.~~
    Erledigt. Tuning (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP`) nach Ralfs Spieltest.
-2. **Regelwerk:** Leben, Fallschaden, Fallgrube, Neustart an sicherer Position, Münzen, Anzeige, Game Over.
-   Modus Entspannt/Anfänger beim Spielstart wählbar.
+2. ~~**Regelwerk:** Leben, Fallschaden, Fallgrube, Neustart an sicherer Position, Münzen, Anzeige, Game Over.
+   Modus Entspannt/Anfänger beim Spielstart wählbar.~~ Erledigt. Offen: `FALL_DAMAGE_HEIGHT` nach Spieltest
+   tunen, Extraleben ab Münzenzahl (spätere Priorität).
 3. **Feste Gegner:** Gegner-Plätze, Würfeln pro Raum mit Speichern, Spinne.
 4. **Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.
 5. **Rüstung.**

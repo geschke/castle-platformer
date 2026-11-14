@@ -73,7 +73,7 @@ func check_room_fits(file: String) -> void:
 			# 720 px = 22.5 rows, so the bottom row may be cut in half.
 			var cells := Rect2i(0, 0, ceili(screen.size.x / 32.0), ceili(screen.size.y / 32.0))
 			ok = ok and cells.encloses(layer.get_used_rect())
-	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items"]:
+	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items", "Hazards"]:
 		var parent := r.get_node_or_null(group)
 		if parent:
 			for n in parent.get_children():
@@ -90,6 +90,7 @@ func place(player: CharacterBody2D, pos: Vector2) -> void:
 	player._arrival_frames = 0  # no "arrived on a ladder" grab after a teleport
 	player.global_position = pos
 	player.velocity = Vector2.ZERO
+	player._fall_top = pos.y  # a teleport is not a fall
 	await frames(10)
 
 
@@ -106,6 +107,8 @@ func hold_until_room_change(action: String, max_frames: int) -> void:
 
 
 func test_controls(player: CharacterBody2D) -> void:
+	# Relaxed mode: letting go of the rope high up must not cost a life here.
+	game_state.reset("relaxed")
 	print("== Input bindings")
 	var jump_keys: Array = []
 	for ev in InputMap.action_get_events("jump"):
@@ -238,14 +241,140 @@ func test_controls(player: CharacterBody2D) -> void:
 	await frames(90)
 
 
+## Waits for a hurt/respawn to finish.
+func settle() -> void:
+	await frames(5)
+	await wait_idle()
+
+
+func stats_text() -> String:
+	for child in main.hud._keys_box.get_children():
+		if child is Label and not child.is_queued_for_deletion():
+			return child.text
+	return ""
+
+
+func test_rules(player: CharacterBody2D) -> void:
+	print("== Coins")
+	game_state.reset("beginner")
+	await main._transition("test_hazards", "from_upper", false, false)
+	await frames(20)
+	await place(player, Vector2(275, 640))
+	check(game_state.coins == 2, "two coins collected (%d)" % game_state.coins)
+	check(game_state.is_collected("test_hazards/Coin1"), "coin is marked as collected")
+	await frames(2)
+	check(stats_text().begins_with("Lives: 5    Coins: 2"), "HUD shows lives and coins ('%s')" % stats_text())
+	await main._transition("test_hazards", "from_upper", false, false)
+	var coin: Node = main.room.get_node_or_null("Items/Coin1")
+	check(coin == null or coin.is_queued_for_deletion(), "collected coin does not reappear")
+	check(save_manager.save_manual(), "manual save with coins")
+	game_state.reset()
+	save_manager.load_path(save_manager.MANUAL_PATH)
+	await wait_idle()
+	check(game_state.coins == 2 and game_state.mode == "beginner" and game_state.lives == 5,
+			"mode, lives and coins survive saving and loading")
+	await frames(20)
+
+	print("== Hazards (beginner)")
+	var safe := Vector2(150, 640)
+	await place(player, safe)
+	await frames(20)
+	await place(player, Vector2(384, 680))  # inside the pit
+	await settle()
+	check(game_state.lives == 4, "pit costs a life (%d)" % game_state.lives)
+	check(player.global_position.distance_to(safe) < 2.0, "player is back at the safe position")
+	await place(player, Vector2(704, 700))
+	await settle()
+	check(game_state.lives == 3, "water costs a life")
+	await place(player, Vector2(1008, 680))
+	await settle()
+	check(game_state.lives == 2, "grate costs a life")
+
+	print("== Fall damage")
+	await place(player, Vector2(544, 480))  # 160 px above the floor
+	await frames(60)
+	check(game_state.lives == 2 and player.is_on_floor(), "a short fall is harmless")
+	await hold("jump", 30)
+	await frames(60)
+	check(game_state.lives == 2, "a normal jump is harmless")
+	await place(player, Vector2(544, 300))  # 340 px above the floor
+	await frames(60)
+	await settle()
+	check(game_state.lives == 1, "a long fall costs a life")
+	check(absf(player.global_position.x - 544.0) < 2.0 and player.is_on_floor(), "after a fall the player stays where it landed")
+
+	print("== Game over")
+	await place(player, Vector2(384, 680))
+	await frames(10)
+	check(game_state.lives == 0 and game_state.game_over, "0 lives = game over")
+	check(main.menu.visible and main.menu._over_box.visible and paused, "game over screen is shown")
+	check(not save_manager.autosave() and not save_manager.save_manual(), "nothing is saved in game over")
+	main.menu._unhandled_input(_pause_event())
+	check(main.menu.visible, "Esc does not close the game over screen")
+	main.menu._on_load_pressed(save_manager.MANUAL_PATH)
+	await wait_idle()
+	check(not game_state.game_over and not paused and game_state.lives == 5, "loading ends the game over")
+	await frames(20)
+
+	game_state.lives = 1
+	await place(player, Vector2(384, 680))
+	await frames(10)
+	check(game_state.game_over, "game over again")
+	main.menu._show_mode()
+	main.menu._on_mode_chosen("relaxed")
+	await wait_idle()
+	check(not game_state.game_over and not paused and main.room.room_id == "room_01", "new game from game over")
+	check(game_state.mode == "relaxed" and game_state.has_infinite_lives() and game_state.coins == 0,
+			"relaxed mode has infinite lives and no coins yet")
+	await frames(2)
+	check(stats_text().begins_with("Lives: ∞"), "HUD shows infinite lives")
+
+	print("== Hazards (relaxed)")
+	await main._transition("test_hazards", "from_upper", false, false)
+	await frames(20)
+	await place(player, Vector2(384, 680))
+	await settle()
+	check(game_state.has_infinite_lives() and player.global_position.distance_to(safe) < 2.0,
+			"pit only resets the player")
+	await place(player, Vector2(544, 300))
+	await frames(60)
+	check(not main._changing and absf(player.global_position.x - 544.0) < 2.0 and player.is_on_floor(),
+			"a long fall has no effect")
+
+	print("== Old save game without mode")
+	var f := FileAccess.open("user://old_save.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "saved_at": 1.0,
+			"state": {"current_room": "room_01", "keys": ["red"]}}))
+	f.close()
+	check(save_manager.load_path("user://old_save.json", false), "old save loads")
+	check(game_state.mode == "beginner" and game_state.lives == 5 and game_state.coins == 0,
+			"old save becomes beginner with 5 lives")
+
+
+func _pause_event() -> InputEvent:
+	var ev := InputEventAction.new()
+	ev.action = "pause"
+	ev.pressed = true
+	return ev
+
+
 func _run() -> void:
 	wipe_saves()
 	game_state = root.get_node("GameState")
 	save_manager = root.get_node("SaveManager")
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
-	await frames(60)
+	await frames(10)
 	var player: CharacterBody2D = main.player
+
+	print("== First start: choose a mode")
+	check(main.menu.visible and paused and main.menu._mode_box.visible, "mode selection is shown")
+	check(not main.menu._mode_back.visible, "no way back on the very first start")
+	main.menu._on_mode_chosen("beginner")
+	await wait_idle()
+	await frames(30)
+	check(not paused and not main.menu.visible, "game runs after choosing a mode")
+	check(game_state.mode == "beginner" and game_state.lives == 5, "beginner starts with 5 lives")
 
 	print("== Start")
 	check(main.room != null and main.room.room_id == "room_01", "start room is room_01")
@@ -403,6 +532,7 @@ func _run() -> void:
 	await frames(10)
 
 	await test_controls(player)
+	await test_rules(player)
 
 	print()
 	if failures == 0:

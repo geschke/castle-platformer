@@ -1,5 +1,5 @@
 extends CanvasLayer
-## HUD: keys, room title, hints, messages, save indicator, screen fade.
+## HUD: lives, coins, keys, room title, hints, messages, save indicator, screen fade.
 ## Built entirely in code so it doesn't need a separate scene.
 
 var _keys_box: HBoxContainer
@@ -16,11 +16,11 @@ var _save_tween: Tween
 
 func _ready() -> void:
 	_build()
-	GameState.keys_changed.connect(_refresh_keys)
+	GameState.stats_changed.connect(_refresh_stats)
 	GameState.hint_changed.connect(func(text: String) -> void: _hint.text = text)
 	GameState.toast.connect(show_toast)
 	SaveManager.saved.connect(_on_saved)
-	_refresh_keys()
+	_refresh_stats()
 
 
 func _build() -> void:
@@ -61,9 +61,13 @@ func _make_label(pos: Vector2, font_size: int) -> Label:
 	return label
 
 
-func _refresh_keys() -> void:
+func _refresh_stats() -> void:
 	for child in _keys_box.get_children():
 		child.queue_free()
+	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
+	var stats := Label.new()
+	stats.text = "Lives: %s    Coins: %d    " % [lives, GameState.coins]
+	_keys_box.add_child(stats)
 	var caption := Label.new()
 	caption.text = "Keys:" if not GameState.keys.is_empty() else ""
 	_keys_box.add_child(caption)

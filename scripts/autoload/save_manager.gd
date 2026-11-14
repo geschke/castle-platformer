@@ -57,7 +57,7 @@ func _load_settings() -> void:
 # --- Saving ------------------------------------------------------------------
 
 func save_manual() -> bool:
-	if not game_running:
+	if not game_running or GameState.game_over:
 		return false
 	var ok := _write_json(MANUAL_PATH, _payload("manual"))
 	if ok:
@@ -66,7 +66,7 @@ func save_manual() -> bool:
 
 
 func autosave() -> bool:
-	if not autosave_enabled or not game_running:
+	if not autosave_enabled or not game_running or GameState.game_over:
 		return false
 	var ok := _write_json(_autosave_path(_next_autosave_slot()), _payload("auto"))
 	if ok:
@@ -118,6 +118,8 @@ func list_saves() -> Array[Dictionary]:
 				"kind": str(data.get("kind", "auto")),
 				"saved_at": float(data["saved_at"]),
 				"room": str(data["state"].get("current_room_title", data["state"].get("current_room", ""))),
+				"mode": str(GameState.MODES.get(str(data["state"].get("mode", GameState.DEFAULT_MODE)),
+						GameState.MODES[GameState.DEFAULT_MODE])["title"]),
 			})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["saved_at"] > b["saved_at"])
 	return out

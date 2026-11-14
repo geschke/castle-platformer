@@ -14,6 +14,7 @@ const COYOTE_TIME := 0.10           # jumping is still allowed shortly after lea
 const JUMP_BUFFER_TIME := 0.12      # a jump pressed shortly before landing is remembered
 const JUMP_CUT_FACTOR := 0.5        # releasing the button early = smaller jump
 const SAFE_GROUND_TIME := 0.15      # standing still on the ground this long = "safe position"
+const FALL_DAMAGE_HEIGHT := 224.0   # falling further than this (7 tiles) costs a life
 
 const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
@@ -36,6 +37,8 @@ var _coyote: float = 0.0
 var _jump_buffer: float = 0.0
 var _grounded_time: float = 0.0
 var _drawn: String = ""
+var _fall_top: float = 0.0           # highest point since the last ground/climb contact
+var _airborne: bool = false
 
 
 func is_climbing() -> bool:
@@ -48,6 +51,8 @@ func reset_motion() -> void:
 	_stop_climb()
 	_climbables.clear()
 	_jump_buffer = 0.0
+	_fall_top = global_position.y
+	_airborne = false
 	# The new room's areas report the player only after the next physics step,
 	# so look for a ladder for a few frames before gravity takes over.
 	_arrival_frames = 3
@@ -145,6 +150,16 @@ func _process_normal(delta: float) -> void:
 	if is_on_floor() and _grounded_time >= SAFE_GROUND_TIME:
 		GameState.set_safe_position(global_position)
 
+	# Fall damage: measured from the highest point of the jump/fall to the landing spot.
+	if is_on_floor():
+		if _airborne and global_position.y - _fall_top > FALL_DAMAGE_HEIGHT:
+			GameState.player_hurt.emit(false)
+		_airborne = false
+		_fall_top = global_position.y
+	else:
+		_airborne = true
+		_fall_top = minf(_fall_top, global_position.y)
+
 
 func _process_climb(_delta: float) -> void:
 	var c := _climb_target
@@ -190,6 +205,7 @@ func _process_climb(_delta: float) -> void:
 	velocity = Vector2(0.0, vertical * CLIMB_SPEED)
 	move_and_slide()
 	global_position.y = clampf(global_position.y, top, bottom)
+	_fall_top = global_position.y  # letting go measures the fall from here
 	if not is_rope and vertical > 0.0 and is_on_floor():
 		_stop_climb()  # reached the floor at the bottom of the ladder
 
@@ -197,6 +213,7 @@ func _process_climb(_delta: float) -> void:
 func _start_climb(c: Node) -> void:
 	_state = State.CLIMB
 	_climb_target = c
+	_fall_top = global_position.y
 	if c.kind == "ladder":
 		add_collision_exception_with(c.top_platform())  # climb down through the ladder top
 	velocity = Vector2.ZERO
