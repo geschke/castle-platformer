@@ -8,7 +8,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 
 ## Starten
 
-1. Godot **4.3 oder neuer** (Standard-Version, **nicht** die .NET-Version) von godotengine.org holen.
+1. Godot **4.7** (getestet mit 4.7.2) (Standard-Version, **nicht** die .NET-Version) von godotengine.org holen.
 2. Godot starten, *Importieren*, `project.godot` wählen, mit **F5** spielen.
 
 ## Steuerung
@@ -70,6 +70,22 @@ assets/                später Grafik, Sound (mit Lizenznotiz, siehe unten)
 5. Optional `required_key` in der Tür setzen: `rot`, `blau`, `gruen` oder `gelb`.
 
 Ein neues Schloss ist später einfach ein weiterer Satz Räume. Am Code ändert sich nichts.
+
+## Grafik (Kacheln)
+
+Räume werden im Godot-Editor mit dem TileMap-Werkzeug gemalt: Ebene `Tiles` auswählen, unten
+*TileMap → Terrains*, „Stein“ oder „Holz“ wählen und malen. Kanten und Ecken setzt Godot selbst.
+Die Hintergrundmauer kommt in die Ebene `Background`. Raster: 32 px.
+
+Die Kacheln entstehen aus nahtlosen Quellbildern in `assets/tiles/src/` (`stone.png`,
+`background.png`, `wood.png`, beliebige Größe, quadratisch). Bild austauschen, dann:
+
+```
+godot --headless --path . -s tools/build_tiles.gd
+```
+
+Das Script baut zwei Varianten: „Gemalt“ (32 px) und „Retro“ (16 px, feste Farbpalette).
+Im Spiel schaltet **F2** zwischen beiden um. Das ist nur für den Grafik-Test gedacht.
 
 ## Tests
 

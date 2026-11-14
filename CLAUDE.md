@@ -37,7 +37,17 @@ Spieltexten: Deutsch (Umlaute verwenden).
 - **Gegner werden nicht gespeichert**, sie starten beim Betreten eines Raums neu.
 - Kollisionsebenen: 1 = Welt (Blöcke), 2 = Spielfigur. Bereiche (Türen, Schlüssel, Geheimgänge) prüfen Ebene 2.
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür und Spawn = Füße (unten Mitte).
-- Aktuelle Optik ist Greybox (Rechtecke per `_draw`). Blöcke werden später durch Tilemaps ersetzt.
+- Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
+  ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stein“/„Holz“, Kollision Ebene 1).
+  Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
+  `room_02`/`room_03` nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
+- Tiles entstehen mit `godot --headless --path . -s tools/build_tiles.gd` aus den nahtlosen
+  Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis: zwei
+  Atlanten mit gleichem Layout (`atlas_painted.png` 32 px, `atlas_retro.png` 16 px mit Palette, 2-fach).
+  Das TileSet nur neu bauen (`-- --tileset`), wenn sich das Atlas-Layout ändert.
+- **Grafik-Test läuft:** F2 schaltet im Spiel zwischen „Gemalt“ und „Retro“ (`main.gd`,
+  `toggle_tile_style`). Das ist provisorisch und fliegt raus, sobald Ralf den Stil entschieden hat.
+- `SecretWall` zeichnet noch ein Rechteck. In gekachelten Räumen muss sie später wie die Wand aussehen.
 
 ## Speichern (Entscheidungen von Ralf)
 
@@ -71,7 +81,9 @@ godot --headless --path . -s tests/smoke_test.gd
 
 ## Nächste Schritte
 
-1. Grafik-Test mit einem Raum (eigene Fotos, nahtlose Tiles, einheitlicher Stil).
+1. Grafik-Test mit einem Raum. Technik steht (Platzhalter-Tiles, beide Stile per F2). Offen:
+   eigene Fotos als Quellbilder, Stil-Entscheidung, Kachel-Varianten gegen Wiederholung,
+   restliche Räume umbauen.
 2. Gegner und Entspannungsstufe.
 3. Karte, die sich beim Erkunden füllt.
 4. Fünf Level, Playtests, Sound, Windows-Export.

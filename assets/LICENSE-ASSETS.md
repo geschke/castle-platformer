@@ -13,3 +13,7 @@ Hinweise für KI-erzeugte Grafik:
 | Datei | Typ | Erzeugt mit / Quelle | Vorlage | Lizenz | Anmerkung |
 |---|---|---|---|---|---|
 | (Beispiel) `tiles/mauer_01.png` | Tile | ComfyUI, FLUX.1 [schnell], img2img | eigenes Foto, Burg X, 2026 | CC0 oder MIT | nahtlos gemacht in Krita |
+| `tiles/src/stone.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
+| `tiles/src/background.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
+| `tiles/src/wood.png` | Quellbild | Platzhalter, erzeugt von `tools/build_tiles.gd` | – | MIT (wie Code) | wird durch eigenes Foto ersetzt |
+| `tiles/atlas_painted.png`, `tiles/atlas_retro.png` | Tile-Atlas | `tools/build_tiles.gd` aus `tiles/src/` | siehe Quellbilder | wie Quellbilder | automatisch erzeugt |

@@ -75,6 +75,16 @@ func _run() -> void:
 	check(main.room != null and main.room.room_id == "room_01", "Startraum ist room_01")
 	check(player.is_on_floor(), "Figur steht auf dem Boden")
 	check(game_state.has_position, "sichere Position wurde gesetzt")
+	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
+	check(tiles != null and tiles.get_used_cells().size() > 200, "Eingangshalle ist aus Kacheln gebaut")
+
+	print("== Grafikstil umschalten (F2)")
+	var atlas: TileSetAtlasSource = tiles.tile_set.get_source(0)
+	await tap("toggle_tile_style")
+	check(main.retro_tiles and atlas.texture == main.ATLAS_RETRO, "F2 schaltet auf Retro")
+	check(atlas.get_tiles_count() == 21, "Kacheln bleiben beim Umschalten erhalten (%d)" % atlas.get_tiles_count())
+	await tap("toggle_tile_style")
+	check(not main.retro_tiles and atlas.texture == main.ATLAS_PAINTED, "F2 schaltet zurück auf Gemalt")
 
 	print("== Laufen und Springen")
 	var x0 := player.global_position.x
