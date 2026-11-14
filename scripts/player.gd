@@ -15,6 +15,8 @@ const JUMP_BUFFER_TIME := 0.12      # a jump pressed shortly before landing is r
 const JUMP_CUT_FACTOR := 0.5        # releasing the button early = smaller jump
 const SAFE_GROUND_TIME := 0.15      # standing still on the ground this long = "safe position"
 const FALL_DAMAGE_HEIGHT := 224.0   # falling further than this (7 tiles) costs a life
+const HIT_INVULNERABLE_TIME := 1.5  # after an enemy hit: no further enemy hits for this long
+const ENTRY_GRACE_TIME := 1.0       # after entering a room / respawning: enemies can't hurt yet
 
 const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
@@ -39,6 +41,7 @@ var _grounded_time: float = 0.0
 var _drawn: String = ""
 var _fall_top: float = 0.0           # highest point since the last ground/climb contact
 var _airborne: bool = false
+var _invulnerable: float = 0.0       # enemies only; hazards and falls still count
 
 
 func is_climbing() -> bool:
@@ -53,9 +56,28 @@ func reset_motion() -> void:
 	_jump_buffer = 0.0
 	_fall_top = global_position.y
 	_airborne = false
+	_invulnerable = ENTRY_GRACE_TIME
 	# The new room's areas report the player only after the next physics step,
 	# so look for a ladder for a few frames before gravity takes over.
 	_arrival_frames = 3
+
+
+func is_invulnerable() -> bool:
+	return _invulnerable > 0.0
+
+
+## Called by enemies on contact. Costs a life (via main) unless protected.
+func hit_by_enemy() -> void:
+	if not controls_enabled or is_invulnerable():
+		return
+	_invulnerable = HIT_INVULNERABLE_TIME
+	GameState.player_hurt.emit(false)
+
+
+func _process(_delta: float) -> void:
+	# Blink while protected.
+	var blink := is_invulnerable() and int(Time.get_ticks_msec() / 100.0) % 2 == 0
+	modulate.a = 0.35 if blink else 1.0
 
 
 func climbable_entered(area: Node) -> void:
@@ -73,6 +95,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_regrab = maxf(_regrab - delta, 0.0)
+	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	if _arrival_frames > 0:
 		_arrival_frames -= 1
 		var ladder := _find_ladder()

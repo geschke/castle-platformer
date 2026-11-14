@@ -71,8 +71,21 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Münzen** (`coin.gd`, `scenes/coin.tscn`) wie Schlüssel über `collected_items`. HUD hört auf `stats_changed`.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
   Spielstand) und Game Over (New Game, Load, Quit ohne Autosave; Esc schließt nicht).
-- Testräume `test_climb`, `test_climb_upper` und `test_hazards` (Greybox), erreichbar über die Treppe
-  „Test room“ in `room_01` und von dort die Tür „Hazards“ im oberen Stockwerk.
+- **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
+  Jede ist ein Platz. `room.setup_enemies(entry)` (aus `main._place_room`) behält nur die belegten und
+  entfernt den Rest. Gewürfelt wird einmal beim ersten Betreten (Anzahl aus `GameState.MODES[mode]["enemies"]`,
+  nur Plätze mit mindestens `MIN_ENEMY_DISTANCE` px horizontalem Abstand zum Eingang) und das Ergebnis
+  steht in `GameState.enemy_rolls` (im Spielstand). Zufall über `GameState.rng` (im Test seedbar).
+  Im Modus Entspannt gibt es nie Gegner. Testräume setzen `all_enemies = true` (alle Plätze belegt).
+- **Spinne** (`spider.gd`, `scenes/spider.tscn`): fester Gegner, Ursprung = Aufhängepunkt. Position rein aus
+  der Zeit (oben warten, runter, unten warten, rauf), `phase = -1` verteilt die Startphasen automatisch.
+  Nur der Körper trifft.
+- **Treffer durch Gegner:** `player.hit_by_enemy()` → ein Leben weg (über `player_hurt(false)`, kein
+  Zurücksetzen), danach `HIT_INVULNERABLE_TIME` unverwundbar. Nach Raumwechsel, Laden und Neustart gilt
+  `ENTRY_GRACE_TIME` Schonzeit. Die Figur blinkt, solange sie geschützt ist. Gefahren und Fallschaden
+  ignorieren den Schutz.
+- Testräume `test_climb`, `test_climb_upper`, `test_hazards` und `test_enemies` (Greybox), erreichbar über
+  die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ und (oberes Stockwerk) Tür „Hazards“.
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -197,7 +210,8 @@ Reihenfolge (mit Ralf abgestimmt):
 2. ~~**Regelwerk:** Leben, Fallschaden, Fallgrube, Neustart an sicherer Position, Münzen, Anzeige, Game Over.
    Modus Entspannt/Anfänger beim Spielstart wählbar.~~ Erledigt. Offen: `FALL_DAMAGE_HEIGHT` nach Spieltest
    tunen, Extraleben ab Münzenzahl (spätere Priorität).
-3. **Feste Gegner:** Gegner-Plätze, Würfeln pro Raum mit Speichern, Spinne.
+3. ~~**Feste Gegner:** Gegner-Plätze, Würfeln pro Raum mit Speichern, Spinne.~~ Erledigt. Offen: echte Räume
+   bekommen Gegner-Plätze, sobald sie gestaltet werden. Spinnen-Timing nach Spieltest tunen.
 4. **Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.
 5. **Rüstung.**
 6. Danach: Hebel, Sperren, Zugbrücke, automatische Karte, fünf Level, Playtests, Sound, Windows-Export.

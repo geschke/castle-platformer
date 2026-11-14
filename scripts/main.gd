@@ -146,6 +146,7 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 	player.global_position = pos
 	player.reset_motion()
 	GameState.set_safe_position(pos)
+	room.setup_enemies(pos)
 
 	hud.show_room_title(room.room_title)
 	GameState.hint_changed.emit("")

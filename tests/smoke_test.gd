@@ -73,7 +73,7 @@ func check_room_fits(file: String) -> void:
 			# 720 px = 22.5 rows, so the bottom row may be cut in half.
 			var cells := Rect2i(0, 0, ceili(screen.size.x / 32.0), ceili(screen.size.y / 32.0))
 			ok = ok and cells.encloses(layer.get_used_rect())
-	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items", "Hazards"]:
+	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items", "Hazards", "Enemies"]:
 		var parent := r.get_node_or_null(group)
 		if parent:
 			for n in parent.get_children():
@@ -351,6 +351,96 @@ func test_rules(player: CharacterBody2D) -> void:
 			"old save becomes beginner with 5 lives")
 
 
+## Rolls the enemy slots of test_enemies (with rolling switched on) for an entry at x=150.
+func roll_enemies() -> Array[String]:
+	var r: Node = (load("res://scenes/rooms/test_enemies.tscn") as PackedScene).instantiate()
+	r.all_enemies = false
+	r.setup_enemies(Vector2(150, 640))
+	var names: Array[String] = []
+	for enemy in r.get_node("Enemies").get_children():
+		names.append(str(enemy.name))
+	r.free()
+	return names
+
+
+func test_enemies(player: CharacterBody2D) -> void:
+	print("== Enemy roll (beginner)")
+	var counts := {}
+	var in_range := true
+	var far_enough := true
+	var stored := true
+	for seed_value in 12:
+		game_state.reset("beginner")
+		game_state.rng.seed = seed_value
+		var names := roll_enemies()
+		counts[names.size()] = true
+		in_range = in_range and names.size() <= 4
+		far_enough = far_enough and not names.has("SpiderEntrance")
+		var rolled: Array = game_state.enemy_rolls.get("test_enemies", []).duplicate()
+		rolled.sort()
+		names.sort()
+		stored = stored and rolled == names
+	check(in_range, "never more than 4 enemies")
+	check(far_enough, "no enemy next to the entrance")
+	check(stored, "the roll is stored per room")
+	check(counts.size() >= 3, "the number of enemies varies (%s)" % str(counts.keys()))
+
+	game_state.reset("beginner")
+	game_state.rng.seed = 3
+	var first := roll_enemies()
+	game_state.rng.seed = 99
+	check(roll_enemies() == first, "entering again keeps the same enemies")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset("beginner")
+	check(game_state.enemy_rolls.is_empty(), "a new game clears the rolls")
+	game_state.from_dict(data)
+	check(roll_enemies() == first, "the roll survives saving and loading")
+
+	print("== No enemies in relaxed mode")
+	game_state.reset("relaxed")
+	await main._transition("test_enemies", "from_test_climb", false, false)
+	check(main.room.get_node("Enemies").get_child_count() == 0, "relaxed: no enemies, even in a test room")
+
+	print("== Spider")
+	game_state.reset("beginner")
+	await main._transition("test_enemies", "from_test_climb", false, false)
+	var enemies: Node = main.room.get_node("Enemies")
+	check(enemies.get_child_count() == 6, "test room: all slots occupied")
+	var phases := {}
+	for enemy in enemies.get_children():
+		phases[snappedf(enemy.phase, 0.01)] = true
+	check(phases.size() == 6, "spiders get different start phases")
+	var spider: Node = enemies.get_node("Spider3")
+	var travel: float = spider.drop / spider.speed
+	spider.phase = 0.0
+	spider._time = 0.0
+	check(spider.progress() == 0.0, "spider starts at the top")
+	spider._time = spider.wait_top + travel + 0.1
+	check(spider.progress() == 1.0, "after waiting and dropping it is at the bottom")
+
+	print("== Grace time after entering")
+	check(player.is_invulnerable(), "player is protected right after entering")
+	player.hit_by_enemy()
+	check(game_state.lives == 5, "an enemy hit during the grace time costs nothing")
+	await frames(70)
+	check(not player.is_invulnerable(), "protection ends after the grace time")
+
+	print("== Spider hit")
+	await place(player, Vector2(880, 640))
+	spider._time = spider.wait_top + travel + 0.05  # at the bottom, right above the player
+	await frames(3)
+	check(game_state.lives == 4, "touching the spider costs a life (%d)" % game_state.lives)
+	check(player.is_invulnerable(), "player is protected after a hit")
+	spider._time = spider.wait_top + travel + 0.05
+	await frames(20)
+	check(game_state.lives == 4, "no second hit while protected")
+	await frames(80)
+	spider._time = spider.wait_top + travel + 0.05
+	await frames(3)
+	check(game_state.lives == 3, "after the protection ends a hit counts again")
+	await place(player, Vector2(150, 640))
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -533,6 +623,7 @@ func _run() -> void:
 
 	await test_controls(player)
 	await test_rules(player)
+	await test_enemies(player)
 
 	print()
 	if failures == 0:

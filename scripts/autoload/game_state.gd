@@ -45,6 +45,10 @@ var visited_rooms: Array[String] = []
 var mode: String = DEFAULT_MODE
 var lives: int = 5
 var coins: int = 0
+## Enemy roll per room, made once on the first visit: room_id -> occupied slot names.
+var enemy_rolls: Dictionary = {}
+## Own random generator for the enemy rolls, so tests can seed it.
+var rng := RandomNumberGenerator.new()
 ## Not saved: while true nothing is saved at all (otherwise the way back via
 ## the last autosave would be destroyed).
 var game_over: bool = false
@@ -54,6 +58,7 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	mode = new_mode if MODES.has(new_mode) else DEFAULT_MODE
 	lives = MODES[mode]["lives"]
 	coins = 0
+	enemy_rolls = {}
 	game_over = false
 	current_room = DEFAULT_ROOM
 	current_room_title = ""
@@ -90,6 +95,11 @@ func lose_life() -> bool:
 	if lives == 0:
 		game_over = true
 	return game_over
+
+
+## [min, max] occupied enemy slots per room in the current mode.
+func enemy_range() -> Array:
+	return MODES[mode]["enemies"]
 
 
 func add_coins(amount: int) -> void:
@@ -173,6 +183,7 @@ func to_dict() -> Dictionary:
 		"mode": mode,
 		"lives": lives,
 		"coins": coins,
+		"enemy_rolls": enemy_rolls,
 	}
 
 
@@ -181,6 +192,10 @@ func from_dict(d: Dictionary) -> void:
 	reset(str(d.get("mode", DEFAULT_MODE)))
 	lives = int(d.get("lives", lives))
 	coins = int(d.get("coins", 0))
+	var rolls: Variant = d.get("enemy_rolls", {})
+	if rolls is Dictionary:
+		for room_id in rolls:
+			enemy_rolls[str(room_id)] = _strings(rolls[room_id])
 	current_room = str(d.get("current_room", DEFAULT_ROOM))
 	current_room_title = str(d.get("current_room_title", ""))
 	var p: Variant = d.get("player_position", null)
