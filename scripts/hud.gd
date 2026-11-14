@@ -1,0 +1,124 @@
+extends CanvasLayer
+## Anzeige: Schlüssel, Raumname, Hinweise, Meldungen, Speicher-Symbol, Überblendung.
+## Alles wird per Code gebaut, damit es keine zusätzliche Szene braucht.
+
+var _keys_box: HBoxContainer
+var _title: Label
+var _hint: Label
+var _toast: Label
+var _save_label: Label
+var _fade: ColorRect
+
+var _title_tween: Tween
+var _toast_tween: Tween
+var _save_tween: Tween
+
+
+func _ready() -> void:
+	_build()
+	GameState.keys_changed.connect(_refresh_keys)
+	GameState.hint_changed.connect(func(text: String) -> void: _hint.text = text)
+	GameState.toast.connect(show_toast)
+	SaveManager.saved.connect(_on_saved)
+	_refresh_keys()
+
+
+func _build() -> void:
+	_keys_box = HBoxContainer.new()
+	_keys_box.position = Vector2(20, 16)
+	_keys_box.add_theme_constant_override("separation", 8)
+	add_child(_keys_box)
+
+	_title = _make_label(Vector2(0, 28), 36)
+	_title.modulate.a = 0.0
+	_hint = _make_label(Vector2(0, 668), 22)
+	_toast = _make_label(Vector2(0, 612), 24)
+	_toast.modulate.a = 0.0
+
+	_save_label = _make_label(Vector2(0, 16), 16)
+	_save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_save_label.size.x = 1260
+	_save_label.modulate.a = 0.0
+
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.position = Vector2.ZERO
+	_fade.size = Vector2(1280, 720)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
+
+
+func _make_label(pos: Vector2, font_size: int) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.size = Vector2(1280, font_size + 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	return label
+
+
+func _refresh_keys() -> void:
+	for child in _keys_box.get_children():
+		child.queue_free()
+	var caption := Label.new()
+	caption.text = "Schlüssel:" if not GameState.keys.is_empty() else ""
+	_keys_box.add_child(caption)
+	for key in GameState.keys:
+		var swatch := ColorRect.new()
+		swatch.custom_minimum_size = Vector2(22, 22)
+		swatch.color = GameState.key_color(key)
+		_keys_box.add_child(swatch)
+
+
+# --- Meldungen ---------------------------------------------------------------
+
+func show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.modulate.a = 1.0
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(2.0)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+
+func show_room_title(text: String) -> void:
+	_title.text = text
+	_title.modulate.a = 1.0
+	if _title_tween:
+		_title_tween.kill()
+	_title_tween = create_tween()
+	_title_tween.tween_interval(1.8)
+	_title_tween.tween_property(_title, "modulate:a", 0.0, 0.8)
+
+
+func _on_saved(kind: String) -> void:
+	_save_label.text = "Gespeichert" if kind == "manual" else "Autosave"
+	_save_label.modulate.a = 1.0
+	if _save_tween:
+		_save_tween.kill()
+	_save_tween = create_tween()
+	_save_tween.tween_interval(1.0)
+	_save_tween.tween_property(_save_label, "modulate:a", 0.0, 0.5)
+
+
+# --- Überblendung ------------------------------------------------------------
+
+func set_black() -> void:
+	_fade.color.a = 1.0
+
+
+func fade_out() -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 1.0, 0.2)
+	await tween.finished
+
+
+func fade_in() -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 0.0, 0.25)
+	await tween.finished

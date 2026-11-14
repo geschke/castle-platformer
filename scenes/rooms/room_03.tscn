@@ -1,0 +1,54 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
+
+[node name="Room03" type="Node2D"]
+script = ExtResource("1")
+room_id = "room_03"
+room_title = "Schatzkammer"
+bounds = Rect2(0, 0, 1280, 720)
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1280, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="Treasure" parent="Solids" instance=ExtResource("2")]
+position = Vector2(600, 600)
+size = Vector2(80, 40)
+color = Color(0.9, 0.75, 0.2, 1)
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToRoom01" parent="Doors" instance=ExtResource("3")]
+position = Vector2(90, 640)
+target_room = "room_01"
+target_spawn = "from_room_03"
+label = "Eingangshalle"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_room_01" type="Marker2D" parent="Spawns"]
+position = Vector2(160, 640)
+
+[node name="Congrats" type="Label" parent="."]
+offset_left = 340.0
+offset_top = 520.0
+offset_right = 940.0
+offset_bottom = 580.0
+theme_override_font_sizes/font_size = 22
+text = "Prototyp-Ziel erreicht – der Schatz gehört dir!"
+horizontal_alignment = 1

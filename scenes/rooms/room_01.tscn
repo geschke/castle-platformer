@@ -1,0 +1,76 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
+
+[node name="Room01" type="Node2D"]
+script = ExtResource("1")
+room_id = "room_01"
+room_title = "Eingangshalle"
+bounds = Rect2(0, 0, 1600, 720)
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1600, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1568, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1600, 32)
+
+[node name="Platform1" parent="Solids" instance=ExtResource("2")]
+position = Vector2(320, 540)
+size = Vector2(160, 24)
+
+[node name="Platform2" parent="Solids" instance=ExtResource("2")]
+position = Vector2(560, 450)
+size = Vector2(160, 24)
+
+[node name="Platform3" parent="Solids" instance=ExtResource("2")]
+position = Vector2(800, 540)
+size = Vector2(160, 24)
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToRoom02" parent="Doors" instance=ExtResource("3")]
+position = Vector2(1480, 640)
+target_room = "room_02"
+target_spawn = "from_room_01"
+label = "Bibliothek"
+
+[node name="ToRoom03" parent="Doors" instance=ExtResource("3")]
+position = Vector2(1000, 640)
+target_room = "room_03"
+target_spawn = "from_room_01"
+required_key = "rot"
+label = "Schatzkammer"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="start" type="Marker2D" parent="Spawns"]
+position = Vector2(120, 640)
+
+[node name="from_room_02" type="Marker2D" parent="Spawns"]
+position = Vector2(1410, 640)
+
+[node name="from_room_03" type="Marker2D" parent="Spawns"]
+position = Vector2(1070, 640)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 540.0
+offset_right = 560.0
+offset_bottom = 620.0
+theme_override_font_sizes/font_size = 18
+text = "Laufen: Pfeiltasten / A D
+Springen: Leertaste
+Tür öffnen: E
+Menü: Esc"

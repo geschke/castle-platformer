@@ -1,0 +1,93 @@
+# Castle Platformer (Arbeitstitel)
+
+Ein kleiner 2D-Plattformer für Gelegenheitsspieler: ein Schloss erkunden, Schlüssel finden, Türen
+öffnen, Geheimgänge entdecken. Offline, Einzelspieler, ohne Story-Ballast.
+
+Dies ist das **Greybox-Gerüst**: Figur, Raumsystem, Türen, Schlüssel, Geheimgang, Speichern.
+Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
+
+## Starten
+
+1. Godot **4.3 oder neuer** (Standard-Version, **nicht** die .NET-Version) von godotengine.org holen.
+2. Godot starten, *Importieren*, `project.godot` wählen, mit **F5** spielen.
+
+## Steuerung
+
+| Aktion | Tastatur | Controller |
+|---|---|---|
+| Laufen | Pfeiltasten / A D | Stick / Steuerkreuz |
+| Springen | Leertaste / W / Pfeil hoch | A |
+| Tür öffnen | E / Enter | X |
+| Menü | Esc | Start |
+| Schnellspeichern / -laden | F5 / F9 | – |
+
+## Was schon geht
+
+- Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
+  Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
+- Drei Testräume: Eingangshalle, Bibliothek, Schatzkammer.
+- Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.
+- Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
+- Rote Schlüssel öffnen die Tür zur Schatzkammer.
+
+## Speichern
+
+- **Autosave** (Standard: an): bei jedem Raumwechsel, alle 30 Sekunden und beim Beenden.
+  Drei Slots rotieren, es wird immer der älteste überschrieben. Im Menü abschaltbar.
+- **Manuell** jederzeit mit F5 oder über das Menü, Laden über das Menü oder F9.
+- Gespeichert wird die **letzte sichere Position** (Figur stand stabil am Boden), nicht die
+  aktuelle. So landet man nach dem Laden nie mitten im Sprung über einer Gefahr.
+- Geschrieben wird erst in eine `.tmp`-Datei und dann umbenannt, ein Absturz beim Speichern
+  zerstört keinen Spielstand.
+- Gegner werden nicht gespeichert, sie starten beim Betreten eines Raums neu.
+- Beim Spielstart wird automatisch der neueste Stand geladen.
+- Speicherort: der `user://`-Ordner des Projekts (in Godot: *Projekt → Projektdatenordner öffnen*).
+
+## Aufbau
+
+```
+scenes/
+  main.tscn            Hauptszene (Figur, Raum, Anzeige, Menü)
+  player.tscn
+  block.tscn           feste Fläche, Größe im Inspector einstellbar
+  door.tscn            Tür: Ziel-Raum, Ziel-Spawn, optional Schlüsselfarbe
+  key_pickup.tscn      Schlüssel zum Einsammeln
+  secret_wall.tscn     Geheimgang (sieht aus wie Wand, ohne Kollision)
+  rooms/room_XX.tscn   ein Raum pro Datei
+scripts/
+  autoload/            GameState (Spielstand als Daten), SaveManager, InputSetup
+tests/smoke_test.gd    automatischer Test ohne Fenster
+assets/                später Grafik, Sound (mit Lizenznotiz, siehe unten)
+```
+
+## Neuen Raum anlegen
+
+1. `scenes/rooms/room_03.tscn` kopieren, z. B. nach `room_04.tscn`.
+2. Am Wurzelknoten `room_id` auf den **Dateinamen ohne Endung** setzen (`room_04`) und einen Titel vergeben.
+3. Blöcke, Türen und Schlüssel aus dem Dateisystem-Dock per Drag-and-drop in den Raum ziehen.
+4. In einer Tür `target_room` und `target_spawn` setzen. Der Spawn ist ein `Marker2D` unter `Spawns` im
+   Zielraum, sein **Knotenname** ist der Spawn-Name. `start` ist der Standard.
+5. Optional `required_key` in der Tür setzen: `rot`, `blau`, `gruen` oder `gelb`.
+
+Ein neues Schloss ist später einfach ein weiterer Satz Räume. Am Code ändert sich nichts.
+
+## Tests
+
+```
+godot --headless --path . -s tests/smoke_test.gd
+```
+
+Prüft Laufen, Springen, Türen, Schlüssel, Geheimgang, Speichern/Laden, Autosave-Rotation und defekte Dateien.
+**Achtung:** Der Test löscht die Spielstände im `user://`-Ordner.
+
+## Lizenz
+
+- Code: MIT (siehe `LICENSE`).
+- Grafik und Sound: jeweils mit Herkunft und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
+
+## Nächste Schritte
+
+1. Grafik-Test mit einem Raum: eigene Fotos von Mauerwerk, per KI verfremdet, als nahtlose Tiles.
+2. Gegner und die Entspannungsstufe (gleiche Räume, keine Gegner).
+3. Karte, die sich beim Erkunden füllt.
+4. Fünf Level, Playtests, Sound, Windows-Export.
