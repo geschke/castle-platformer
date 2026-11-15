@@ -73,7 +73,7 @@ func check_room_fits(file: String) -> void:
 			# 720 px = 22.5 rows, so the bottom row may be cut in half.
 			var cells := Rect2i(0, 0, ceili(screen.size.x / 32.0), ceili(screen.size.y / 32.0))
 			ok = ok and cells.encloses(layer.get_used_rect())
-	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items", "Hazards", "Enemies"]:
+	for group in ["Solids", "Doors", "Spawns", "Climbables", "Items", "Hazards", "Enemies", "Mechanics"]:
 		var parent := r.get_node_or_null(group)
 		if parent:
 			for n in parent.get_children():
@@ -708,6 +708,102 @@ func test_armor(player: CharacterBody2D) -> void:
 	check(game_state.armor_hits == 5, "relaxed: the armor never wears")
 
 
+func test_mechanics(player: CharacterBody2D) -> void:
+	print("== Levers and gates")
+	game_state.reset("relaxed")  # falling into the pit only resets the player here
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	var mech: Node = main.room.get_node("Mechanics")
+	var lever_a: Node = mech.get_node("LeverA")
+	var gate_a: Node = mech.get_node("GateA")
+	var lever_b: Node = mech.get_node("LeverB")
+	var bridge: Node = mech.get_node("Drawbridge")
+	var lever_c: Node = mech.get_node("LeverC")
+	var gate_c: Node = mech.get_node("GateC")
+	var gate_d: Node = mech.get_node("GateD")
+	check(gate_a.is_closed() and not bridge.is_down(), "new game: gate closed, drawbridge up")
+	await place(player, Vector2(330, 640))
+	await hold("move_right", 40)
+	check(player.global_position.x < 384.0, "a closed gate blocks the way (x=%.0f)" % player.global_position.x)
+	await place(player, Vector2(250, 640))
+	await tap("interact")
+	check(game_state.is_switch_on("test_mechanics/LeverA"), "E at the lever switches it on")
+	await frames(5)
+	check(gate_a.is_open(), "the gate opens")
+	await place(player, Vector2(330, 640))
+	await hold("move_right", 40)
+	check(player.global_position.x > 420.0, "Arnold walks through the open gate (x=%.0f)" % player.global_position.x)
+
+	print("== A closing gate waits for Arnold")
+	await place(player, Vector2(400, 640))  # right below the gate
+	lever_a.pull()
+	await frames(20)
+	check(not gate_a.is_closed(), "the gate does not close on Arnold")
+	await place(player, Vector2(330, 640))
+	await frames(40)
+	check(gate_a.is_closed(), "it closes once he has stepped away")
+	lever_a.pull()
+	await frames(5)
+	check(gate_a.is_open(), "pulling again opens it again")
+
+	print("== Drawbridge")
+	await place(player, Vector2(460, 640))
+	await frames(20)  # safe position next to the pit
+	await place(player, Vector2(600, 600))
+	await frames(30)
+	await settle()
+	check(player.global_position.x < 512.0, "with the bridge up Arnold falls into the pit (x=%.0f)" % player.global_position.x)
+	lever_b.pull()
+	await frames(5)
+	check(not bridge.is_down(), "the bridge is not walkable while it comes down")
+	await frames(60)
+	check(bridge.is_down(), "the drawbridge is down")
+	await place(player, Vector2(600, 630))
+	await frames(10)
+	check(player.is_on_floor() and absf(player.global_position.y - 640.0) < 1.0, "Arnold stands on the bridge")
+	lever_b.pull()
+	await frames(5)
+	check(not bridge.is_down() and not player.is_on_floor(), "raising the bridge lets Arnold fall")
+	await settle()
+	lever_b.pull()
+	await frames(60)
+
+	print("== One-way lever")
+	check(gate_d.is_open() and gate_c.is_closed(), "gate D open, gate C closed")
+	lever_c.pull()
+	await frames(40)
+	check(gate_c.is_open() and gate_d.is_closed(), "lever C opens one gate and closes the other")
+	lever_c.pull()
+	check(game_state.is_switch_on("test_mechanics/LeverC"), "a one-way lever stays on")
+
+	print("== Lever states are kept")
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	mech = main.room.get_node("Mechanics")
+	check(mech.get_node("GateA").is_open() and mech.get_node("GateA")._open_amount == 1.0
+			and mech.get_node("Drawbridge").is_down() and mech.get_node("GateC").is_open()
+			and mech.get_node("GateD").is_closed(), "after a room change all states are back, without animation")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset("relaxed")
+	check(game_state.switches.is_empty(), "a new game resets all levers")
+	game_state.from_dict(data)
+	check(game_state.is_switch_on("test_mechanics/LeverA") and game_state.is_switch_on("test_mechanics/LeverB"),
+			"lever states survive saving and loading")
+	game_state.from_dict({"mode": "beginner"})
+	check(game_state.switches.is_empty(), "an old save has all levers off")
+
+	print("== Lever in another room")
+	game_state.set_switch("room_02/CellarLever", true)
+	var gate: Node = (load("res://scenes/gate.tscn") as PackedScene).instantiate()
+	gate.lever = "room_02/CellarLever"
+	gate.position = Vector2(600, 300)
+	main.room.add_child(gate)
+	await frames(2)
+	check(gate.is_open(), "a gate can listen to a lever in another room")
+	game_state.set_switch("room_02/CellarLever", false)
+	await frames(40)
+	check(gate.is_closed(), "and follows it")
+	gate.queue_free()
+
+
 func test_visual(player: CharacterBody2D) -> void:
 	print("== Arnold visual")
 	var pv: GDScript = load("res://scripts/player_visual.gd")
@@ -1020,6 +1116,7 @@ func _run() -> void:
 	await test_enemies(player)
 	await test_stomp(player)
 	await test_armor(player)
+	await test_mechanics(player)
 	await test_visual(player)
 
 	print()

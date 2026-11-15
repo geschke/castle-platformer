@@ -75,6 +75,12 @@ target_room = "test_climb_upper"
 target_spawn = "from_hazards"
 label = "Upper Floor"
 
+[node name="ToMechanics" parent="Doors" instance=ExtResource("3")]
+position = Vector2(1180, 640)
+target_room = "test_mechanics"
+target_spawn = "from_hazards"
+label = "Mechanics"
+
 [node name="Items" type="Node2D" parent="."]
 
 [node name="Coin1" parent="Items" instance=ExtResource("6")]
@@ -99,6 +105,9 @@ position = Vector2(150, 292)
 
 [node name="from_upper" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 640)
+
+[node name="from_mechanics" type="Marker2D" parent="Spawns"]
+position = Vector2(1120, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 300.0

@@ -10,6 +10,8 @@ signal player_hurt(reset: bool, cause: String)
 signal hint_changed(text: String)
 signal toast(text: String)
 signal room_change_requested(room_id: String, spawn: String)
+## A lever was pulled (gates and drawbridges listen).
+signal switch_changed(id: String, on: bool)
 
 const DEFAULT_ROOM := "room_01"
 const DEFAULT_SPAWN := "start"
@@ -42,6 +44,8 @@ var keys: Array[String] = []
 var unlocked_doors: Array[String] = []
 var collected_items: Array[String] = []
 var discovered_secrets: Array[String] = []
+## Levers: "<room_id>/<node name>" -> on (true) / off. Missing = off.
+var switches: Dictionary = {}
 var visited_rooms: Array[String] = []
 var mode: String = DEFAULT_MODE
 var lives: int = 5
@@ -80,6 +84,7 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	unlocked_doors = []
 	collected_items = []
 	discovered_secrets = []
+	switches = {}
 	visited_rooms = []
 	stats_changed.emit()
 
@@ -216,6 +221,15 @@ func is_secret_discovered(id: String) -> bool:
 	return discovered_secrets.has(id)
 
 
+func set_switch(id: String, on: bool) -> void:
+	switches[id] = on
+	switch_changed.emit(id, on)
+
+
+func is_switch_on(id: String) -> bool:
+	return bool(switches.get(id, false))
+
+
 func mark_visited(room_id: String) -> void:
 	if not visited_rooms.has(room_id):
 		visited_rooms.append(room_id)
@@ -238,6 +252,7 @@ func to_dict() -> Dictionary:
 		"unlocked_doors": unlocked_doors,
 		"collected_items": collected_items,
 		"discovered_secrets": discovered_secrets,
+		"switches": switches,
 		"visited_rooms": visited_rooms,
 		"mode": mode,
 		"lives": lives,
@@ -281,6 +296,10 @@ func from_dict(d: Dictionary) -> void:
 	unlocked_doors = _strings(d.get("unlocked_doors", []))
 	collected_items = _strings(d.get("collected_items", []))
 	discovered_secrets = _strings(d.get("discovered_secrets", []))
+	var sw: Variant = d.get("switches", {})
+	if sw is Dictionary:
+		for id in sw:
+			switches[str(id)] = bool(sw[id])
 	visited_rooms = _strings(d.get("visited_rooms", []))
 	stats_changed.emit()
 

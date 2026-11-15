@@ -116,9 +116,18 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Zurücksetzen), danach `HIT_INVULNERABLE_TIME` unverwundbar. Nach Raumwechsel, Laden und Neustart gilt
   `ENTRY_GRACE_TIME` Schonzeit. Die Figur blinkt, solange sie geschützt ist. Gefahren und Fallschaden
   ignorieren den Schutz.
-- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies` und `test_stomp` (Greybox),
-  erreichbar über die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ (dort rechts Tür „Stomp“)
-  und (oberes Stockwerk) Tür „Hazards“.
+- **Hebel** (`lever.gd`, `scenes/lever.tscn`, Ursprung Füße, E/Enter): Zustand an/aus in
+  `GameState.switches` (`<room_id>/<Knotenname>`, Spielstand), Signal `GameState.switch_changed`.
+  `one_way = true`: nur einmal ziehbar. **Sperre** (`gate.gd`, Fallgitter, StaticBody2D Ebene 1, Ursprung oben links,
+  `size`) und **Zugbrücke** (`drawbridge.gd`, Ursprung = Scharnier an der Lauffläche, `length`, `side`) speichern
+  nichts selbst, sie zeigen den Zustand ihres Hebels: `lever` = Knotenname im selben Raum oder
+  `"<room_id>/<Knotenname>"` für einen Hebel in einem anderen Raum. `open_when_on = false` kehrt die Logik um.
+  Beim Betreten stehen sie ohne Animation richtig. Ein schließendes Gitter wartet, solange die Figur darunter steht.
+  Hochgeklappte Zugbrücke ist nur Deko (keine Kollision), begehbar erst, wenn sie ganz unten liegt.
+  Knoten im Raum unter `Mechanics`.
+- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp` und `test_mechanics`
+  (Greybox), erreichbar über die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ (dort rechts Tür „Stomp“)
+  und (oberes Stockwerk) Tür „Hazards“ (dort rechts Tür „Mechanics“).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -155,7 +164,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
-### Verbindungen zwischen Räumen und Klettern (gebaut bis auf Hebel, Sperren, Zugbrücke)
+### Verbindungen zwischen Räumen und Klettern (gebaut)
 
 - **Tür:** E/Enter, wie gebaut. Optional mit Schlüssel.
 - **Treppe:** eine Markierung im Raum. Nur hoch/runter auf dem Cursor löst sie aus, links/rechts bleibt
@@ -168,7 +177,7 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
 - **Lesbarkeitsregel:** Alles, was Räume verbindet (Tür, Treppe, Leiter), sieht einladend und gestaltet aus.
   Eine Gefahr (Fallgrube, Wasserloch) ist ein düsteres Nichts am unteren Rand und hat nie eine Leiter oder Treppe.
 - Wer in eine Grube fällt, landet NICHT in einem Keller. Keller erreicht man nur über Treppen und Leitern.
-- Weitere Bausteine: **Hebel und Sperren** (Zustand wird gespeichert), **Zugbrücke** (Plattform, per Hebel hoch/runter).
+- Weitere Bausteine: **Hebel und Sperren** (Zustand wird gespeichert), **Zugbrücke** (Plattform, per Hebel hoch/runter). Gebaut, siehe Architektur.
 
 ### Leben, Gefahren, Fallschaden
 
@@ -411,6 +420,174 @@ bleibt sie an, bei letztem Leben bleibt sie aus. `godot --headless --path . -s t
 Zwei getrennte Commits auf Englisch (Teil 1, Teil 2). Sag Ralf am Ende, worauf er beim Testen achten soll
 (Sprunggefühl, Landung nach hohem Fall, Liegedauer).
 
+## Musik und Soundeffekte (aktueller Auftrag)
+
+Das Spiel bekommt Hintergrundmusik und Effekte. **Ralf liefert die Klänge selbst** (Musik mit Suno, Effekte per eigener
+Aufnahme oder freier Bibliothek) und tut das nach und nach. Du baust deshalb die Technik so, dass sie **ohne eine einzige
+Audiodatei fehlerfrei läuft** und dass jede Datei, die Ralf später in den richtigen Ordner legt, sofort gespielt wird.
+Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
+
+### Entscheidungen
+
+- **Stil der Musik:** ernst genommene, düstere Burg-Atmosphäre mit Spannung, Synthesizer (dunkler Synthwave, analoge
+  Bässe und Pads, Arpeggiator), zurückhaltend und trocken. Kein Chiptune oder SID-Gepiepse, keine Zirkus- und Cartoon-Musik.
+  Die Komik kommt von Arnold, nicht von der Musik. Du erzeugst keine Musik, das macht Ralf.
+- **Gruppen:** `menu`, `castle` (Standard für Räume), `courtyard` (Burghof und Außenräume), `relaxed` (ruhig, ohne Rhythmus),
+  optional `tension` (z. B. Keller, Spinnenräume). Pro Gruppe ein bis drei Stücke von zwei bis drei Minuten.
+- **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist in zufälliger Reihenfolge, ohne direkte Wiederholung,
+  mit Überblendung (`MUSIC_CROSSFADE := 2.0` s). Bei nur einem Stück läuft es nach der Pause wieder von vorn.
+- **Modus Entspannt:** spielt immer die Gruppe `relaxed`, egal in welchem Raum (Konstante `RELAXED_MODE_MUSIC := true`,
+  Ralf kann es abschalten).
+- **Kein Ton beim Gehen.** Alle anderen Aktionen bekommen einen Effekt (Liste unten). Arnold macht an einigen Stellen
+  kleine Seufzer- und Stöhn-Laute (Mann um die 50, erschöpft-genervt, nie erotisch). Die kommen von Ralfs eigener Stimme.
+- **Lizenzen:** Musik (Suno, Premium-Konto, nur Stücke, die Ralf während des Abos heruntergeladen hat) steht **nicht unter
+  der MIT-Lizenz** des Codes, sondern bekommt eigene Zeilen in `assets/LICENSE-ASSETS.md` ("nur für dieses Spiel", Ralf
+  entscheidet über die Weitergabe). Effekte: eigene Aufnahmen, CC0 oder CC BY (mit Namensnennung im README).
+  **Keine NC-Lizenzen.** Jede Datei bzw. Gruppe (`coin_*.wav`) bekommt eine Zeile im Lizenzlog (Quelle, Lizenz, Autor, Datum).
+
+### Ordner und Dateinamen
+
+- `assets/audio/music/<gruppe>_<nn>.ogg`, z. B. `castle_01.ogg` (OGG Vorbis, ca. -16 LUFS).
+- `assets/audio/sfx/<id>.wav` oder mit Varianten `<id>_1.wav`, `<id>_2.wav` ... (WAV, mono, 44,1 kHz, 16 Bit,
+  Spitzenpegel ca. -3 dB). Die `id`s stehen in den Tabellen unten und sind **fest**: Dateiname = id.
+- Fehlt eine Datei, ist das kein Fehler: kein Ton, höchstens eine einzige Logzeile pro id (`[audio] missing: coin`).
+
+### Teil 1: Audio-Grundlage (zuerst, eigener Commit)
+
+1. Autoload `scripts/autoload/audio_manager.gd` (`AudioManager`, `process_mode = ALWAYS`, damit Menüklänge in der Pause gehen).
+2. Bus-Layout `default_bus_layout.tres` mit den Bussen `Music`, `SFX`, `Voice` (alle auf `Master`). Alle Dateien mit `arnold_`
+   im Namen laufen über `Voice`.
+3. `AudioManager.play_sfx(id: String) -> bool` sucht die Varianten, nimmt zufällig eine (nie zweimal dieselbe direkt
+   hintereinander, `pick_variant(count, last, rng)` als reine Funktion), variiert die Tonhöhe um +- 4 %
+   (Stimme +- 3 %) und spielt über einen kleinen Pool von `AudioStreamPlayer` (8 Stimmen). Dieselbe id höchstens alle
+   0,05 s. Nicht positional, die Räume sind ein Bildschirm.
+4. Platzhalter: `tools/make_placeholder_sounds.gd` (läuft mit `godot --headless --path . -s tools/make_placeholder_sounds.gd`)
+   erzeugt für jede id der Tabellen mit **Priorität 1** einen kurzen, unterscheidbaren Ton als WAV (Sinus, Rauschen,
+   absteigende Töne, bewusst hässlich) in `assets/audio/sfx/`. Im Lizenzlog als Platzhalter (MIT, "wird ersetzt") eintragen,
+   wie bei den Kacheln. Ralf überschreibt sie später einzeln mit den echten Aufnahmen. Echte Dateien dürfen vom Werkzeug
+   **nie überschrieben** werden (nur fehlende Dateien erzeugen, oder Platzhalter an einem Namensmuster erkennen).
+5. Aufrufe an den Stellen einbauen, wo das Ereignis passiert:
+   - `player.gd`: Absprung, Landung (weich/hart, `arnold_land_heavy` ab Fallhöhe `LAND_VOICE_HEIGHT := 128.0`, das sind
+     4 Kacheln, kleiner als `FALL_DAMAGE_HEIGHT`), Sturz mit Leben verloren (`arnold_fall_hurt`, beim Aufstehen
+     `arnold_get_up`), Gegnertreffer, Leiter pro Sprosse im Takt von `LADDER_FRAME_DISTANCE`, Seil greifen und klettern,
+     Draufspringen.
+   - Türen, Treppen, Schlüssel, Münzen, Rüstung, Geheimwand, Gefahren, Gegner (Spinne, Draufspringen, Münze fällt),
+     Hebel, Gitter, Zugbrücke: im jeweiligen Skript oder am vorhandenen Signal (`switch_changed`, `toast`, `player_hurt`).
+   - Menü (bewegen, wählen, zurück), Speichern und Autosave (`SaveManager.saved`), Leben verloren und Game Over
+     (`main.gd`).
+   - Der Sprung-Seufzer `arnold_jump` kommt nur mit Wahrscheinlichkeit `JUMP_VOICE_CHANCE := 0.3`.
+6. Tests: `pick_variant` mit Stichproben, `play_sfx("does_not_exist")` gibt `false` ohne Fehler, der Smoke-Test läuft auch
+   ganz ohne Audiodateien grün. Der Test darf eine eventuell vorhandene `user://settings.cfg` nicht löschen oder
+   verändern (Einstellungen sind keine Spielstände).
+
+### Teil 2: Musik
+
+1. `AudioManager.play_music(group: String)`: wechselt nur, wenn die Gruppe eine andere ist, blendet über
+   `MUSIC_CROSSFADE` über. Stücke einer Gruppe: alle Dateien `<gruppe>_*.ogg`, gestreamt, nicht vorgeladen.
+2. Raumszenen bekommen ein Exportfeld `music` (Standard `castle`); `main._place_room` ruft `play_music` auf. Das Titelmenü
+   spielt `menu`. Im Modus Entspannt gilt `relaxed` (siehe oben).
+3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`), im Game Over blendet sie aus und `game_over`
+   (Effekt, 3 bis 4 s) spielt.
+4. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Reine Funktionen für die Auswahl
+   (`music_group_for(room_music, mode)`, Playlist-Reihenfolge ohne direkte Wiederholung) im Smoke-Test prüfen.
+
+### Teil 3: Lautstärke und Stumm (klein)
+
+Einstellungen `music`, `sfx`, `voice` (0 bis 1) und `muted` in `user://settings.cfg` (`ConfigFile`, **nicht** im Spielstand).
+Im Pausenmenü Regler oder Tasten dafür (links/rechts), Mute auf `M`. Umrechnung linear zu dB als reine Funktion
+(`volume_to_db`, 0 = stumm). Standardwerte: Musik 0,7, Effekte 0,9, Stimme 0,9.
+
+### Liste der Soundeffekte
+
+`id` = Dateiname. **Prio 1** = zuerst, **2** = schön, **3** = später oder optional. Quelle: **V** eigene Stimme, **F** eigene
+Foley-Aufnahme (Handy, Alltagsgegenstände) oder **L** freie Bibliothek (CC0), **S** Synth oder Suno für kurze Motive.
+Länge in Sekunden. Spalte "Var." = wünschenswerte Zahl an Varianten.
+
+**Arnolds Stimme (V).** Kleine Laute, keine Wörter: Seufzen, Ausatmen, Stöhnen wie ein Mann um die 50, der sich beim
+Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Variante etwas anders.
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `arnold_land_heavy` | Landung nach hohem Sprung (ab 4 Kacheln) | kurzes "uff" oder "hmpf" mit Seufzer | 4 | 0,3 bis 0,6 | 1 |
+| `arnold_fall_hurt` | Sturz, Leben verloren | Aufprall-"uuuff" und langes Ausatmen mit Stöhnen | 3 | 1,0 bis 1,5 | 1 |
+| `arnold_get_up` | Aufstehen nach dem Liegen | Anstrengungs-"hmpf" oder "puh" | 2 | 0,4 bis 0,8 | 1 |
+| `arnold_hit` | Gegnertreffer | kurzes erschrockenes "au" oder "hey" | 3 | 0,2 bis 0,4 | 1 |
+| `arnold_game_over` | Game Over | resigniertes langes Ausatmen, "na toll" ohne Worte | 2 | 1,5 bis 2,5 | 2 |
+| `arnold_jump` | Absprung (nur selten) | kleines "hup" | 3 | 0,15 bis 0,3 | 2 |
+| `arnold_stomp` | Gegner besiegt | kurzes zufriedenes "hm" oder "ha" | 2 | 0,2 bis 0,4 | 3 |
+| `arnold_rope_grab` | Seil gegriffen | "hup" oder "oh" beim Festhalten | 2 | 0,2 bis 0,4 | 3 |
+| `arnold_climb_effort` | beim Klettern, selten | angestrengtes Pusten | 3 | 0,3 bis 0,6 | 3 |
+| `arnold_sigh` | Leerlauf (später mit Idle-Animation) | langes gelangweiltes Seufzen | 2 | 1,0 bis 2,0 | 3 |
+
+**Bewegung (F).**
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `land_soft` | normale Landung | Schuhsohle auf Stein, dumpf | 4 | 0,1 bis 0,2 | 1 |
+| `land_heavy` | Landung nach hohem Fall | schwerer Aufprall, Rucksack klappert | 3 | 0,3 bis 0,5 | 1 |
+| `ladder_step` | pro Sprosse beim Klettern | Tapsen oder Klopfen auf Holz | 4 | 0,1 bis 0,2 | 1 |
+| `jump` | Absprung | leises Stoffrascheln, Luft | 3 | 0,15 bis 0,3 | 2 |
+| `rope_grab` | Seil greifen | Seilrascheln, kleiner Ruck | 2 | 0,2 bis 0,4 | 2 |
+| `rope_climb` | beim Seilklettern, pro Zyklus | Seilknarzen und Stoff | 4 | 0,2 bis 0,4 | 2 |
+| `stairs_step` | Treppe benutzen | vier bis fünf Schritte auf Steintreppe | 2 | 0,8 bis 1,2 | 2 |
+
+**Dinge und Türen (F oder L).**
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `coin` | Münze eingesammelt | weiches metallisches Klingeln | 3 | 0,2 bis 0,5 | 1 |
+| `key_pickup` | Schlüssel eingesammelt | Schlüsselbund, positiv | 2 | 0,5 bis 1,0 | 1 |
+| `door_open` | Tür öffnet, Raumwechsel | langes Quietschen, Holztür | 3 | 0,6 bis 1,2 | 1 |
+| `door_locked` | Tür verschlossen | Klinke rütteln, dumpf | 2 | 0,3 bis 0,6 | 1 |
+| `door_unlock` | Schlüssel passt | Schlüssel im Schloss drehen, Klick | 2 | 0,5 bis 0,9 | 1 |
+| `secret_wall` | Geheimgang geht auf | tiefes Steinschleifen, Rumpeln | 2 | 1,2 bis 2,0 | 1 |
+| `lever_pull` | Hebel gezogen | metallisches Klonk, Zahnrad-Ratschen | 3 | 0,4 bis 0,8 | 1 |
+| `coin_drop` | besiegter Gegner lässt Münze fallen | Münze hüpft zwei- bis dreimal auf Stein | 2 | 0,4 bis 0,7 | 2 |
+| `armor_pickup` | Rüstung angelegt | Metallklappern, Riemen | 2 | 0,8 bis 1,5 | 2 |
+| `armor_hit` | Rüstung nimmt Treffer | Metall-"Klong" | 3 | 0,3 bis 0,6 | 2 |
+| `armor_break` | Rüstung ist weg | scheppernder Zusammenbruch | 2 | 0,8 bis 1,2 | 2 |
+| `gate_move` | Gitter oder Sperre bewegt sich | Kettenrasseln, Eisen schleift | 2 | 1,5 bis 2,5 | 2 |
+| `drawbridge_move` | Zugbrücke fährt | Kette und Holzknarren | 2 | 2,0 bis 3,0 | 2 |
+| `drawbridge_land` | Zugbrücke angekommen | schwerer Holzaufschlag | 2 | 0,5 bis 0,8 | 2 |
+
+**Gefahren und Gegner (F oder L).**
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `water_splash` | ins Wasser gefallen | Platsch | 3 | 0,5 bis 1,0 | 1 |
+| `pit_fall` | in die Grube gefallen | absteigendes Pfeifen, fernes Dumpf | 2 | 1,0 bis 1,5 | 1 |
+| `enemy_stomp` | Gegner besiegt | Quetsch-"Plopp" mit Feder | 3 | 0,2 bis 0,4 | 1 |
+| `grate_hit` | Gitter | Metallklirren | 2 | 0,4 bis 0,8 | 2 |
+| `spider_drop` | Spinne lässt sich fallen | feines Rascheln, Fadenzischen | 2 | 0,4 bis 0,8 | 2 |
+| `flyer_flap` | Flieger | leises Flügelschlagen | 2 | 0,5 bis 1,0 | 3 |
+
+**Spielablauf und Menü (S, kurze Motive eher aus Synth als aus Aufnahme).**
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `life_lost` | Leben verloren | kurzes absteigendes Synth-Motiv | 1 | 1,0 bis 1,5 | 1 |
+| `game_over` | Game Over | langsames, trauriges Synth-Motiv | 1 | 3,0 bis 4,0 | 1 |
+| `ui_move` | Menü bewegen | feiner Tick | 1 | 0,05 bis 0,1 | 1 |
+| `ui_select` | Menü bestätigen | weicher Klick | 1 | 0,1 bis 0,2 | 1 |
+| `ui_back` | Menü zurück | etwas tieferer Klick | 1 | 0,1 bis 0,2 | 1 |
+| `save` | manuell gespeichert | kleiner Bestätigungston | 1 | 0,3 bis 0,5 | 2 |
+| `autosave` | Autosave | sehr leiser kurzer Ton | 1 | 0,2 | 3 |
+| `new_game` | Spielstart | kurzes Startsignal | 1 | 1,0 bis 2,0 | 3 |
+| `extra_life` | später: Extraleben | helles kurzes Motiv | 1 | 1,0 | 3 |
+
+**Atmosphäre (L oder F, loopfähig, leise, Prio 3).** `ambient_castle` (Raumklang, ferner Wind, selten Tropfen),
+`ambient_courtyard` (Wind, ferne Vögel). Kommen nicht in Teil 1, erst auf Ralfs Wunsch.
+
+### Aufnahmetipps (für Ralf)
+
+- Stimme und Foley mit dem Handy (Sprachmemo) in einem ruhigen, möglichst unhallenden Raum (Wohnzimmer mit Teppich,
+  Schrank mit Kleidern). In Audacity (Open Source) zuschneiden, Stille vorn und hinten weg, auf ca. -3 dB normalisieren,
+  mono, als WAV exportieren, Dateiname = `id` plus Variantennummer.
+- Foley-Ideen: Türscharnier oder Schranktür (`door_open`), Schlüsselbund (`key_pickup`, `door_unlock`), Seil oder Gürtel
+  (`rope_*`), Holzbrett oder Treppe (`ladder_step`, `stairs_step`), Topfdeckel (`armor_*`), Wasserschüssel (`water_splash`).
+- Aus freien Bibliotheken nur **CC0** oder **CC BY** nehmen (Freesound-Filter, Kenney, OpenGameArt: Lizenz jeder Datei
+  prüfen), nie NC. Quelle, Autor und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
+
 ## Nächste Schritte
 
 Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbauen**, siehe Abschnitt oben.
@@ -426,7 +603,8 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
-6. Danach: Hebel, Sperren, Zugbrücke, automatische Karte, fünf Level, Playtests, Sound, Windows-Export.
+6. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
+7. Danach: automatische Karte, fünf Level, Playtests, Windows-Export.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
 Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,

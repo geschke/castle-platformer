@@ -1,0 +1,107 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/lever.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/gate.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/drawbridge.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="8"]
+
+[node name="TestMechanics" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_mechanics"
+room_title = "Test: Mechanics"
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="FloorA" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(512, 80)
+
+[node name="FloorB" parent="Solids" instance=ExtResource("2")]
+position = Vector2(704, 640)
+size = Vector2(576, 80)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="Pit" parent="Hazards" instance=ExtResource("7")]
+position = Vector2(512, 640)
+size = Vector2(192, 80)
+
+[node name="Mechanics" type="Node2D" parent="."]
+
+[node name="LeverA" parent="Mechanics" instance=ExtResource("4")]
+position = Vector2(250, 640)
+
+[node name="GateA" parent="Mechanics" instance=ExtResource("5")]
+position = Vector2(384, 480)
+size = Vector2(32, 160)
+lever = "LeverA"
+
+[node name="LeverB" parent="Mechanics" instance=ExtResource("4")]
+position = Vector2(460, 640)
+
+[node name="Drawbridge" parent="Mechanics" instance=ExtResource("6")]
+position = Vector2(512, 640)
+length = 192.0
+lever = "LeverB"
+
+[node name="GateD" parent="Mechanics" instance=ExtResource("5")]
+position = Vector2(864, 480)
+size = Vector2(32, 160)
+lever = "LeverC"
+open_when_on = false
+
+[node name="LeverC" parent="Mechanics" instance=ExtResource("4")]
+position = Vector2(960, 640)
+one_way = true
+
+[node name="GateC" parent="Mechanics" instance=ExtResource("5")]
+position = Vector2(1040, 480)
+size = Vector2(32, 160)
+lever = "LeverC"
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToHazards" parent="Doors" instance=ExtResource("3")]
+position = Vector2(80, 640)
+target_room = "test_hazards"
+target_spawn = "from_mechanics"
+label = "Hazards"
+
+[node name="ToHazardsRight" parent="Doors" instance=ExtResource("3")]
+position = Vector2(1200, 640)
+target_room = "test_hazards"
+target_spawn = "from_mechanics"
+label = "Hazards"
+
+[node name="Items" type="Node2D" parent="."]
+
+[node name="Coin1" parent="Items" instance=ExtResource("8")]
+position = Vector2(1140, 610)
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_hazards" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 640)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 200.0
+offset_top = 90.0
+offset_right = 1100.0
+offset_bottom = 190.0
+theme_override_font_sizes/font_size = 16
+text = "E at a lever: pull it. Lever A opens the gate, lever B lowers the drawbridge.
+Lever C can only be pulled once: it opens the gate ahead and closes the one behind you."
