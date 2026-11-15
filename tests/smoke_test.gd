@@ -444,9 +444,22 @@ func test_enemies(player: CharacterBody2D) -> void:
 func test_visual(player: CharacterBody2D) -> void:
 	print("== Arnold visual")
 	var pv: GDScript = load("res://scripts/player_visual.gd")
-	for name in ["side", "climb_a", "climb_b", "rope_hang", "rope_bent", "rope_bent_tuck", "rope_pull"]:
+	for name in ["climb_a", "climb_b", "rope_hang", "rope_bent", "rope_bent_tuck", "rope_pull"]:
 		var tex: Texture2D = pv.TEXTURES.get(name)
 		check(tex != null and tex.get_height() > 1000, "texture '%s' loads" % name)
+	for name in ["leg_far", "leg_near", "body", "arm"]:
+		var tex: Texture2D = pv.PART_TEXTURES.get(name)
+		check(tex != null and tex.get_size() == Vector2(621, 1226), "part '%s' loads" % name)
+	var p0: Dictionary = pv.walk_pose(0.0)
+	check(is_zero_approx(p0["leg_near"]) and is_zero_approx(p0["arm"]) and is_zero_approx(p0["lift"]),
+			"walk pose at phase 0 is the rest pose")
+	var p1: Dictionary = pv.walk_pose(PI / 2.0)
+	check(is_equal_approx(p1["leg_near"], pv.WALK_LEG_DEGREES) and is_equal_approx(p1["leg_far"], -pv.WALK_LEG_DEGREES)
+			and is_equal_approx(p1["arm"], -pv.WALK_ARM_DEGREES) and is_equal_approx(p1["lift"], pv.WALK_LIFT),
+			"quarter phase: near leg forward, far leg and arm back, body up")
+	var p2: Dictionary = pv.walk_pose(PI * 1.5)
+	check(is_equal_approx(p2["leg_near"], -pv.WALK_LEG_DEGREES) and is_equal_approx(p2["lift"], pv.WALK_LIFT),
+			"three quarters: near leg back, body up again")
 	check(pv.frame_for("", 0.0, false) == "side" and pv.frame_for("", 123.0, true) == "side",
 			"not climbing: side view")
 	var ladder := [pv.frame_for("ladder", 0.0, true), pv.frame_for("ladder", 13.9, true),
@@ -470,9 +483,17 @@ func test_visual(player: CharacterBody2D) -> void:
 	await hold("move_left", 5)
 	await frames(2)
 	check(visual.current == "side" and visual.scale.x < 0.0, "walking left: side view, mirrored")
-	await hold("move_right", 5)
-	await frames(2)
+	Input.action_press("move_right")
+	var max_leg := 0.0
+	for i in 30:
+		await physics_frame
+		max_leg = maxf(max_leg, absf(visual.joints["leg_near"].rotation_degrees))
+	Input.action_release("move_right")
 	check(visual.current == "side" and visual.scale.x > 0.0, "walking right: side view, not mirrored")
+	check(max_leg > 10.0, "legs swing while walking (%.0f degrees)" % max_leg)
+	await frames(30)
+	check(absf(visual.joints["leg_near"].rotation_degrees) < 0.5 and absf(visual.joints["arm"].rotation_degrees) < 0.5,
+			"standing still returns to the rest pose")
 	await place(player, Vector2(304, 640))
 	await hold("move_up", 30)
 	check(player.is_climbing() and visual.current.begins_with("climb_"), "ladder shows a climbing picture")

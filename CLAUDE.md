@@ -51,8 +51,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Kollisionsebenen: 1 = Welt (Blöcke), 2 = Spielfigur. Bereiche (Türen, Schlüssel, Geheimgänge) prüfen Ebene 2.
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür, Treppe und Spawn = Füße (unten Mitte).
 - **Aussehen der Figur** (Arnold): Kindknoten `Visual` in `scenes/player.tscn` mit `scripts/player_visual.gd`.
-  Liest `facing`, `climb_kind()` und `ROPE_HANG` der Figur, wählt das Bild über die reine Funktion
-  `frame_for(kind, distance, moving)` und legt den Anker (Füße bzw. Griffpunkt am Seil) auf die Figur.
+  Am Boden und in der Luft eine Cut-out-Puppe aus den vier Teilen (`Parts`, Gelenke an den Pivots,
+  Gehzyklus über die reine Funktion `walk_pose(ph)`, Phase hängt an der gelaufenen Strecke).
+  Leiter und Seil: Einzelbilder über die reine Funktion `frame_for(kind, distance, moving)`, Anker
+  (Füße bzw. Griffpunkt am Seil) auf der Figur. Liest `facing`, `climb_kind()`, `is_on_floor()`, `ROPE_HANG`.
   Größe und Tempi als Konstanten oben im Skript. Mipmaps für `assets/characters/` sind an.
   Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
 - **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
@@ -227,7 +229,7 @@ und sag ihm am Ende, worauf er beim Testen achten soll.
 Nicht ändern: Kollisionsform (24 x 44), Physik, Steuerung, Kletterlogik. Es geht nur um die Darstellung.
 Der Ursprung des Spielers bleibt an den Füßen.
 
-### Teil A: Bilder statt Rechteck (gebaut, wartet auf Ralfs Test)
+### Teil A: Bilder statt Rechteck (erledigt)
 
 1. Neuer Kindknoten `Visual` (Node2D) im `scenes/player.tscn`, dazu `scripts/player_visual.gd`.
    `_draw()`, `queue_redraw()` und `_drawn` in `player.gd` entfallen. Das Blinken in `Player._process`
@@ -263,7 +265,7 @@ Der Ursprung des Spielers bleibt an den Füßen.
    `godot --headless --path . -s tests/smoke_test.gd` muss grün bleiben.
 6. Commit auf Englisch, getrennt von Teil B.
 
-### Teil B: Laufanimation aus Teilen (erst nach Ralfs OK zu Teil A)
+### Teil B: Laufanimation aus Teilen (gebaut, wartet auf Ralfs Test)
 
 Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: Cut-out-Puppe aus den vier Teilen.
 
