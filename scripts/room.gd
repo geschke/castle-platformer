@@ -12,6 +12,7 @@ extends Node2D
 ##   Climbables - ladders, ropes
 ##   Enemies    - enemy SLOTS: every child is a fully configured enemy. The roll on the
 ##                first visit decides which of them stay; the others are removed.
+##                Defeated enemies are removed too and leave their coin behind.
 ##   Spawns     - Marker2D, node name = spawn name ("start", "from_room_02", ...)
 
 @export var room_id: String = ""
@@ -24,6 +25,8 @@ extends Node2D
 const ROOM_SIZE := Vector2(1280, 720)
 ## Enemy slots closer than this (horizontally) to the entry point are not used in a roll.
 const MIN_ENEMY_DISTANCE := 256.0
+const COIN_SCENE := preload("res://scenes/coin.tscn")
+const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
 
 
 func _enter_tree() -> void:
@@ -65,9 +68,20 @@ func setup_enemies(entry: Vector2) -> void:
 		GameState.enemy_rolls[room_id] = keep
 
 	for slot in holder.get_children():
-		if not keep.has(str(slot.name)):
+		var id := _enemy_id(slot)
+		if not keep.has(str(slot.name)) or GameState.is_enemy_defeated(id):
 			holder.remove_child(slot)
 			slot.queue_free()
+		if GameState.is_enemy_defeated(id):
+			_drop_coin(slot, GameState.enemy_coin_position(id))  # removes itself if already taken
+
+	# Walkers: a speed from their range, rolled once per enemy and then kept.
+	for enemy in holder.get_children():
+		if "speed_min" in enemy:
+			var id := _enemy_id(enemy)
+			if not GameState.enemy_speeds.has(id):
+				GameState.enemy_speeds[id] = snappedf(GameState.rng.randf_range(enemy.speed_min, enemy.speed_max), 0.1)
+			enemy.speed = GameState.enemy_speeds[id]
 
 	# Spiders without a fixed phase get evenly spread start phases.
 	var auto: Array[Node] = []
@@ -76,6 +90,40 @@ func setup_enemies(entry: Vector2) -> void:
 			auto.append(enemy)
 	for i in auto.size():
 		auto[i].set_auto_phase(i, auto.size())
+
+
+## Called by a defeatable enemy when the player jumped on it: remember it and let a coin
+## pop out of it onto the ground below (the landing spot is what gets stored).
+func enemy_defeated(enemy: Node, coin_pos: Vector2) -> void:
+	var landing := _coin_landing(coin_pos)
+	GameState.defeat_enemy(_enemy_id(enemy), landing)
+	_drop_coin(enemy, landing, coin_pos)
+
+
+func _enemy_id(enemy: Node) -> String:
+	return "%s/%s" % [room_id, enemy.name]
+
+
+## Where a coin dropped at pos comes to rest: on the ground below, or right at pos if
+## there is no ground below (over a pit it must not fall into nowhere).
+func _coin_landing(pos: Vector2) -> Vector2:
+	var query := PhysicsRayQueryParameters2D.create(pos, Vector2(pos.x, ROOM_SIZE.y), 1)
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return pos
+	return Vector2(pos.x, hit["position"].y - COIN_REST_HEIGHT)
+
+
+## The coin is named after the enemy, so "taken" is stored like any other coin.
+## from: pop out there first (just defeated); otherwise it simply lies at pos.
+func _drop_coin(enemy: Node, pos: Vector2, from: Variant = null) -> void:
+	var coin := COIN_SCENE.instantiate()
+	coin.name = "%sCoin" % enemy.name
+	if from is Vector2:
+		coin.drop(to_local(from), to_local(pos))
+	else:
+		coin.position = to_local(pos)
+	add_child.call_deferred(coin)  # may be called during a physics step
 
 
 func _roll(slots: Array[Node], entry: Vector2) -> Array[String]:

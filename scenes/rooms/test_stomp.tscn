@@ -1,0 +1,78 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="5"]
+
+[node name="TestStomp" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_stomp"
+room_title = "Test: Stomp"
+all_enemies = true
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1280, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="Ledge" parent="Solids" instance=ExtResource("2")]
+position = Vector2(480, 480)
+size = Vector2(320, 24)
+
+[node name="Stopper" parent="Solids" instance=ExtResource("2")]
+position = Vector2(832, 576)
+size = Vector2(32, 64)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="WalkerLedge" parent="Enemies" instance=ExtResource("4")]
+position = Vector2(640, 480)
+
+[node name="WalkerFloor" parent="Enemies" instance=ExtResource("4")]
+position = Vector2(1040, 640)
+direction = 1
+
+[node name="FlyerH" parent="Enemies" instance=ExtResource("5")]
+position = Vector2(880, 380)
+travel = Vector2(280, 0)
+
+[node name="FlyerV" parent="Enemies" instance=ExtResource("5")]
+position = Vector2(300, 300)
+travel = Vector2(0, 260)
+speed = 70.0
+wait = 0.5
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToTestEnemies" parent="Doors" instance=ExtResource("3")]
+position = Vector2(80, 640)
+target_room = "test_enemies"
+target_spawn = "from_stomp"
+label = "Spiders"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_enemies" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 640)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 300.0
+offset_top = 80.0
+offset_right = 1100.0
+offset_bottom = 160.0
+theme_override_font_sizes/font_size = 16
+text = "Jump on walkers and bats to defeat them: they leave a coin behind.
+Touching them from the side costs a life. Defeated enemies stay defeated."

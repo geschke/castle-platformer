@@ -90,12 +90,30 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Spinne** (`spider.gd`, `scenes/spider.tscn`): fester Gegner, Ursprung = Aufhängepunkt. Position rein aus
   der Zeit (oben warten, runter, unten warten, rauf), `phase = -1` verteilt die Startphasen automatisch.
   Nur der Körper trifft.
+- **Läufer** (`walker.gd`, `scenes/walker.tscn`, CharacterBody2D, Ursprung = Füße): besiegbar, läuft in Richtung
+  `direction` und dreht an Wänden und Kanten um (Strahl vor den Füßen), fällt also nie in Gruben. Tempo: Der Raum
+  würfelt beim ersten Betreten pro Läufer einen Wert aus `speed_min`..`speed_max` (Standard 40..100) und speichert
+  ihn in `GameState.enemy_speeds` (Spielstand). Danach bleibt es fest (Abwechslung, aber planbar).
+  Kollidiert nur mit der Welt, die Figur läuft durch ihn hindurch.
+- **Flieger** (`flyer.gd`, `scenes/flyer.tscn`, Ursprung = Startpunkt): besiegbar, pendelt rein aus der Zeit
+  zwischen Start und Start + `travel` (waagerecht, senkrecht oder schräg), optional `wait` an den Enden.
+- **Draufspringen** (bewusst großzügig, Ralf: senkrecht-von-oben-Pflicht frustriert): Besiegbare Gegner rufen bei
+  Kontakt `player.touch_enemy(bottom_y)`. Fällt die Figur (oder fiel sie vor höchstens `STOMP_GRACE_TIME`) und
+  sind die Füße nicht unter der Unterkante des Gegners (+ `STOMP_TOLERANCE`), ist er besiegt, auch schräg oder
+  seitlich-tief getroffen (reine Funktion `is_stomp()`). Sie federt ab (`STOMP_BOUNCE`, mit gehaltener Leertaste
+  ein voller Sprung). Ein Leben kostet nur Hineinlaufen am Boden oder Hineinspringen von unten. Draufspringen
+  geht auch während der Schutzzeit. Besiegt: `room.enemy_defeated()` speichert `<room_id>/<Knotenname>` mit
+  Münzposition in `GameState.defeated_enemies` und lässt eine Münze `<Knotenname>Coin` herausspringen: Sie hüpft
+  hoch, landet auf dem Boden darunter (Strahl nach unten, ohne Boden bleibt sie an Ort und Stelle) und ist erst
+  nach der Landung einsammelbar (`coin.drop()`). Gespeichert wird der Landeplatz.
+  `setup_enemies()` entfernt Besiegte und legt nicht eingesammelte Münzen wieder hin.
 - **Treffer durch Gegner:** `player.hit_by_enemy()` → ein Leben weg (über `player_hurt(false, "enemy")`, kein
   Zurücksetzen), danach `HIT_INVULNERABLE_TIME` unverwundbar. Nach Raumwechsel, Laden und Neustart gilt
   `ENTRY_GRACE_TIME` Schonzeit. Die Figur blinkt, solange sie geschützt ist. Gefahren und Fallschaden
   ignorieren den Schutz.
-- Testräume `test_climb`, `test_climb_upper`, `test_hazards` und `test_enemies` (Greybox), erreichbar über
-  die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ und (oberes Stockwerk) Tür „Hazards“.
+- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies` und `test_stomp` (Greybox),
+  erreichbar über die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ (dort rechts Tür „Stomp“)
+  und (oberes Stockwerk) Tür „Hazards“.
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -177,7 +195,9 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
   (welche Plätze belegt sind, welche Gegner besiegt sind). Neuladen würfelt nicht neu.
 - **Besiegbare Gegner** (Mario-Prinzip): Von oben draufspringen besiegt sie, von der Seite berührt kostet ein Leben.
   Großzügige Trefferfläche, nach einem Treffer kurz unverwundbar. Besiegte bleiben besiegt, auch bei Rückkehr in den Raum.
-  Bewegung der besiegbaren Gegner ist noch nicht definiert.
+  Ein besiegter Gegner hinterlässt eine Münze (Motivation, ihn zu besiegen statt nur drüberzuspringen).
+  Bewegung planbar, nie auf die Figur zu: **Läufer** (hin und her, dreht an Kanten und Wänden) und
+  **Flieger** (pendelt auf fester Bahn). Beide besiegbar durch Draufspringen.
 - **Feste Gegner:** feste Regel, nicht besiegbar, man weicht per Timing aus. Erstes Beispiel: Spinne am Faden
   (z. B. 2 s oben, dann runter, dann zurück). Mehrere Spinnen im Raum bekommen unterschiedliche Startphasen.
 
@@ -394,7 +414,9 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    tunen, Extraleben ab Münzenzahl (spätere Priorität).
 3. ~~**Feste Gegner:** Gegner-Plätze, Würfeln pro Raum mit Speichern, Spinne.~~ Erledigt. Offen: echte Räume
    bekommen Gegner-Plätze, sobald sie gestaltet werden. Spinnen-Timing nach Spieltest tunen.
-4. **Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.
+4. ~~**Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.~~ Erledigt (Läufer,
+   Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
+   echte Grafik.
 5. **Rüstung.**
 6. Danach: Hebel, Sperren, Zugbrücke, automatische Karte, fünf Level, Playtests, Sound, Windows-Export.
 

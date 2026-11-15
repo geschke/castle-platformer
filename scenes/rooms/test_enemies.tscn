@@ -61,10 +61,19 @@ target_room = "test_climb"
 target_spawn = "from_enemies"
 label = "Climbing"
 
+[node name="ToTestStomp" parent="Doors" instance=ExtResource("3")]
+position = Vector2(1210, 640)
+target_room = "test_stomp"
+target_spawn = "from_enemies"
+label = "Stomp"
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_test_climb" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 640)
+
+[node name="from_stomp" type="Marker2D" parent="Spawns"]
+position = Vector2(1210, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 300.0

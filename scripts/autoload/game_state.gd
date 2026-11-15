@@ -47,6 +47,10 @@ var lives: int = 5
 var coins: int = 0
 ## Enemy roll per room, made once on the first visit: room_id -> occupied slot names.
 var enemy_rolls: Dictionary = {}
+## Rolled enemy speeds (walkers): "<room_id>/<node name>" -> px/s. Rolled once, then kept.
+var enemy_speeds: Dictionary = {}
+## Defeated enemies: "<room_id>/<node name>" -> [x, y] where it left its coin.
+var defeated_enemies: Dictionary = {}
 ## Own random generator for the enemy rolls, so tests can seed it.
 var rng := RandomNumberGenerator.new()
 ## Not saved: while true nothing is saved at all (otherwise the way back via
@@ -59,6 +63,8 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	lives = MODES[mode]["lives"]
 	coins = 0
 	enemy_rolls = {}
+	defeated_enemies = {}
+	enemy_speeds = {}
 	game_over = false
 	current_room = DEFAULT_ROOM
 	current_room_title = ""
@@ -100,6 +106,20 @@ func lose_life() -> bool:
 ## [min, max] occupied enemy slots per room in the current mode.
 func enemy_range() -> Array:
 	return MODES[mode]["enemies"]
+
+
+## A defeated enemy stays defeated; pos = where its coin lies.
+func defeat_enemy(id: String, pos: Vector2) -> void:
+	defeated_enemies[id] = [pos.x, pos.y]
+
+
+func is_enemy_defeated(id: String) -> bool:
+	return defeated_enemies.has(id)
+
+
+func enemy_coin_position(id: String) -> Vector2:
+	var p: Array = defeated_enemies.get(id, [0.0, 0.0])
+	return Vector2(float(p[0]), float(p[1]))
 
 
 func add_coins(amount: int) -> void:
@@ -184,6 +204,8 @@ func to_dict() -> Dictionary:
 		"lives": lives,
 		"coins": coins,
 		"enemy_rolls": enemy_rolls,
+		"defeated_enemies": defeated_enemies,
+		"enemy_speeds": enemy_speeds,
 	}
 
 
@@ -196,6 +218,16 @@ func from_dict(d: Dictionary) -> void:
 	if rolls is Dictionary:
 		for room_id in rolls:
 			enemy_rolls[str(room_id)] = _strings(rolls[room_id])
+	var speeds: Variant = d.get("enemy_speeds", {})
+	if speeds is Dictionary:
+		for id in speeds:
+			enemy_speeds[str(id)] = float(speeds[id])
+	var defeated: Variant = d.get("defeated_enemies", {})
+	if defeated is Dictionary:
+		for id in defeated:
+			var p: Variant = defeated[id]
+			if p is Array and p.size() == 2:
+				defeated_enemies[str(id)] = [float(p[0]), float(p[1])]
 	current_room = str(d.get("current_room", DEFAULT_ROOM))
 	current_room_title = str(d.get("current_room_title", ""))
 	var p: Variant = d.get("player_position", null)

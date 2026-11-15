@@ -470,6 +470,153 @@ func test_enemies(player: CharacterBody2D) -> void:
 	await place(player, Vector2(150, 640))
 
 
+## Teleports the player above a point and lets it fall; returns the lowest velocity.y seen (bounce < 0).
+func drop_onto(player: CharacterBody2D, pos: Vector2, frame_count: int) -> float:
+	player._stop_climb()
+	player._arrival_frames = 0
+	player.global_position = pos
+	player.velocity = Vector2.ZERO
+	player._fall_top = pos.y
+	var lowest := 0.0
+	for i in frame_count:
+		await physics_frame
+		lowest = minf(lowest, player.velocity.y)
+	return lowest
+
+
+func test_stomp(player: CharacterBody2D) -> void:
+	print("== Walkers and flyers")
+	game_state.reset("beginner")
+	await main._transition("test_stomp", "from_enemies", false, false)
+	var enemies: Node = main.room.get_node("Enemies")
+	check(enemies.get_child_count() == 4, "stomp room: all slots occupied")
+	var ledge_walker: Node2D = enemies.get_node("WalkerLedge")
+	var floor_walker: Node2D = enemies.get_node("WalkerFloor")
+	var min_x := 9999.0
+	var max_x := -9999.0
+	var floor_min := 9999.0
+	var floor_max := -9999.0
+	for i in 600:  # 10 s
+		await physics_frame
+		min_x = minf(min_x, ledge_walker.global_position.x)
+		max_x = maxf(max_x, ledge_walker.global_position.x)
+		floor_min = minf(floor_min, floor_walker.global_position.x)
+		floor_max = maxf(floor_max, floor_walker.global_position.x)
+	check(absf(ledge_walker.global_position.y - 480.0) < 1.0 and min_x >= 480.0 and max_x <= 800.0
+			and max_x - min_x > 200.0,
+			"walker turns at the ledge edges and stays up there (%.0f..%.0f)" % [min_x, max_x])
+	check(floor_min >= 864.0 and floor_max <= 1248.0 and floor_max - floor_min > 300.0,
+			"walker turns at walls (%.0f..%.0f)" % [floor_min, floor_max])
+
+	var flyer: Node2D = enemies.get_node("FlyerV")
+	var leg: float = flyer.travel.length() / flyer.speed
+	var saved_phase: float = flyer.phase
+	flyer.phase = 0.0
+	check(flyer.offset_at(0.0) == Vector2.ZERO, "flyer starts at its start point")
+	check(flyer.offset_at(leg).distance_to(flyer.travel) < 0.5, "flyer reaches the end of its path")
+	check(flyer.offset_at(leg + flyer.wait * 0.5).distance_to(flyer.travel) < 0.5, "flyer waits at the end")
+	check(flyer.offset_at(leg + flyer.wait + leg * 0.5).distance_to(flyer.travel * 0.5) < 0.5,
+			"flyer flies back")
+	check(flyer.offset_at(flyer.cycle_time() + 0.1).distance_to(flyer.offset_at(0.1)) < 0.5,
+			"flyer repeats its path")
+	flyer.phase = saved_phase
+
+	print("== Walker speeds")
+	var speed_a: float = ledge_walker.speed
+	var speed_b: float = floor_walker.speed
+	check(speed_a >= ledge_walker.speed_min and speed_a <= ledge_walker.speed_max
+			and speed_b >= floor_walker.speed_min and speed_b <= floor_walker.speed_max,
+			"walker speeds are rolled within their range (%.1f, %.1f)" % [speed_a, speed_b])
+	check(game_state.enemy_speeds.get("test_stomp/WalkerLedge") == speed_a, "the speed is stored")
+	var speeds_differ := false
+	for seed_value in 6:
+		game_state.enemy_speeds.clear()
+		game_state.rng.seed = seed_value
+		main.room.setup_enemies(Vector2(150, 640))
+		speeds_differ = speeds_differ or absf(ledge_walker.speed - speed_a) > 1.0
+	game_state.enemy_speeds = {"test_stomp/WalkerLedge": speed_a, "test_stomp/WalkerFloor": speed_b}
+	main.room.setup_enemies(Vector2(150, 640))
+	check(speeds_differ, "other rolls give other speeds")
+	check(ledge_walker.speed == speed_a and floor_walker.speed == speed_b, "a stored speed is kept")
+
+	print("== Stomping")
+	check(player.is_stomp(true, 640.0, 640.0) and player.is_stomp(true, 620.0, 640.0),
+			"falling onto an enemy is a stomp, also low at its side")
+	check(not player.is_stomp(false, 600.0, 640.0), "jumping up into an enemy is no stomp")
+	check(not player.is_stomp(true, 660.0, 640.0), "falling past below an enemy is no stomp")
+	await frames(70)  # grace time is over
+	floor_walker.speed = 0.0
+	var coins_before: int = game_state.coins
+	var w_pos := floor_walker.global_position
+	# The hard case: diagonally from the side, touching the walker low at its edge.
+	Input.action_press("move_right")
+	var bounce: float = await drop_onto(player, w_pos + Vector2(-40, -12), 1)
+	var guard := 0
+	while not floor_walker.is_defeated() and guard < 40:
+		await physics_frame
+		guard += 1
+	Input.action_release("move_right")
+	await frames(3)
+	bounce = minf(bounce, player.velocity.y)
+	check(bounce < -200.0, "falling diagonally onto a walker's side bounces Arnold up (%.0f)" % bounce)
+	check(not is_instance_valid(floor_walker) or floor_walker.is_defeated(), "walker is defeated")
+	check(game_state.lives == 5, "stomping costs no life")
+	check(game_state.is_enemy_defeated("test_stomp/WalkerFloor"), "defeat is stored in the game state")
+	var drop_coin: Node2D = main.room.get_node_or_null("WalkerFloorCoin")
+	check(drop_coin != null and drop_coin.is_dropping() and game_state.coins == coins_before,
+			"a coin pops out of the walker and is not taken right away")
+	var landed_y := 0.0
+	for i in 60:
+		await physics_frame
+		if drop_coin.is_dropping():
+			continue
+		landed_y = drop_coin.global_position.y
+		break
+	check(absf(landed_y - (640.0 - main.room.COIN_REST_HEIGHT)) < 0.5, "the coin lands on the ground (y=%.0f)" % landed_y)
+	check(game_state.enemy_coin_position("test_stomp/WalkerFloor").y == landed_y, "the landing spot is stored")
+	if is_instance_valid(drop_coin) and not drop_coin.is_queued_for_deletion():
+		await place(player, drop_coin.global_position + Vector2(0, 14))
+	await frames(2)
+	check(game_state.coins == coins_before + 1, "Arnold picks up the landed coin")
+
+	print("== Touching from the side")
+	ledge_walker.speed = 0.0
+	await place(player, ledge_walker.global_position + Vector2(-20, 0))
+	check(game_state.lives == 4, "touching a walker from the side costs a life (%d)" % game_state.lives)
+	check(not ledge_walker.is_defeated(), "the walker survives a side touch")
+
+	print("== Stomping a flyer (also while protected)")
+	flyer.travel = Vector2.ZERO  # keep it still at its start
+	check(player.is_invulnerable(), "player is protected after the hit")
+	bounce = await drop_onto(player, flyer.global_position + Vector2(0, -50), 30)
+	check(bounce < -200.0 and (not is_instance_valid(flyer) or flyer.is_defeated()), "flyer is defeated")
+	check(game_state.lives == 4, "no life lost")
+
+	print("== Defeated enemies stay defeated")
+	game_state.defeat_enemy("test_stomp/WalkerLedge", Vector2(600, 456))  # coin not taken yet
+	var data: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	await main._transition("test_stomp", "from_enemies", false, false)
+	enemies = main.room.get_node("Enemies")
+	check(enemies.get_child_count() == 1 and enemies.has_node("FlyerH"), "only the undefeated flyer is back")
+	var coin: Node2D = main.room.get_node_or_null("WalkerLedgeCoin")
+	check(coin != null and coin.global_position.distance_to(Vector2(600, 456)) < 0.5,
+			"a coin that was not taken lies where the enemy was defeated")
+	var taken: Node = main.room.get_node_or_null("WalkerFloorCoin")
+	check(taken == null or taken.is_queued_for_deletion(), "a taken coin does not come back")
+	game_state.reset("beginner")
+	game_state.from_dict(data)
+	check(game_state.is_enemy_defeated("test_stomp/WalkerFloor") and game_state.is_enemy_defeated("test_stomp/FlyerV")
+			and game_state.enemy_coin_position("test_stomp/WalkerLedge") == Vector2(600, 456),
+			"defeated enemies survive saving and loading")
+	game_state.reset("beginner")
+	check(game_state.defeated_enemies.is_empty(), "a new game brings the enemies back")
+
+	print("== No walkers or flyers in relaxed mode")
+	game_state.reset("relaxed")
+	await main._transition("test_stomp", "from_enemies", false, false)
+	check(main.room.get_node("Enemies").get_child_count() == 0, "relaxed: stomp room is empty")
+
+
 func test_visual(player: CharacterBody2D) -> void:
 	print("== Arnold visual")
 	var pv: GDScript = load("res://scripts/player_visual.gd")
@@ -780,6 +927,7 @@ func _run() -> void:
 	await test_controls(player)
 	await test_rules(player)
 	await test_enemies(player)
+	await test_stomp(player)
 	await test_visual(player)
 
 	print()

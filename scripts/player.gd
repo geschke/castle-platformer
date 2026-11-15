@@ -18,6 +18,9 @@ const FALL_DAMAGE_HEIGHT := 224.0   # falling further than this (7 tiles) costs 
 const HIT_INVULNERABLE_TIME := 1.5  # after an enemy hit: no further enemy hits for this long
 const ENTRY_GRACE_TIME := 1.0       # after entering a room / respawning: enemies can't hurt yet
 const KNOCKDOWN_GRACE_TIME := 0.5   # after getting up from a knockdown: enemies can't hurt yet
+const STOMP_TOLERANCE := 4.0        # feet may be this far below an enemy's BOTTOM and it still counts as a stomp
+const STOMP_GRACE_TIME := 0.1       # "falling" still counts this long after the fall ended (landing next to an enemy)
+const STOMP_BOUNCE := -380.0        # bounce after jumping on an enemy (holding Space: a full jump)
 
 const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
@@ -42,6 +45,7 @@ var _grounded_time: float = 0.0
 var _fall_top: float = 0.0           # highest point since the last ground/climb contact
 var _airborne: bool = false
 var _invulnerable: float = 0.0       # enemies only; hazards and falls still count
+var _falling: float = 0.0            # > 0: falling now or a moment ago (stomping counts)
 var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
 var _knockdown_stays_down: bool = false  # game over: no getting up
 
@@ -106,6 +110,30 @@ func knockdown_stays_down() -> bool:
 
 func is_knocked_down() -> bool:
 	return _knockdown >= 0.0
+
+
+## Pure stomp rule, kept generous on purpose (casual players): whoever comes down onto
+## an enemy wins, also diagonally or from slightly beside it. Only walking into it on the
+## ground or jumping up into it hurts.
+static func is_stomp(falling: bool, feet_y: float, enemy_bottom_y: float) -> bool:
+	return falling and feet_y <= enemy_bottom_y + STOMP_TOLERANCE
+
+
+## Contact with a DEFEATABLE enemy whose bottom edge is at bottom_y.
+## Stomping defeats it (returns true, Arnold bounces off), any other touch is a normal
+## enemy hit. Stomping works during the protection time too.
+func touch_enemy(bottom_y: float) -> bool:
+	if not controls_enabled:
+		return false
+	if _state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y):
+		_falling = 0.0
+		velocity.y = JUMP_VELOCITY if Input.is_action_pressed("jump") else STOMP_BOUNCE
+		_fall_top = global_position.y  # the bounce is not a fall
+		_coyote = 0.0
+		_jump_buffer = 0.0
+		return true
+	hit_by_enemy()
+	return false
 
 
 func _process(_delta: float) -> void:
@@ -210,6 +238,11 @@ func _process_normal(delta: float) -> void:
 	if is_on_floor() and _grounded_time >= SAFE_GROUND_TIME:
 		GameState.set_safe_position(global_position)
 
+	if not is_on_floor() and velocity.y > 0.0:
+		_falling = STOMP_GRACE_TIME
+	else:
+		_falling = maxf(_falling - delta, 0.0)
+
 	# Fall damage: measured from the highest point of the jump/fall to the landing spot.
 	if is_on_floor():
 		if _airborne and global_position.y - _fall_top > FALL_DAMAGE_HEIGHT:
@@ -273,6 +306,7 @@ func _process_climb(_delta: float) -> void:
 func _start_climb(c: Node) -> void:
 	_state = State.CLIMB
 	_climb_target = c
+	_falling = 0.0
 	_fall_top = global_position.y
 	if c.kind == "ladder":
 		add_collision_exception_with(c.top_platform())  # climb down through the ladder top

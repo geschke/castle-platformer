@@ -1,0 +1,110 @@
+extends CharacterBody2D
+## Walker: a DEFEATABLE enemy. Walks back and forth and turns around at walls and
+## at edges, so it never falls into a pit and simply patrols its platform.
+## Origin = feet (bottom center). Jumping on it defeats it, touching it from the side
+## costs a life (the rule lives in player.touch_enemy()).
+
+## Speed range (px/s). The room rolls a speed in this range on the first visit and keeps it
+## (stored in the save game), so walkers differ but stay predictable. min = max: fixed speed.
+@export var speed_min: float = 40.0
+@export var speed_max: float = 100.0
+## Start direction: -1 = left, 1 = right.
+@export_range(-1, 1, 2) var direction: int = -1
+
+const SIZE := Vector2(30, 20)       # drawn size
+const HURT_INSET := 4.0             # the harmful area is this much narrower on each side (fair)
+const GRAVITY := 1250.0
+const MAX_FALL_SPEED := 760.0
+const EDGE_LOOKAHEAD := 4.0         # look for ground this far in front of the body
+const DEFEAT_TIME := 0.4            # squashed and fading, then removed
+
+var speed: float = 60.0              # set by the room (rolled from speed_min..speed_max)
+var _hurt: Area2D
+var _defeated: float = -1.0         # time since being defeated, -1 = alive
+
+
+func _ready() -> void:
+	add_to_group("enemy")
+	collision_layer = 0   # the player walks through it, walkers ignore each other
+	collision_mask = 1    # world only
+	var body := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = SIZE
+	body.shape = shape
+	body.position = Vector2(0, -SIZE.y / 2.0)
+	add_child(body)
+
+	_hurt = Area2D.new()
+	_hurt.collision_layer = 0
+	_hurt.collision_mask = 2
+	var hs := CollisionShape2D.new()
+	var hurt_shape := RectangleShape2D.new()
+	hurt_shape.size = Vector2(SIZE.x - 2.0 * HURT_INSET, SIZE.y)
+	hs.shape = hurt_shape
+	hs.position = Vector2(0, -SIZE.y / 2.0)
+	_hurt.add_child(hs)
+	add_child(_hurt)
+
+
+func is_defeated() -> bool:
+	return _defeated >= 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if is_defeated():
+		_defeated += delta
+		queue_redraw()
+		if _defeated >= DEFEAT_TIME:
+			queue_free()
+		return
+
+	velocity.x = direction * speed
+	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+	move_and_slide()
+	if is_on_floor() and (is_on_wall() or not _ground_ahead()):
+		direction = -direction
+
+	for b in _hurt.get_overlapping_bodies():
+		if b.is_in_group("player") and b.touch_enemy(global_position.y):
+			_defeat()
+			break
+	queue_redraw()
+
+
+func _ground_ahead() -> bool:
+	var from := global_position + Vector2(direction * (SIZE.x / 2.0 + EDGE_LOOKAHEAD), -4.0)
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 12), 1)
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _defeat() -> void:
+	_defeated = 0.0
+	velocity = Vector2.ZERO
+	_hurt.set_deferred("monitoring", false)
+	var room := get_tree().get_first_node_in_group("room")
+	if room:
+		room.enemy_defeated(self, global_position + Vector2(0, -16))
+
+
+func _draw() -> void:
+	var squash := 1.0
+	var alpha := 1.0
+	if is_defeated():
+		var t := _defeated / DEFEAT_TIME
+		squash = lerpf(0.35, 0.15, t)
+		alpha = 1.0 - t
+	var h := SIZE.y * squash
+	var body := Color(0.45, 0.30, 0.20, alpha)
+	# Legs, shell, eyes looking in the walking direction.
+	var leg := Color(0.30, 0.20, 0.14, alpha)
+	var step := sin(Time.get_ticks_msec() / 90.0) * 2.0 if not is_defeated() else 0.0
+	for x in [-9.0, 0.0, 9.0]:
+		draw_line(Vector2(x, -4), Vector2(x + step, 0), leg, 2.0)
+	draw_rect(Rect2(-SIZE.x / 2.0, -h, SIZE.x, h - 3.0), body)
+	draw_rect(Rect2(-SIZE.x / 2.0 + 3.0, -h, SIZE.x - 6.0, 4.0), Color(0.60, 0.42, 0.28, alpha))
+	if not is_defeated():
+		var eye_x := direction * 8.0
+		draw_circle(Vector2(eye_x - 3.0, -h + 7.0), 2.5, Color(1, 1, 0.9))
+		draw_circle(Vector2(eye_x + 3.0, -h + 7.0), 2.5, Color(1, 1, 0.9))
+		draw_circle(Vector2(eye_x - 3.0 + direction, -h + 7.0), 1.2, Color.BLACK)
+		draw_circle(Vector2(eye_x + 3.0 + direction, -h + 7.0), 1.2, Color.BLACK)
