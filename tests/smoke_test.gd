@@ -477,6 +477,19 @@ func test_visual(player: CharacterBody2D) -> void:
 			"rope cycle runs backwards downwards %s" % [down])
 	check(pv.frame_for("rope", 25.0, false) == "rope_hang", "rope: standing still shows rope_hang")
 
+	var states := [pv.jump_state(false, -400.0, 0.0), pv.jump_state(false, 50.0, 0.0),
+			pv.jump_state(false, 400.0, 0.0), pv.jump_state(true, 0.0, 0.05), pv.jump_state(true, 0.0, 0.0)]
+	check(states == ["rise", "apex", "fall", "land", ""], "jump state from velocity and ground %s" % [states])
+	var rise: Dictionary = pv.jump_pose("rise")
+	var land: Dictionary = pv.jump_pose("land")
+	check(rise["arm"] < -90.0 and rise["bsy"] > 1.0 and land["lsy"] < 1.0 and land["bsy"] < 1.0,
+			"rise stretches with the arm up, land squashes")
+	check(pv.jump_pose("")["bsy"] == 1.0 and pv.jump_pose("")["arm"] == 0.0, "no jump pose on the ground")
+	check(is_equal_approx(pv.land_body_sy(0.0, 224.0), pv.LAND_BODY_SY_SMALL)
+			and is_equal_approx(pv.land_body_sy(500.0, 224.0), pv.LAND_BODY_SY_HARD)
+			and pv.land_body_sy(112.0, 224.0) < pv.LAND_BODY_SY_SMALL,
+			"landing squashes harder after higher falls")
+
 	var visual: Node2D = player.get_node("Visual")
 	await main._transition("test_climb", "from_room_01", false, false)
 	await place(player, Vector2(200, 640))
@@ -494,6 +507,23 @@ func test_visual(player: CharacterBody2D) -> void:
 	await frames(30)
 	check(absf(visual.joints["leg_near"].rotation_degrees) < 0.5 and absf(visual.joints["arm"].rotation_degrees) < 0.5,
 			"standing still returns to the rest pose")
+	Input.action_press("jump")
+	await frames(4)
+	check(visual.jump_kind == "rise" and visual.joints["arm"].rotation_degrees < -40.0,
+			"jumping: rise pose, arm goes up (%s)" % visual.jump_kind)
+	var seen_land := false
+	for i in 90:
+		await physics_frame
+		if visual.jump_kind == "land":
+			seen_land = true
+			break
+	Input.action_release("jump")
+	check(seen_land and player.is_on_floor(), "landing shows the squash")
+	check(visual.joints["leg_near"].scale.y < 1.0 and visual.joints["body"].position.y > pv.HIP.y,
+			"squash: legs shorter, body moves down")
+	await frames(30)
+	check(visual.jump_kind == "" and absf(visual.joints["body"].scale.y - 1.0) < 0.01,
+			"after landing back to normal size")
 	await place(player, Vector2(304, 640))
 	await hold("move_up", 30)
 	check(player.is_climbing() and visual.current.begins_with("climb_"), "ladder shows a climbing picture")

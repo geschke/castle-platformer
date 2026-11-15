@@ -52,7 +52,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür, Treppe und Spawn = Füße (unten Mitte).
 - **Aussehen der Figur** (Arnold): Kindknoten `Visual` in `scenes/player.tscn` mit `scripts/player_visual.gd`.
   Am Boden und in der Luft eine Cut-out-Puppe aus den vier Teilen (`Parts`, Gelenke an den Pivots,
-  Gehzyklus über die reine Funktion `walk_pose(ph)`, Phase hängt an der gelaufenen Strecke).
+  Gehzyklus über die reine Funktion `walk_pose(ph)`, Phase hängt an der gelaufenen Strecke; Sprungposen über `jump_state()`/`jump_pose()`, Körper-Pivot an der Hüfte).
   Leiter und Seil: Einzelbilder über die reine Funktion `frame_for(kind, distance, moving)`, Anker
   (Füße bzw. Griffpunkt am Seil) auf der Figur. Liest `facing`, `climb_kind()`, `is_on_floor()`, `ROPE_HANG`.
   Größe und Tempi als Konstanten oben im Skript. Mipmaps für `assets/characters/` sind an.
@@ -265,7 +265,7 @@ Der Ursprung des Spielers bleibt an den Füßen.
    `godot --headless --path . -s tests/smoke_test.gd` muss grün bleiben.
 6. Commit auf Englisch, getrennt von Teil B.
 
-### Teil B: Laufanimation aus Teilen (gebaut, wartet auf Ralfs Test)
+### Teil B: Laufanimation aus Teilen (erledigt)
 
 Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: Cut-out-Puppe aus den vier Teilen.
 
@@ -277,7 +277,9 @@ Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: C
 - Gehzyklus mit Phase `ph` (0 bis 2 Pi), der Phasenfortschritt hängt an der zurückgelegten Strecke:
   `WALK_CYCLE_DISTANCE := 60.0` Spielpixel pro voller Phase.
   - `leg_near.rotation_degrees = 24 * sin(ph)`, `leg_far.rotation_degrees = -24 * sin(ph)`
-    (positiv = nach vorn, weil Godot im Uhrzeigersinn positiv dreht und die Figur nach rechts schaut)
+    (Achtung, Vorzeichen: Godot dreht positiv im Uhrzeigersinn. Bei einer nach rechts schauenden Figur
+    schwingt ein herabhängendes Bein oder der Arm damit nach HINTEN. **Vorn = negativ.** Für den Gehzyklus ist das
+    egal, weil die Beine symmetrisch schwingen, für Sprung und Sturz unten zählt es.)
   - `arm.rotation_degrees = -16 * sin(ph)` (gegenläufig zum nahen Bein)
   - Körper und Arm heben sich um `abs(sin(ph)) * 18` Quellpixel nach oben, die Beine nicht.
 - Stillstand: Teile fließend (kurz) in die Ruhepose zurück, leichtes Atmen (Körper +-5 Quellpixel, langsam)
@@ -289,8 +291,93 @@ Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: C
 
 ### Danach (nicht jetzt)
 
-Sprung-, Fall- und Treffer-Posen, Idle-Animation (Seufzen, auf die Uhr schauen), Rüstungs-Variante als
-Overlay, Spritzer oder Staub beim Landen. Alles erst auf Ralfs Wunsch.
+Treffer-Zucken bei Gegnerkontakt, Idle-Animation (Seufzen, auf die Uhr schauen), Rüstungs-Variante als
+Overlay, Staub beim Landen. Alles erst auf Ralfs Wunsch. (Sprung und Sturz: siehe nächsten Abschnitt.)
+
+## Arnold: Sprung und Sturz (aktueller Auftrag)
+
+Ralf hat Teil A und B getestet und findet Arnold gelungen. Jetzt fehlen zwei Animationen. Beide laufen mit der
+bestehenden Puppe aus `scripts/player_visual.gd`, es gibt dafür **keine neuen Bilder**. Es geht nur um die Darstellung:
+Kollision, Physik, Fallschaden-Regel und Steuerung bleiben, bis auf den kleinen Eingriff in die Spielersteuerung
+bei Teil 2 (siehe dort). Ralf hat eine Vorschau der Posen gesehen (gerendert mit denselben Teilen): Wenn dein Ergebnis
+davon stark abweicht, melde es ihm.
+
+**Vorzeichen:** Godot dreht positiv im Uhrzeigersinn. Bei der nach rechts schauenden Figur schwingt ein herabhängender
+Arm oder ein Bein dadurch bei positivem Winkel nach HINTEN, **vorn/oben ist negativ**. Winkel unten sind in Godot-Vorzeichen
+angegeben. Korrigiere auch den Kommentar zu `AIR_LEG_*`/`WALK_*` in `player_visual.gd`, falls dort "positiv = vorwärts" steht.
+
+### Teil 1: Sprung (Squash and Stretch) (gebaut, wartet auf Ralfs Test)
+
+Vorbereitung an der Puppe:
+- Der Körper-Joint bekommt seinen Pivot an der Hüfte `HIP = Vector2(330, 925)` (bisher `Vector2.ZERO`), damit er sich um die
+  Hüfte stauchen und strecken lässt (`joint.scale`). `sprite.position = -pivot` wie bei den anderen Teilen.
+- Die Schulter folgt dem Körper: `arm_joint.position = HIP + (ARM_PIVOT - HIP) * body_scale + Vector2(0, drop - lift)`.
+- Beine: `joint.scale = Vector2(leg_sx, leg_sy)` um den Hüftpivot. Beim Hocken (`leg_sy < 1`) müssen Körper, Arm und Beine
+  um `drop = 290 * (1 - leg_sy)` Quellpixel nach unten, damit die Sohlen auf dem Boden bleiben. Bei `leg_sy >= 1` ist `drop = 0`.
+- Die einfache Luftpose (`AIR_LEG_*`, `_air_amount`) wird durch das Folgende ersetzt.
+
+Posen (Quellpixel und Grad, Godot-Vorzeichen; `bsx/bsy` = Körper-Skalierung, `lsx/lsy` = Bein-Skalierung):
+
+| Pose | Wann | Körper | Beine | Arm | Beine drehen (near / far) |
+|---|---|---|---|---|---|
+| `rise` | in der Luft, `velocity.y < -120` | bsx 0.96, bsy 1.06 | lsy 1.0 | -100 (vorn hoch) | +15 / -7 (hinten nachgezogen) |
+| `apex` | in der Luft, `abs(velocity.y) <= 120` | 1.0 / 1.0 | 1.0 | -70 | -10 / +6 |
+| `fall` | in der Luft, `velocity.y > 120` | bsx 0.98, bsy 1.03 | 1.0 | -35 | -21 / +13 (Beine nach vorn gestreckt) |
+| `land` | `LAND_SQUASH_TIME := 0.12` s nach dem Aufsetzen | bsx 1.07, bsy 0.85 | lsx 1.07, lsy 0.70 | -12 | 0 / 0 |
+
+Dazwischen weich überblenden (`move_toward` mit kurzer Zeit, `POSE_BLEND_TIME` oder kürzer), nicht springen. Beim Wechsel von
+`land` zur Ruhe läuft die Skalierung über `POSE_BLEND_TIME` zurück auf 1.
+Der Absprung selbst hat **keine Verzögerung**: Der Sprung reagiert sofort, die Streckung (`rise`) beginnt mit dem Absprung.
+Die Hocke gibt es also beim Landen (`land`), vor dem Absprung nicht. (Option für später, nur auf Ralfs Wunsch:
+`JUMP_CROUCH_TIME := 0.06` Sekunden echte Verzögerung mit Hocke vor dem Absprung. Das würde die Physik ändern.)
+Die Landung staucht stärker, je höher der Fall war: `bsy` zwischen 0.92 (kleiner Hüpfer) und 0.78 (ab `FALL_DAMAGE_HEIGHT`),
+nach der Fallhöhe interpoliert. Das gilt auch im Modus Entspannt, wo es keinen Schaden gibt.
+
+Die Armhaltung ist absichtlich nicht höher als etwa -105 Grad: Darüber liegt die Hand vor Gesicht und Hut.
+
+Reine Funktion `jump_pose(kind: String) -> Dictionary` (Winkel, Skalierungen) und die Auswahl der Pose aus `velocity.y` und
+Bodenkontakt als eigene reine Funktion, beide im Smoke-Test mit Stichproben prüfen.
+
+### Teil 2: Sturz mit Leben verloren (Arnold liegt kurz am Boden)
+
+Wann: bei **Fallschaden**, wenn der Modus Leben kostet (`GameState.hazards_cost_life()`). Im Modus Entspannt gibt es
+keinen Sturz, nur die starke Landungs-Stauchung aus Teil 1. Gegnertreffer und Gefahren mit Neustart (`reset = true`)
+bekommen diese Animation **nicht**. Dafür muss `player_hurt` den Grund mitliefern (z. B. zweites Argument `cause: String`
+mit `"fall"`, `"enemy"`, `"hazard"`), alle Sender und Tests anpassen.
+
+Ablauf (Konstanten oben im Skript, Zeiten in Sekunden):
+1. `KNOCKDOWN_FALL_TIME := 0.20`: Arnold kippt nach hinten (auf den Rucksack). Die Puppe dreht sich um die Füße von 0 auf
+   **-90 Grad** (gegen den Uhrzeigersinn, bei gespiegelter Figur dank Spiegelung automatisch richtig). Dazu ein kleiner Hüpfer
+   (ca. 14 px) in der ersten Hälfte. Ease-in.
+2. `KNOCKDOWN_LIE_TIME := 0.9`: Er liegt auf dem Rücken. Arm bei -100 Grad leicht schwingend (`+- 6` Grad), fernes Bein bei
+   -12 Grad leicht zuckend. Drei kleine gelbe Sterne (Kreise, Radius 2 px, kein Bild) kreisen flach über dem Kopf
+   (Bahn ca. 8 px breit, ca. 2 px hoch, ca. 5 rad/s).
+3. `KNOCKDOWN_GETUP_TIME := 0.35`: Aufrichten in umgekehrter Reihenfolge (Drehung zurück auf 0, Ease-out, am Ende kurz
+   `land`-Stauchung), danach normale Steuerung.
+
+Rotation um die Füße: Zwischenknoten `Rig` im Ursprung der Figur, `Parts` liegt darin (bisher direkt unter `Visual`).
+**Auf den Boden legen:** Nach der Drehung hängt der Rucksack unter dem Boden. Hebe die Puppe um
+`LIE_DROP := 310 - min_x` Quellpixel (min_x = kleinstes x des Körperteils, gemessen ca. 2, also LIE_DROP etwa 308 Quellpixel,
+das sind ca. 16 Spielpixel) an, mit der Drehung mitlaufend: `Rig.position.y = -LIE_DROP * abs(sin(angle))`
+(in Quellpixeln, die Skalierung übernimmt `Visual`; für Zwischenwinkel nur eine Näherung, das genügt).
+Prüfe im Test oder per Augenschein, dass nichts im Boden steckt und nichts schwebt.
+
+Spiellogik dazu:
+- Der Sturz-Auslöser setzt `controls_enabled = false` für die Gesamtdauer (0.20 + 0.9 + 0.35) und macht Arnold in dieser Zeit
+  plus 0.5 s danach unverwundbar (Gegner dürfen ihn nicht erneut treffen). Das Blinken bei Unverwundbarkeit ist
+  **während des Liegens aus**, erst nach dem Aufstehen an.
+- Die Position bleibt, wo er gelandet ist (kein Neustart, kein Einblenden). Es wird weder gespeichert noch ein Autosave ausgelöst.
+- Verliert er das **letzte Leben** (Game Over), bleibt Arnold liegen (kein Aufstehen), Sterne laufen weiter, das Game-Over-Menü
+  öffnet sich wie bisher, spätestens nach `KNOCKDOWN_FALL_TIME`.
+- Laden, Raumwechsel und Neustart setzen die Darstellung sofort zurück (`reset_motion()`), damit nie jemand liegend im
+  neuen Raum steht.
+
+Tests: reine Funktion `knockdown_pose(t)` (Winkel, Hub, Sterne sichtbar ja/nein) mit Stichproben bei t = 0, 0.2, 0.5, Ende;
+Smoke-Test: Fallschaden in Modus `beginner` schaltet die Steuerung aus und nach der Gesamtdauer wieder an, in `relaxed`
+bleibt sie an, bei letztem Leben bleibt sie aus. `godot --headless --path . -s tests/smoke_test.gd` muss grün bleiben.
+
+Zwei getrennte Commits auf Englisch (Teil 1, Teil 2). Sag Ralf am Ende, worauf er beim Testen achten soll
+(Sprunggefühl, Landung nach hohem Fall, Liegedauer).
 
 ## Nächste Schritte
 

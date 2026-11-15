@@ -1,28 +1,52 @@
 extends Node2D
 ## Arnold's look. Child of the player (origin = feet). Only drawing, no game logic.
-## The parent is used via duck typing: facing, climb_kind(), is_on_floor(), ROPE_HANG.
-##   - On the ground / in the air: cut-out puppet from four parts (side view) with a walk cycle.
+## The parent is used via duck typing: facing, climb_kind(), is_on_floor(), velocity,
+## ROPE_HANG, FALL_DAMAGE_HEIGHT.
+##   - On the ground / in the air: cut-out puppet from four parts (side view) with a walk
+##     cycle and jump poses (squash and stretch).
 ##   - Ladder and rope: single pictures (back view).
 ## The constants below are meant for tuning after play testing.
+##
+## Angle signs: Godot rotates clockwise for positive angles. With the figure facing right,
+## a hanging arm or leg swings BACKWARDS for positive angles, forwards/up is NEGATIVE.
+## Distances inside the puppet are SOURCE pixels (the Visual node scales them down).
 
 ## Height of the figure in game pixels (hat to sole = 1215 source pixels).
 const VISUAL_HEIGHT := 64.0
 const SOURCE_HEIGHT := 1215.0
 
-# --- Walk cycle (angles in degrees, distances in SOURCE pixels unless noted) ---
+# --- Walk cycle (angles in degrees, distances in source pixels unless noted) ---
 ## One full walk cycle per this many game pixels walked.
 const WALK_CYCLE_DISTANCE := 60.0
-const WALK_LEG_DEGREES := 24.0    # legs swing +- this much (positive = forward)
+const WALK_LEG_DEGREES := 24.0    # legs swing +- this much, in opposite directions
 const WALK_ARM_DEGREES := 16.0    # arm swings against the near leg
 const WALK_LIFT := 18.0           # body and arm bob up by |sin| * this
-## Time to blend from walking/jumping back into the rest pose (seconds).
+## Time to blend from walking back into the rest pose, and from landing back to normal size (seconds).
 const POSE_BLEND_TIME := 0.15
 ## Standing still: slow breathing of body and arm.
 const BREATH_LIFT := 5.0
 const BREATH_SPEED := 2.0         # radians per second
-## In the air: legs slightly apart.
-const AIR_LEG_NEAR_DEGREES := 14.0
-const AIR_LEG_FAR_DEGREES := -8.0
+
+# --- Jump (squash and stretch) ---
+## Blend time between the jump poses (seconds).
+const JUMP_BLEND_TIME := 0.05
+## |velocity.y| below this counts as the top of the jump (px/s).
+const JUMP_APEX_SPEED := 120.0
+## How long the landing squash lasts (seconds).
+const LAND_SQUASH_TIME := 0.12
+## Body height when landing: small hop .. fall from FALL_DAMAGE_HEIGHT or more.
+const LAND_BODY_SY_SMALL := 0.92
+const LAND_BODY_SY_HARD := 0.78
+## Hip to sole in source pixels: squashed legs move everything down so the soles stay on the ground.
+const LEG_LENGTH := 290.0
+## Jump poses: bsx/bsy = body scale, lsx/lsy = leg scale, angles in degrees (Godot signs, see above).
+const JUMP_POSES := {
+	"": {"bsx": 1.0, "bsy": 1.0, "lsx": 1.0, "lsy": 1.0, "arm": 0.0, "leg_near": 0.0, "leg_far": 0.0},
+	"rise": {"bsx": 0.96, "bsy": 1.06, "lsx": 1.0, "lsy": 1.0, "arm": -100.0, "leg_near": 15.0, "leg_far": -7.0},
+	"apex": {"bsx": 1.0, "bsy": 1.0, "lsx": 1.0, "lsy": 1.0, "arm": -70.0, "leg_near": -10.0, "leg_far": 6.0},
+	"fall": {"bsx": 0.98, "bsy": 1.03, "lsx": 1.0, "lsy": 1.0, "arm": -35.0, "leg_near": -21.0, "leg_far": 13.0},
+	"land": {"bsx": 1.07, "bsy": 0.85, "lsx": 1.07, "lsy": 0.70, "arm": -12.0, "leg_near": 0.0, "leg_far": 0.0},
+}
 
 # --- Ladder and rope ---
 ## Ladder: switch between climb_a and climb_b every this many pixels of vertical movement.
@@ -51,11 +75,13 @@ const PART_TEXTURES := {
 	"body": preload("res://assets/characters/parts/arnold_body.png"),
 	"arm": preload("res://assets/characters/parts/arnold_arm.png"),
 }
-## Joint pivots in source pixels (see assets/characters/parts/arnold_parts.md). The body only moves.
+## Hip: the body squashes and stretches around this point.
+const HIP := Vector2(330, 925)
+## Joint pivots in source pixels (see assets/characters/parts/arnold_parts.md).
 const PIVOTS := {
 	"leg_far": Vector2(380, 925),
 	"leg_near": Vector2(290, 925),
-	"body": Vector2.ZERO,
+	"body": HIP,
 	"arm": Vector2(225, 640),
 }
 
@@ -68,6 +94,7 @@ const ANCHORS := {
 }
 
 var current: String = "side"   # picture shown: "side" = puppet (read by the smoke test)
+var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
 var _sprite: Sprite2D
 var _parts: Node2D
@@ -77,8 +104,12 @@ var _last_pos: Vector2
 var _sway_time: float = 0.0
 var _walk_phase: float = 0.0
 var _walk_amount: float = 0.0  # 0 = rest pose, 1 = full walk swing
-var _air_amount: float = 0.0   # 0 = on the ground, 1 = full air pose
 var _breath_time: float = 0.0
+var _jump: Dictionary = JUMP_POSES[""].duplicate()  # blended jump pose currently shown
+var _was_on_floor: bool = true
+var _air_top: float = 0.0      # highest point (smallest y) since leaving the ground
+var _land_left: float = 0.0    # remaining landing squash time
+var _land_body_sy: float = LAND_BODY_SY_SMALL
 
 
 ## Pure picture choice for climbing.
@@ -117,6 +148,28 @@ static func walk_pose(ph: float) -> Dictionary:
 	}
 
 
+## Pure choice of the jump pose: "rise", "apex", "fall", "land" or "" (normal on the ground).
+static func jump_state(on_floor: bool, velocity_y: float, land_left: float) -> String:
+	if on_floor:
+		return "land" if land_left > 0.0 else ""
+	if velocity_y < -JUMP_APEX_SPEED:
+		return "rise"
+	if velocity_y > JUMP_APEX_SPEED:
+		return "fall"
+	return "apex"
+
+
+## Pure jump pose by name (a copy, safe to modify).
+static func jump_pose(kind: String) -> Dictionary:
+	return JUMP_POSES.get(kind, JUMP_POSES[""]).duplicate()
+
+
+## Body height for the landing squash: the higher the fall, the flatter.
+static func land_body_sy(fall_height: float, damage_height: float) -> float:
+	var t := clampf(fall_height / damage_height, 0.0, 1.0)
+	return lerpf(LAND_BODY_SY_SMALL, LAND_BODY_SY_HARD, t)
+
+
 func _ready() -> void:
 	# Shrinking by a factor of ~19 flickers without mipmaps. Children inherit the filter.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -125,6 +178,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	_build_puppet()
 	_last_pos = get_parent().global_position
+	_air_top = _last_pos.y
 	_show("side")
 
 
@@ -140,7 +194,7 @@ func _build_puppet() -> void:
 		var sprite := Sprite2D.new()
 		sprite.centered = false
 		sprite.texture = PART_TEXTURES[part]
-		sprite.position = -PIVOTS[part]  # rotate the joint around its pivot
+		sprite.position = -PIVOTS[part]  # rotate and scale the joint around its pivot
 		joint.add_child(sprite)
 		_parts.add_child(joint)
 		joints[part] = joint
@@ -159,16 +213,22 @@ func _physics_process(delta: float) -> void:
 		move = Vector2.ZERO
 	if move.length() > 64.0:
 		move = Vector2.ZERO  # teleport (room change, respawn), not a step
+		_air_top = pos.y
+		_land_left = 0.0
 
 	var s := VISUAL_HEIGHT / SOURCE_HEIGHT
 	position = Vector2.ZERO
 	rotation = 0.0
 	if kind == "":
 		scale = Vector2(player.facing * s, s)  # the pictures face right, mirror for left
-		_update_puppet(delta, move.x, player.is_on_floor())
+		_update_puppet(delta, move.x, pos.y, player.is_on_floor(), player.velocity.y,
+				player.FALL_DAMAGE_HEIGHT)
 		_show("side")
 		return
 
+	# Climbing: the fall height of a later jump-off is measured from where the player lets go.
+	_was_on_floor = true
+	_air_top = pos.y
 	scale = Vector2(s, s)  # back view, no mirroring
 	var moving := absf(move.y) > 0.01
 	if kind == "ladder":
@@ -184,23 +244,56 @@ func _physics_process(delta: float) -> void:
 	_show(frame_for(kind, _distance, moving))
 
 
-func _update_puppet(delta: float, dx: float, on_floor: bool) -> void:
+func _update_puppet(delta: float, dx: float, y: float, on_floor: bool, velocity_y: float,
+		damage_height: float) -> void:
+	# Landing: squash, the harder the higher the fall.
+	if not on_floor:
+		if _was_on_floor:
+			_air_top = y
+		_air_top = minf(_air_top, y)
+		_land_left = 0.0
+	elif not _was_on_floor:
+		_land_left = LAND_SQUASH_TIME
+		_land_body_sy = land_body_sy(y - _air_top, damage_height)
+	else:
+		_land_left = maxf(_land_left - delta, 0.0)
+	_was_on_floor = on_floor
+
+	jump_kind = jump_state(on_floor, velocity_y, _land_left)
+	var target := jump_pose(jump_kind)
+	if jump_kind == "land":
+		target["bsy"] = _land_body_sy
+	var blend_time := POSE_BLEND_TIME if jump_kind == "" else JUMP_BLEND_TIME
+	var f := minf(delta / blend_time, 1.0)
+	for key in _jump:
+		_jump[key] = lerpf(_jump[key], target[key], f)
+
+	# Walking on the ground.
 	var walking := on_floor and absf(dx) > 0.01
 	if walking:
 		_walk_phase = fmod(_walk_phase + absf(dx) / WALK_CYCLE_DISTANCE * TAU, TAU)
-	var step := delta / POSE_BLEND_TIME
-	_walk_amount = move_toward(_walk_amount, 1.0 if walking else 0.0, step)
-	_air_amount = move_toward(_air_amount, 0.0 if on_floor else 1.0, step)
-	var idle := (1.0 - _walk_amount) * (1.0 - _air_amount)
+	_walk_amount = move_toward(_walk_amount, 1.0 if walking else 0.0, delta / POSE_BLEND_TIME)
 	_breath_time += delta
+	var idle := (1.0 - _walk_amount) if on_floor and jump_kind == "" else 0.0
 
 	var pose := walk_pose(_walk_phase)
 	var lift: float = pose["lift"] * _walk_amount + BREATH_LIFT * sin(_breath_time * BREATH_SPEED) * idle
-	joints["leg_near"].rotation_degrees = pose["leg_near"] * _walk_amount + AIR_LEG_NEAR_DEGREES * _air_amount
-	joints["leg_far"].rotation_degrees = pose["leg_far"] * _walk_amount + AIR_LEG_FAR_DEGREES * _air_amount
-	joints["arm"].rotation_degrees = pose["arm"] * _walk_amount
-	joints["arm"].position = PIVOTS["arm"] - Vector2(0, lift)
-	joints["body"].position = PIVOTS["body"] - Vector2(0, lift)
+	var j := _jump
+	var drop: float = LEG_LENGTH * (1.0 - j["lsy"]) if j["lsy"] < 1.0 else 0.0
+	var body_scale := Vector2(j["bsx"], j["bsy"])
+	var leg_scale := Vector2(j["lsx"], j["lsy"])
+
+	joints["leg_near"].position = PIVOTS["leg_near"] + Vector2(0, drop)
+	joints["leg_near"].scale = leg_scale
+	joints["leg_near"].rotation_degrees = pose["leg_near"] * _walk_amount + j["leg_near"]
+	joints["leg_far"].position = PIVOTS["leg_far"] + Vector2(0, drop)
+	joints["leg_far"].scale = leg_scale
+	joints["leg_far"].rotation_degrees = pose["leg_far"] * _walk_amount + j["leg_far"]
+	joints["body"].position = HIP + Vector2(0, drop - lift)
+	joints["body"].scale = body_scale
+	# The shoulder follows the squashed/stretched body.
+	joints["arm"].position = HIP + (PIVOTS["arm"] - HIP) * body_scale + Vector2(0, drop - lift)
+	joints["arm"].rotation_degrees = pose["arm"] * _walk_amount + j["arm"]
 
 
 func _show(frame: String) -> void:
