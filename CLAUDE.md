@@ -67,7 +67,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leitern brauchen einen offenen Schacht. Der Leiterkopf ist eine Einweg-Plattform (von oben trittfest),
   beim Klettern ignoriert die Figur ihn.
 - **Gefahren** (`hazard.gd`, `scenes/hazard.tscn`, Ursprung oben links, `kind` = `pit`/`water`/`grate`,
-  `size`): melden `GameState.player_hurt(reset = true, "hazard")`. **Fallschaden** meldet `player_hurt(false, "fall")`
+  `size`): melden `GameState.player_hurt(reset = true, "hazard")`. Der Trefferbereich beginnt `TOP_MARGIN` (8 px)
+  unter der gezeichneten Oberkante, sonst streift man Gruben auf Bodenhöhe beim Laufen an der Kante oder über eine Zugbrücke. **Fallschaden** meldet `player_hurt(false, "fall")`
   (`FALL_DAMAGE_HEIGHT` in `player.gd`, gemessen vom höchsten Punkt seit Boden/Klettern).
   `main.gd` entscheidet: Leben abziehen (nur wenn der Modus es will), bei `reset` Abblenden und
   Neustart an der sicheren Position (Raum wird nicht neu gebaut), bei 0 Leben Game Over.
@@ -432,8 +433,12 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 - **Stil der Musik:** ernst genommene, düstere Burg-Atmosphäre mit Spannung, Synthesizer (dunkler Synthwave, analoge
   Bässe und Pads, Arpeggiator), zurückhaltend und trocken. Kein Chiptune oder SID-Gepiepse, keine Zirkus- und Cartoon-Musik.
   Die Komik kommt von Arnold, nicht von der Musik. Du erzeugst keine Musik, das macht Ralf.
-- **Gruppen:** `menu`, `castle` (Standard für Räume), `courtyard` (Burghof und Außenräume), `relaxed` (ruhig, ohne Rhythmus),
-  optional `tension` (z. B. Keller, Spinnenräume). Pro Gruppe ein bis drei Stücke von zwei bis drei Minuten.
+- **Gruppen:** `menu` (Titelbild, Eingangsszene und Menü, das Erkennungsstück des Spiels), `castle` (Standard für Räume),
+  `courtyard` (Burghof und Außenräume), `relaxed` (ruhig, ohne Rhythmus), optional `tension` (z. B. Keller, Spinnenräume).
+  Pro Gruppe ein bis drei Stücke von zwei bis drei Minuten.
+- **Game-Over-Stück** `gameover_01.ogg`: ein eigenes, **kurzes Stück (20 bis 45 s), das genau einmal bis zum Ende läuft**, ohne
+  Loop und ohne Playlist. Es soll so gut sein, dass man es gern hört (Vorbild: Great Giana Sisters). Es ersetzt den kurzen
+  Effekt `game_over` (der bleibt nur als Ersatz, falls die Datei fehlt).
 - **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist in zufälliger Reihenfolge, ohne direkte Wiederholung,
   mit Überblendung (`MUSIC_CROSSFADE := 2.0` s). Bei nur einem Stück läuft es nach der Pause wieder von vorn.
 - **Modus Entspannt:** spielt immer die Gruppe `relaxed`, egal in welchem Raum (Konstante `RELAXED_MODE_MUSIC := true`,
@@ -447,7 +452,9 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 
 ### Ordner und Dateinamen
 
-- `assets/audio/music/<gruppe>_<nn>.ogg`, z. B. `castle_01.ogg` (OGG Vorbis, ca. -16 LUFS).
+- `assets/audio/music/<gruppe>_<nn>.ogg`, z. B. `castle_01.ogg` (OGG Vorbis, ca. -16 LUFS). Gruppen siehe oben, dazu
+  `gameover_01.ogg`.
+- `assets/ui/title.png` und `assets/ui/game_over.png` (Vollbild im Spielformat, fehlt das Bild, gilt der Platzhalter).
 - `assets/audio/sfx/<id>.wav` oder mit Varianten `<id>_1.wav`, `<id>_2.wav` ... (WAV, mono, 44,1 kHz, 16 Bit,
   Spitzenpegel ca. -3 dB). Die `id`s stehen in den Tabellen unten und sind **fest**: Dateiname = id.
 - Fehlt eine Datei, ist das kein Fehler: kein Ton, höchstens eine einzige Logzeile pro id (`[audio] missing: coin`).
@@ -486,9 +493,16 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
    `MUSIC_CROSSFADE` über. Stücke einer Gruppe: alle Dateien `<gruppe>_*.ogg`, gestreamt, nicht vorgeladen.
 2. Raumszenen bekommen ein Exportfeld `music` (Standard `castle`); `main._place_room` ruft `play_music` auf. Das Titelmenü
    spielt `menu`. Im Modus Entspannt gilt `relaxed` (siehe oben).
-3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`), im Game Over blendet sie aus und `game_over`
-   (Effekt, 3 bis 4 s) spielt.
-4. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Reine Funktionen für die Auswahl
+3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`).
+4. **Game-Over-Szene:** Raumszene und Raummusik stoppen (Musik blendet in 0,5 s aus), dann ein Vollbild
+   `assets/ui/game_over.png` (Ralf liefert es, bis dahin ein Platzhalter mit Text "GAME OVER"), das über ca. 1 s einblendet.
+   Danach spielt `gameover_01.ogg` einmal komplett. Eingabe (Leertaste oder Enter) führt erst nach 1,5 s zurück zum
+   Titelbild, damit niemand das Bild wegdrückt, bevor es gesehen wurde. Wer nichts drückt, hört das Stück bis zum
+   Ende und bleibt dann auf dem Bild stehen. Beim Verlassen blendet die Musik in 0,5 s aus.
+5. **Titelbild:** Vollbild `assets/ui/title.png` (Ralf liefert es, bis dahin Platzhalter) mit dem Menü darüber, dazu die
+   Gruppe `menu`. Das Titelstück darf langsam einsetzen (Fade-in 1 s). Falls es schon ein Titelbild im Code gibt, nur die
+   Musik und das Bild austauschbar machen, nicht neu bauen.
+6. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Reine Funktionen für die Auswahl
    (`music_group_for(room_music, mode)`, Playlist-Reihenfolge ohne direkte Wiederholung) im Smoke-Test prüfen.
 
 ### Teil 3: Lautstärke und Stumm (klein)
@@ -566,7 +580,7 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | id | Wann | Klang | Var. | Länge | Prio |
 |---|---|---|---|---|---|
 | `life_lost` | Leben verloren | kurzes absteigendes Synth-Motiv | 1 | 1,0 bis 1,5 | 1 |
-| `game_over` | Game Over | langsames, trauriges Synth-Motiv | 1 | 3,0 bis 4,0 | 1 |
+| `game_over` | Game Over, nur Ersatz, falls `gameover_01.ogg` fehlt | langsames, trauriges Synth-Motiv | 1 | 3,0 bis 4,0 | 3 |
 | `ui_move` | Menü bewegen | feiner Tick | 1 | 0,05 bis 0,1 | 1 |
 | `ui_select` | Menü bestätigen | weicher Klick | 1 | 0,1 bis 0,2 | 1 |
 | `ui_back` | Menü zurück | etwas tieferer Klick | 1 | 0,1 bis 0,2 | 1 |

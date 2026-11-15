@@ -15,6 +15,11 @@ extends Area2D
 		size = value
 		_rebuild()
 
+## The harmful area starts this far below the drawn top edge. Pits lie exactly at floor
+## level: without the margin, walking along the edge or over a drawbridge lying on top
+## of the pit grazes it and counts as falling in. Falling in goes far deeper anyway.
+const TOP_MARGIN := 8.0
+
 var _shape: CollisionShape2D
 
 
@@ -33,9 +38,9 @@ func _rebuild() -> void:
 		_shape = CollisionShape2D.new()
 		add_child(_shape)
 	var rect := RectangleShape2D.new()
-	rect.size = size
+	rect.size = Vector2(size.x, maxf(size.y - TOP_MARGIN, 1.0))
 	_shape.shape = rect
-	_shape.position = size / 2.0
+	_shape.position = Vector2(size.x / 2.0, TOP_MARGIN + rect.size.y / 2.0)
 	queue_redraw()
 
 

@@ -760,6 +760,19 @@ func test_mechanics(player: CharacterBody2D) -> void:
 	await place(player, Vector2(600, 630))
 	await frames(10)
 	check(player.is_on_floor() and absf(player.global_position.y - 640.0) < 1.0, "Arnold stands on the bridge")
+	# Regression: walking over the bridge must never touch the pit below (it lies right at its top).
+	game_state.mode = "beginner"
+	game_state.lives = 5
+	for start_x in [470.0, 750.0]:
+		await place(player, Vector2(start_x, 640))
+		await frames(20)
+		await hold("move_right" if start_x < 600.0 else "move_left", 80)
+		await frames(10)
+	check(game_state.lives == 5 and not main._changing, "walking across the bridge both ways is safe (lives %d)" % game_state.lives)
+	game_state.mode = "relaxed"
+	game_state.lives = -1
+	await place(player, Vector2(600, 640))
+	await frames(10)
 	lever_b.pull()
 	await frames(5)
 	check(not bridge.is_down() and not player.is_on_floor(), "raising the bridge lets Arnold fall")
