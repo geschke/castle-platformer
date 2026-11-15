@@ -441,6 +441,65 @@ func test_enemies(player: CharacterBody2D) -> void:
 	await place(player, Vector2(150, 640))
 
 
+func test_visual(player: CharacterBody2D) -> void:
+	print("== Arnold visual")
+	var pv: GDScript = load("res://scripts/player_visual.gd")
+	for name in ["side", "climb_a", "climb_b", "rope_hang", "rope_bent", "rope_bent_tuck", "rope_pull"]:
+		var tex: Texture2D = pv.TEXTURES.get(name)
+		check(tex != null and tex.get_height() > 1000, "texture '%s' loads" % name)
+	check(pv.frame_for("", 0.0, false) == "side" and pv.frame_for("", 123.0, true) == "side",
+			"not climbing: side view")
+	var ladder := [pv.frame_for("ladder", 0.0, true), pv.frame_for("ladder", 13.9, true),
+			pv.frame_for("ladder", 14.0, true), pv.frame_for("ladder", 28.0, true)]
+	check(ladder == ["climb_a", "climb_a", "climb_b", "climb_a"], "ladder alternates every 14 px %s" % [ladder])
+	check(pv.frame_for("ladder", 14.0, false) == "climb_b", "ladder: standing still keeps the last picture")
+	var up: Array = []
+	var down: Array = []
+	for i in 5:
+		up.append(pv.frame_for("rope", i * 10.0 + 1.0, true))
+		down.append(pv.frame_for("rope", -i * 10.0 - 1.0, true))
+	check(up == ["rope_hang", "rope_bent", "rope_bent_tuck", "rope_pull", "rope_hang"],
+			"rope cycle upwards %s" % [up])
+	check(down == ["rope_pull", "rope_bent_tuck", "rope_bent", "rope_hang", "rope_pull"],
+			"rope cycle runs backwards downwards %s" % [down])
+	check(pv.frame_for("rope", 25.0, false) == "rope_hang", "rope: standing still shows rope_hang")
+
+	var visual: Node2D = player.get_node("Visual")
+	await main._transition("test_climb", "from_room_01", false, false)
+	await place(player, Vector2(200, 640))
+	await hold("move_left", 5)
+	await frames(2)
+	check(visual.current == "side" and visual.scale.x < 0.0, "walking left: side view, mirrored")
+	await hold("move_right", 5)
+	await frames(2)
+	check(visual.current == "side" and visual.scale.x > 0.0, "walking right: side view, not mirrored")
+	await place(player, Vector2(304, 640))
+	await hold("move_up", 30)
+	check(player.is_climbing() and visual.current.begins_with("climb_"), "ladder shows a climbing picture")
+	var first: String = visual.current
+	Input.action_press("move_up")
+	var changed := false
+	for i in 20:
+		await physics_frame
+		changed = changed or visual.current != first
+	Input.action_release("move_up")
+	check(changed, "ladder picture changes while climbing")
+	await place(player, Vector2(950, 300))
+	Input.action_press("move_right")
+	var guard := 0
+	while not player.is_climbing() and guard < 30:
+		await physics_frame
+		guard += 1
+	Input.action_release("move_right")
+	await frames(3)
+	check(player.is_climbing() and visual.current == "rope_hang", "rope: hanging still shows rope_hang")
+	check(absf(visual.position.y + player.ROPE_HANG) < 0.1, "rope picture hangs from the hands")
+	await hold("move_up", 10)
+	check(visual.current.begins_with("rope_"), "rope shows a rope pose while climbing (%s)" % visual.current)
+	player._stop_climb()
+	await frames(60)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -624,6 +683,7 @@ func _run() -> void:
 	await test_controls(player)
 	await test_rules(player)
 	await test_enemies(player)
+	await test_visual(player)
 
 	print()
 	if failures == 0:

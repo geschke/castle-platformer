@@ -50,6 +50,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (siehe "Gegner" unten). Das ersetzt die frühere Regel "Gegner starten beim Betreten neu".
 - Kollisionsebenen: 1 = Welt (Blöcke), 2 = Spielfigur. Bereiche (Türen, Schlüssel, Geheimgänge) prüfen Ebene 2.
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür, Treppe und Spawn = Füße (unten Mitte).
+- **Aussehen der Figur** (Arnold): Kindknoten `Visual` in `scenes/player.tscn` mit `scripts/player_visual.gd`.
+  Liest `facing`, `climb_kind()` und `ROPE_HANG` der Figur, wählt das Bild über die reine Funktion
+  `frame_for(kind, distance, moving)` und legt den Anker (Füße bzw. Griffpunkt am Seil) auf die Figur.
+  Größe und Tempi als Konstanten oben im Skript. Mipmaps für `assets/characters/` sind an.
   Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
 - **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
   ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür.
@@ -201,9 +205,94 @@ godot --headless --path . -s tests/smoke_test.gd
   Funktionen einen passenden Abschnitt ergänzen.
 - Den Spielspaß kann der Test nicht prüfen. Spielgefühl, Optik und Timing testet Ralf selbst.
 
+## Figur Arnold einbauen (aktueller Auftrag)
+
+Die Spielfigur heißt **Arnold**: ein gelangweilt-sympathischer Wanderer in gelber Regenjacke, olivgrünem
+Fischerhut und mit kleinem Tagesrucksack (Anti-Held, knuffig). Die Grafik liegt fertig in `assets/characters/`
+und ist committet. Sie ersetzt das gelbe Platzhalter-Rechteck, das bisher in `Player._draw()` gezeichnet wird.
+Ralf will vor allem **sehen, wie die Figur im Spiel wirkt**. Ob es gut aussieht, kann nur er beurteilen
+(du kannst das Spiel nicht ansehen), also halte alle Größen und Tempi in Konstanten am Anfang des Skripts
+und sag ihm am Ende, worauf er beim Testen achten soll.
+
+### Vorhandene Dateien (`assets/characters/`)
+
+| Datei | Größe | Inhalt |
+|---|---|---|
+| `arnold_side_full.png` | 621 x 1226 | Seitenansicht, schaut nach **rechts**. Fußlinie (Bodenkontakt) bei y = 1215, Körpermitte bei x ≈ 310 |
+| `arnold_side_64.png`, `arnold_side_96.png` | vorskaliert | gleiche Figur in 64 bzw. 96 px Höhe (Ausweichlösung, falls die Verkleinerung unscharf wirkt) |
+| `arnold_climb_a.png`, `arnold_climb_b.png` | 641 x 1196 | Rückansicht an der **Leiter**, B ist die Spiegelung von A (andere Hand oben). Füße am unteren Bildrand, gleicher Maßstab wie die Seitenansicht |
+| `arnold_rope_hang.png`, `arnold_rope_bent.png`, `arnold_rope_bent_tuck.png`, `arnold_rope_pull.png` | alle 501 x 1236 | Rückansicht am **Seil**, vier Posen auf gemeinsamer Leinwand. Griffpunkt (Faust-Mitte am Seil) bei **x = 264, y = 0** (Oberkante). Die Bilder dürfen ohne Versatz getauscht werden |
+| `parts/arnold_body.png`, `arnold_arm.png`, `arnold_leg_near.png`, `arnold_leg_far.png` | alle 621 x 1226 | Teile der Seitenansicht für die Laufanimation (Teil B), Pivots in `parts/arnold_parts.md` |
+
+Nicht ändern: Kollisionsform (24 x 44), Physik, Steuerung, Kletterlogik. Es geht nur um die Darstellung.
+Der Ursprung des Spielers bleibt an den Füßen.
+
+### Teil A: Bilder statt Rechteck (gebaut, wartet auf Ralfs Test)
+
+1. Neuer Kindknoten `Visual` (Node2D) im `scenes/player.tscn`, dazu `scripts/player_visual.gd`.
+   `_draw()`, `queue_redraw()` und `_drawn` in `player.gd` entfallen. Das Blinken in `Player._process`
+   (`modulate.a`) muss weiter funktionieren (Kinder erben `modulate`).
+2. **Maßstab:** Konstante `VISUAL_HEIGHT := 64.0` = Höhe der Figur in Spielpixeln, bezogen auf 1215 Quellpixel
+   (Hut bis Sohle). Faktor `scale = VISUAL_HEIGHT / 1215.0` gilt für ALLE Bilder (sie sind im selben Maßstab
+   erzeugt). Zum Vergleich: Tür 48 x 80, Kachel 32, Kollisionsbox 24 x 44. Der Hut ragt also etwas über die
+   Kollisionsbox hinaus. Das ist gewollt, Ralf entscheidet nach dem Test, ob die Box angepasst wird.
+3. **Zustände und Bilder:**
+   - Normal (Boden, Sprung, Fall): `arnold_side_full.png`. Blickrichtung über `Visual.scale.x = facing * scale`
+     (das Bild schaut nach rechts, links wird gespiegelt). Fußpunkt der Textur auf den Ursprung legen:
+     Sprite unten mittig bei (310, 1215) verankern.
+   - Leiter: abwechselnd `arnold_climb_a` und `arnold_climb_b`, Wechsel alle `LADDER_FRAME_DISTANCE := 14.0`
+     Pixel vertikaler Bewegung (rauf und runter). Steht Arnold still, bleibt das letzte Bild stehen.
+     Keine Spiegelung nach `facing` (Rückansicht). Horizontal auf die Leiterachse (x = 0 des Spielers) mittig setzen.
+   - Seil: Zyklus aus vier Posen in dieser Reihenfolge: `hang`, `bent`, `bent_tuck`, `pull`, dann wieder `hang`.
+     Ein voller Durchlauf pro `ROPE_CYCLE_DISTANCE := 40.0` Pixel Bewegung nach oben. Beim Abwärtsklettern läuft
+     die Reihenfolge rückwärts. Steht Arnold still, zeigt das Bild `hang` (optional ein sanftes Schaukeln
+     um +-2 Grad um den Griffpunkt, nur kosmetisch). Keine Spiegelung.
+     **Anker:** Griffpunkt (264, 0) des Bildes liegt auf dem Seil, `ROPE_HANG` ist der Abstand Hände zu Füßen.
+     Die Figur ist dort etwa `1236 * scale` hoch (ca. 65 px), also `ROPE_HANG` entsprechend anpassen
+     (aktuell 40) und prüfen, dass Greifen, Klemmen an Seilanfang/-ende und Absprung weiter stimmen.
+   - Die Posen `bent` und `bent_tuck` heben den Körper nur um ca. 54 Quellpixel (ca. 3 px im Spiel)
+     Richtung Hände. Das ist Absicht und keine Positionsänderung der Figur.
+4. **Texturfilter:** Das Verkleinern von 1226 auf 64 px (Faktor ca. 19) flimmert ohne Mipmaps. Mipmaps für die
+   Dateien in `assets/characters/` aktivieren (`mipmaps/generate=true` in den `.import`-Dateien, danach neu
+   importieren) und an den Sprites `texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` setzen. Sieht es
+   trotzdem unsauber aus, die vorskalierten `arnold_side_64/96.png` verwenden und das in einem Satz melden.
+   Die geänderten `.import`-Dateien mit committen.
+5. **Tests:** Die Bildauswahl als reine Funktion schreiben (Eingabe Zustand, Art des Kletterziels,
+   zurückgelegte Strecke, Ausgabe Texturname oder Index) und im Smoke-Test prüfen: Normal, Leiter A/B-Wechsel,
+   Seil-Reihenfolge inklusive Rückwärtslauf, Stillstand. Zusätzlich prüfen, dass alle Texturen laden.
+   `godot --headless --path . -s tests/smoke_test.gd` muss grün bleiben.
+6. Commit auf Englisch, getrennt von Teil B.
+
+### Teil B: Laufanimation aus Teilen (erst nach Ralfs OK zu Teil A)
+
+Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: Cut-out-Puppe aus den vier Teilen.
+
+- Aufbau: `Visual` mit Kind `Parts` (Position so, dass der Punkt (310, 1215) der Quellbilder auf dem Ursprung
+  liegt). Zeichenreihenfolge von hinten nach vorn: `leg_far`, `leg_near`, `body`, `arm`. Alle Teile haben dieselbe
+  Leinwand 621 x 1226 und liegen ohne Versatz übereinander. Jedes bewegliche Teil hängt an einem Gelenkknoten
+  (Node2D) an seinem Pivot, das `Sprite2D` darin hat `centered = false` und `position = -pivot`.
+- Pivots (Quellpixel): `arm` (225, 640), `leg_near` (290, 925), `leg_far` (380, 925). `body` bewegt sich nur.
+- Gehzyklus mit Phase `ph` (0 bis 2 Pi), der Phasenfortschritt hängt an der zurückgelegten Strecke:
+  `WALK_CYCLE_DISTANCE := 60.0` Spielpixel pro voller Phase.
+  - `leg_near.rotation_degrees = 24 * sin(ph)`, `leg_far.rotation_degrees = -24 * sin(ph)`
+    (positiv = nach vorn, weil Godot im Uhrzeigersinn positiv dreht und die Figur nach rechts schaut)
+  - `arm.rotation_degrees = -16 * sin(ph)` (gegenläufig zum nahen Bein)
+  - Körper und Arm heben sich um `abs(sin(ph)) * 18` Quellpixel nach oben, die Beine nicht.
+- Stillstand: Teile fließend (kurz) in die Ruhepose zurück, leichtes Atmen (Körper +-5 Quellpixel, langsam)
+  ist willkommen. In der Luft: Ruhepose oder die Beine leicht verdreht, nichts Aufwendiges.
+- Leiter und Seil bleiben bei den Bildern aus Teil A (Rückansicht).
+- Winkel, Tempo und Hubhöhe sind Konstanten und werden nach Ralfs Spieltest getunt. Der Gang soll schlurfig und
+  entspannt wirken, nicht sportlich.
+- Test: Reine Funktion für die Gelenkwinkel zu gegebener Phase mit ein paar Stichproben. Eigener Commit.
+
+### Danach (nicht jetzt)
+
+Sprung-, Fall- und Treffer-Posen, Idle-Animation (Seufzen, auf die Uhr schauen), Rüstungs-Variante als
+Overlay, Spritzer oder Staub beim Landen. Alles erst auf Ralfs Wunsch.
+
 ## Nächste Schritte
 
-Reihenfolge (mit Ralf abgestimmt):
+Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbauen**, siehe Abschnitt oben.
 
 1. ~~**Steuerung:** Springen nur Leertaste, Hoch/Runter-Aktionen, Leitern, Treppen, ein Beispiel-Seil. Mit Testraum.~~
    Erledigt. Tuning (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP`) nach Ralfs Spieltest.
@@ -218,7 +307,7 @@ Reihenfolge (mit Ralf abgestimmt):
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
 Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,
-Figur, Türen und Gegner im selben Stil.
+Figur (Arnold: Grafik vorhanden, Einbau siehe Abschnitt oben), Türen und Gegner im selben Stil.
 
 ## Umgang miteinander
 

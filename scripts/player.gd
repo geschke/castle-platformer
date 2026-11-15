@@ -1,5 +1,5 @@
 extends CharacterBody2D
-## Player character (placeholder rectangle). Origin = feet.
+## Player character Arnold. Origin = feet. The picture is drawn by the child "Visual".
 ## The constants below are meant for tuning; this is where the game feel is decided.
 
 const SPEED := 230.0
@@ -22,7 +22,7 @@ const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
 const ROPE_REGRAB_TIME := 0.25      # no grabbing right after letting go, otherwise you stick again
 const ROPE_JUMP := Vector2(220, -380)  # jump off a rope to the side
-const ROPE_HANG := 40.0             # feet hang this far below the rope's top end (hands at the top)
+const ROPE_HANG := 65.0             # hands to feet while hanging: rope pictures 1231 px * 64/1215 (player_visual.gd)
 const LADDER_STEP_OFF := 16.0       # at the top of a ladder: walk this far sideways to let go
 
 enum State { NORMAL, CLIMB }
@@ -38,7 +38,6 @@ var _arrival_frames: int = 0         # after placing: grab a ladder if standing 
 var _coyote: float = 0.0
 var _jump_buffer: float = 0.0
 var _grounded_time: float = 0.0
-var _drawn: String = ""
 var _fall_top: float = 0.0           # highest point since the last ground/climb contact
 var _airborne: bool = false
 var _invulnerable: float = 0.0       # enemies only; hazards and falls still count
@@ -46,6 +45,13 @@ var _invulnerable: float = 0.0       # enemies only; hazards and falls still cou
 
 func is_climbing() -> bool:
 	return _state == State.CLIMB
+
+
+## "" when not climbing, otherwise the kind of the climbable held ("ladder"/"rope").
+func climb_kind() -> String:
+	if _state == State.CLIMB and is_instance_valid(_climb_target):
+		return _climb_target.kind
+	return ""
 
 
 ## Called by main after placing the player in a room (room change, loading).
@@ -109,10 +115,6 @@ func _physics_process(delta: float) -> void:
 		_process_climb(delta)
 	else:
 		_process_normal(delta)
-
-	var look := "%d %d" % [facing, _state]
-	if look != _drawn:
-		queue_redraw()
 
 
 func _process_normal(delta: float) -> void:
@@ -273,16 +275,3 @@ func _find_rope() -> Node:
 			return c
 	return null
 
-
-func _draw() -> void:
-	_drawn = "%d %d" % [facing, _state]
-	var body := Color(0.86, 0.70, 0.35)
-	draw_rect(Rect2(-12, -44, 24, 44), body)
-	draw_rect(Rect2(-12, -44, 24, 44), Color(1.0, 0.9, 0.6), false, 2.0)
-	if _state == State.CLIMB:
-		# Arms up while climbing
-		draw_rect(Rect2(-12, -54, 5, 12), body)
-		draw_rect(Rect2(7, -54, 5, 12), body)
-	else:
-		# The eye shows the facing direction
-		draw_rect(Rect2(2 * facing - 2, -36, 4, 6), Color(0.1, 0.08, 0.1))
