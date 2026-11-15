@@ -1,9 +1,9 @@
 extends Node2D
 ## Arnold's look. Child of the player (origin = feet). Only drawing, no game logic.
 ## The parent is used via duck typing: facing, climb_kind(), is_on_floor(), velocity,
-## ROPE_HANG, FALL_DAMAGE_HEIGHT.
+## ROPE_HANG, FALL_DAMAGE_HEIGHT, knockdown_time(), knockdown_stays_down().
 ##   - On the ground / in the air: cut-out puppet from four parts (side view) with a walk
-##     cycle and jump poses (squash and stretch).
+##     cycle, jump poses (squash and stretch) and the knockdown after fall damage.
 ##   - Ladder and rope: single pictures (back view).
 ## The constants below are meant for tuning after play testing.
 ##
@@ -47,6 +47,28 @@ const JUMP_POSES := {
 	"fall": {"bsx": 0.98, "bsy": 1.03, "lsx": 1.0, "lsy": 1.0, "arm": -35.0, "leg_near": -21.0, "leg_far": 13.0},
 	"land": {"bsx": 1.07, "bsy": 0.85, "lsx": 1.07, "lsy": 0.70, "arm": -12.0, "leg_near": 0.0, "leg_far": 0.0},
 }
+
+# --- Knockdown (fall damage that cost a life; times in seconds) ---
+## Arnold tips over backwards (onto his backpack), lies there, gets up again.
+const KNOCKDOWN_FALL_TIME := 0.20
+const KNOCKDOWN_LIE_TIME := 0.9
+const KNOCKDOWN_GETUP_TIME := 0.35
+const KNOCKDOWN_ANGLE := -90.0    # whole puppet around the feet (negative = backwards)
+const KNOCKDOWN_HOP := 14.0       # small hop while tipping over (game pixels)
+const LIE_ARM := -100.0           # arm while lying, swinging +- LIE_ARM_SWING
+const LIE_ARM_SWING := 6.0
+const LIE_LEG_FAR := -12.0        # far leg while lying, twitching +- LIE_LEG_TWITCH
+const LIE_LEG_TWITCH := 3.0
+## Lying on the back, the backpack would stick into the floor: lift by 310 - min_x of the
+## body part (min_x = 4, measured with alpha > 0.5), in source pixels.
+const LIE_DROP := 306.0
+## Point in front of the face (source pixels). Lying, it points up: the stars circle above it.
+const STAR_ANCHOR := Vector2(560, 330)
+const STAR_HEIGHT := 4.0          # stars this far above that point (game pixels)
+const STAR_RADIUS := 2.0          # all star values in game pixels
+const STAR_ORBIT := Vector2(4, 1) # half width / half height of the orbit (8 x 2 px)
+const STAR_SPEED := 5.0           # radians per second
+const STAR_COLOR := Color(1.0, 0.85, 0.2)
 
 # --- Ladder and rope ---
 ## Ladder: switch between climb_a and climb_b every this many pixels of vertical movement.
@@ -97,7 +119,10 @@ var current: String = "side"   # picture shown: "side" = puppet (read by the smo
 var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
 var _sprite: Sprite2D
+var _rig: Node2D               # rotates the puppet around the feet (knockdown)
 var _parts: Node2D
+var _stars: Node2D
+var _was_knocked_down: bool = false
 var _kind: String = ""         # "" / "ladder" / "rope" of the last frame
 var _distance: float = 0.0     # climbing distance since grabbing (see frame_for)
 var _last_pos: Vector2
@@ -117,6 +142,42 @@ var _land_body_sy: float = LAND_BODY_SY_SMALL
 ## distance: ladder = total vertical distance (always positive);
 ##           rope = signed distance, upwards positive, so climbing down runs backwards.
 ## moving: whether the player moved this frame (rope: standing still shows "rope_hang").
+static func knockdown_total() -> float:
+	return KNOCKDOWN_FALL_TIME + KNOCKDOWN_LIE_TIME + KNOCKDOWN_GETUP_TIME
+
+
+## Pure knockdown pose at time t since the fall damage.
+## Returns angle (degrees, whole puppet), hop (game pixels), arm, leg_far (degrees),
+## stars (bool) and done (bool: standing again). stay_down: keeps lying forever (game over).
+static func knockdown_pose(t: float, stay_down: bool) -> Dictionary:
+	var pose := {"angle": 0.0, "hop": 0.0, "arm": 0.0, "leg_far": 0.0, "stars": false, "done": false}
+	if stay_down and t > KNOCKDOWN_FALL_TIME + KNOCKDOWN_LIE_TIME:
+		t = KNOCKDOWN_FALL_TIME + fmod(t - KNOCKDOWN_FALL_TIME, KNOCKDOWN_LIE_TIME)
+	if t < KNOCKDOWN_FALL_TIME:
+		var u := t / KNOCKDOWN_FALL_TIME
+		# Ease-out: tips over right away and slows down just before the ground (an ease-in
+		# looked like standing still for a moment first).
+		pose["angle"] = KNOCKDOWN_ANGLE * (1.0 - (1.0 - u) * (1.0 - u))
+		pose["hop"] = KNOCKDOWN_HOP * sin(u * TAU) if u < 0.5 else 0.0
+		pose["arm"] = LIE_ARM * u
+		pose["leg_far"] = LIE_LEG_FAR * u
+	elif t < KNOCKDOWN_FALL_TIME + KNOCKDOWN_LIE_TIME:
+		var lie := t - KNOCKDOWN_FALL_TIME
+		pose["angle"] = KNOCKDOWN_ANGLE
+		pose["arm"] = LIE_ARM + LIE_ARM_SWING * sin(lie * 6.0)
+		pose["leg_far"] = LIE_LEG_FAR + LIE_LEG_TWITCH * sin(lie * 17.0)
+		pose["stars"] = true
+	elif t < knockdown_total():
+		var u := (t - KNOCKDOWN_FALL_TIME - KNOCKDOWN_LIE_TIME) / KNOCKDOWN_GETUP_TIME
+		var rest := (1.0 - u) * (1.0 - u)  # ease-out: 1 -> 0, fast at first
+		pose["angle"] = KNOCKDOWN_ANGLE * rest
+		pose["arm"] = LIE_ARM * rest
+		pose["leg_far"] = LIE_LEG_FAR * rest
+	else:
+		pose["done"] = true
+	return pose
+
+
 static func frame_for(kind: String, distance: float, moving: bool) -> String:
 	match kind:
 		"ladder":
@@ -183,10 +244,13 @@ func _ready() -> void:
 
 
 func _build_puppet() -> void:
+	_rig = Node2D.new()
+	_rig.name = "Rig"  # origin = feet: the knockdown rotates around them
+	add_child(_rig)
 	_parts = Node2D.new()
 	_parts.name = "Parts"
 	_parts.position = -ANCHORS["side"]  # feet of the source pictures on the player's origin
-	add_child(_parts)
+	_rig.add_child(_parts)
 	for part in PART_TEXTURES:
 		var joint := Node2D.new()
 		joint.name = part
@@ -198,6 +262,11 @@ func _build_puppet() -> void:
 		joint.add_child(sprite)
 		_parts.add_child(joint)
 		joints[part] = joint
+	_stars = Node2D.new()
+	_stars.name = "Stars"
+	_stars.set_script(preload("res://scripts/knockdown_stars.gd"))
+	_stars.visible = false
+	add_child(_stars)
 
 
 # Physics tick, so "moving" matches the player's movement steps (no flicker at high frame rates).
@@ -211,7 +280,8 @@ func _physics_process(delta: float) -> void:
 		_kind = kind
 		_distance = 0.0
 		move = Vector2.ZERO
-	if move.length() > 64.0:
+	var teleported := move.length() > 64.0
+	if teleported:
 		move = Vector2.ZERO  # teleport (room change, respawn), not a step
 		_air_top = pos.y
 		_land_left = 0.0
@@ -219,6 +289,15 @@ func _physics_process(delta: float) -> void:
 	var s := VISUAL_HEIGHT / SOURCE_HEIGHT
 	position = Vector2.ZERO
 	rotation = 0.0
+	var knocked: float = player.knockdown_time()
+	if knocked >= 0.0:
+		scale = Vector2(player.facing * s, s)
+		_update_knockdown(knocked, player.knockdown_stays_down(), s)
+		_show("side")
+		return
+	if _was_knocked_down:
+		_end_knockdown(pos.y, not teleported)
+
 	if kind == "":
 		scale = Vector2(player.facing * s, s)  # the pictures face right, mirror for left
 		_update_puppet(delta, move.x, pos.y, player.is_on_floor(), player.velocity.y,
@@ -294,6 +373,43 @@ func _update_puppet(delta: float, dx: float, y: float, on_floor: bool, velocity_
 	# The shoulder follows the squashed/stretched body.
 	joints["arm"].position = HIP + (PIVOTS["arm"] - HIP) * body_scale + Vector2(0, drop - lift)
 	joints["arm"].rotation_degrees = pose["arm"] * _walk_amount + j["arm"]
+
+
+func _update_knockdown(t: float, stay_down: bool, s: float) -> void:
+	_was_knocked_down = true
+	var k := knockdown_pose(t, stay_down)
+	_rig.rotation_degrees = k["angle"]
+	# Lift the lying puppet so the backpack rests on the floor (exact at 0 and -90 degrees).
+	var lift: float = LIE_DROP * absf(sin(deg_to_rad(k["angle"]))) + k["hop"] / s
+	_rig.position = Vector2(0, -lift)
+	# Rest pose of all parts, then the knockdown angles.
+	_jump = JUMP_POSES[""].duplicate()
+	_walk_amount = 0.0
+	jump_kind = ""
+	for part in joints:
+		joints[part].position = PIVOTS[part]
+		joints[part].scale = Vector2.ONE
+		joints[part].rotation_degrees = 0.0
+	joints["arm"].rotation_degrees = k["arm"]
+	joints["leg_far"].rotation_degrees = k["leg_far"]
+	_stars.visible = k["stars"]
+	if k["stars"]:
+		# Above the face, which points up while lying. Stars are drawn in game pixels.
+		_stars.position = _rig.transform * (STAR_ANCHOR - ANCHORS["side"]) - Vector2(0, STAR_HEIGHT / s)
+		_stars.scale = Vector2(1.0 / s, 1.0 / s)
+
+
+## Standing again (or reset by a room change): back to normal, with a short landing squash.
+func _end_knockdown(y: float, squash: bool) -> void:
+	_was_knocked_down = false
+	_rig.rotation = 0.0
+	_rig.position = Vector2.ZERO
+	_stars.visible = false
+	_was_on_floor = true
+	_air_top = y
+	if squash:
+		_land_left = LAND_SQUASH_TIME
+		_land_body_sy = LAND_BODY_SY_SMALL
 
 
 func _show(frame: String) -> void:

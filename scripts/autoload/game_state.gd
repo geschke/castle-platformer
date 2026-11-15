@@ -5,7 +5,7 @@ extends Node
 ## Lives, coins or keys changed (the HUD listens).
 signal stats_changed
 ## The player touched a hazard or fell too far. reset = back to the safe position.
-signal player_hurt(reset: bool)
+signal player_hurt(reset: bool, cause: String)  # cause: "fall", "enemy" or "hazard"
 signal hint_changed(text: String)
 signal toast(text: String)
 signal room_change_requested(room_id: String, spawn: String)

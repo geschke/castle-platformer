@@ -52,7 +52,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Ursprünge: `Block` und `SecretWall` = obere linke Ecke. Spielfigur, Tür, Treppe und Spawn = Füße (unten Mitte).
 - **Aussehen der Figur** (Arnold): Kindknoten `Visual` in `scenes/player.tscn` mit `scripts/player_visual.gd`.
   Am Boden und in der Luft eine Cut-out-Puppe aus den vier Teilen (`Parts`, Gelenke an den Pivots,
-  Gehzyklus über die reine Funktion `walk_pose(ph)`, Phase hängt an der gelaufenen Strecke; Sprungposen über `jump_state()`/`jump_pose()`, Körper-Pivot an der Hüfte).
+  Gehzyklus über die reine Funktion `walk_pose(ph)`, Phase hängt an der gelaufenen Strecke; Sprungposen über `jump_state()`/`jump_pose()`, Körper-Pivot an der Hüfte; Sturz über
+  `knockdown_pose()`, Zwischenknoten `Rig` dreht um die Füße, Sterne in `knockdown_stars.gd`).
   Leiter und Seil: Einzelbilder über die reine Funktion `frame_for(kind, distance, moving)`, Anker
   (Füße bzw. Griffpunkt am Seil) auf der Figur. Liest `facing`, `climb_kind()`, `is_on_floor()`, `ROPE_HANG`.
   Größe und Tempi als Konstanten oben im Skript. Mipmaps für `assets/characters/` sind an.
@@ -66,10 +67,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leitern brauchen einen offenen Schacht. Der Leiterkopf ist eine Einweg-Plattform (von oben trittfest),
   beim Klettern ignoriert die Figur ihn.
 - **Gefahren** (`hazard.gd`, `scenes/hazard.tscn`, Ursprung oben links, `kind` = `pit`/`water`/`grate`,
-  `size`): melden `GameState.player_hurt(reset = true)`. **Fallschaden** meldet `player_hurt(false)`
+  `size`): melden `GameState.player_hurt(reset = true, "hazard")`. **Fallschaden** meldet `player_hurt(false, "fall")`
   (`FALL_DAMAGE_HEIGHT` in `player.gd`, gemessen vom höchsten Punkt seit Boden/Klettern).
   `main.gd` entscheidet: Leben abziehen (nur wenn der Modus es will), bei `reset` Abblenden und
   Neustart an der sicheren Position (Raum wird nicht neu gebaut), bei 0 Leben Game Over.
+  Fallschaden, der ein Leben kostet, ruft `player.knock_down(game_over)`: Steuerung aus, Arnold liegt kurz
+  (Zeiten in `player_visual.gd`, `knockdown_total()`), danach `KNOCKDOWN_GRACE_TIME` Schutz. Bei Game Over
+  bleibt er liegen. `reset_motion()` beendet den Sturz sofort.
   Nach Fallschaden bleibt die Figur, wo sie gelandet ist. Unten aus dem Raum fallen zählt wie eine Grube.
 - **Modi** stehen nur in `GameState.MODES` (Leben, ob Gefahren Leben kosten, Gegnerzahl für Schritt 3).
   `mode`, `lives` (-1 = unendlich) und `coins` sind im Spielstand; alte Stände laden als `beginner`.
@@ -86,7 +90,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Spinne** (`spider.gd`, `scenes/spider.tscn`): fester Gegner, Ursprung = Aufhängepunkt. Position rein aus
   der Zeit (oben warten, runter, unten warten, rauf), `phase = -1` verteilt die Startphasen automatisch.
   Nur der Körper trifft.
-- **Treffer durch Gegner:** `player.hit_by_enemy()` → ein Leben weg (über `player_hurt(false)`, kein
+- **Treffer durch Gegner:** `player.hit_by_enemy()` → ein Leben weg (über `player_hurt(false, "enemy")`, kein
   Zurücksetzen), danach `HIT_INVULNERABLE_TIME` unverwundbar. Nach Raumwechsel, Laden und Neustart gilt
   `ENTRY_GRACE_TIME` Schonzeit. Die Figur blinkt, solange sie geschützt ist. Gefahren und Fallschaden
   ignorieren den Schutz.
@@ -306,7 +310,7 @@ davon stark abweicht, melde es ihm.
 Arm oder ein Bein dadurch bei positivem Winkel nach HINTEN, **vorn/oben ist negativ**. Winkel unten sind in Godot-Vorzeichen
 angegeben. Korrigiere auch den Kommentar zu `AIR_LEG_*`/`WALK_*` in `player_visual.gd`, falls dort "positiv = vorwärts" steht.
 
-### Teil 1: Sprung (Squash and Stretch) (gebaut, wartet auf Ralfs Test)
+### Teil 1: Sprung (Squash and Stretch) (erledigt)
 
 Vorbereitung an der Puppe:
 - Der Körper-Joint bekommt seinen Pivot an der Hüfte `HIP = Vector2(330, 925)` (bisher `Vector2.ZERO`), damit er sich um die
@@ -338,7 +342,7 @@ Die Armhaltung ist absichtlich nicht höher als etwa -105 Grad: Darüber liegt d
 Reine Funktion `jump_pose(kind: String) -> Dictionary` (Winkel, Skalierungen) und die Auswahl der Pose aus `velocity.y` und
 Bodenkontakt als eigene reine Funktion, beide im Smoke-Test mit Stichproben prüfen.
 
-### Teil 2: Sturz mit Leben verloren (Arnold liegt kurz am Boden)
+### Teil 2: Sturz mit Leben verloren (Arnold liegt kurz am Boden) (erledigt)
 
 Wann: bei **Fallschaden**, wenn der Modus Leben kostet (`GameState.hazards_cost_life()`). Im Modus Entspannt gibt es
 keinen Sturz, nur die starke Landungs-Stauchung aus Teil 1. Gegnertreffer und Gefahren mit Neustart (`reset = true`)
@@ -348,7 +352,7 @@ mit `"fall"`, `"enemy"`, `"hazard"`), alle Sender und Tests anpassen.
 Ablauf (Konstanten oben im Skript, Zeiten in Sekunden):
 1. `KNOCKDOWN_FALL_TIME := 0.20`: Arnold kippt nach hinten (auf den Rucksack). Die Puppe dreht sich um die Füße von 0 auf
    **-90 Grad** (gegen den Uhrzeigersinn, bei gespiegelter Figur dank Spiegelung automatisch richtig). Dazu ein kleiner Hüpfer
-   (ca. 14 px) in der ersten Hälfte. Ease-in.
+   (ca. 14 px) in der ersten Hälfte. Ease-out (sofort schnell kippen; Ease-in sah aus wie erst stehen bleiben, dann umfallen).
 2. `KNOCKDOWN_LIE_TIME := 0.9`: Er liegt auf dem Rücken. Arm bei -100 Grad leicht schwingend (`+- 6` Grad), fernes Bein bei
    -12 Grad leicht zuckend. Drei kleine gelbe Sterne (Kreise, Radius 2 px, kein Bild) kreisen flach über dem Kopf
    (Bahn ca. 8 px breit, ca. 2 px hoch, ca. 5 rad/s).

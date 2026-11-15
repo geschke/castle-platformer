@@ -41,7 +41,7 @@ func _rebuild() -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
-		GameState.player_hurt.emit(true)
+		GameState.player_hurt.emit(true, "hazard")
 
 
 func _draw() -> void:

@@ -17,6 +17,7 @@ const SAFE_GROUND_TIME := 0.15      # standing still on the ground this long = "
 const FALL_DAMAGE_HEIGHT := 224.0   # falling further than this (7 tiles) costs a life
 const HIT_INVULNERABLE_TIME := 1.5  # after an enemy hit: no further enemy hits for this long
 const ENTRY_GRACE_TIME := 1.0       # after entering a room / respawning: enemies can't hurt yet
+const KNOCKDOWN_GRACE_TIME := 0.5   # after getting up from a knockdown: enemies can't hurt yet
 
 const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
@@ -41,6 +42,8 @@ var _grounded_time: float = 0.0
 var _fall_top: float = 0.0           # highest point since the last ground/climb contact
 var _airborne: bool = false
 var _invulnerable: float = 0.0       # enemies only; hazards and falls still count
+var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
+var _knockdown_stays_down: bool = false  # game over: no getting up
 
 
 func is_climbing() -> bool:
@@ -63,6 +66,7 @@ func reset_motion() -> void:
 	_fall_top = global_position.y
 	_airborne = false
 	_invulnerable = ENTRY_GRACE_TIME
+	_knockdown = -1.0  # never arrive lying in a new room
 	# The new room's areas report the player only after the next physics step,
 	# so look for a ladder for a few frames before gravity takes over.
 	_arrival_frames = 3
@@ -77,12 +81,36 @@ func hit_by_enemy() -> void:
 	if not controls_enabled or is_invulnerable():
 		return
 	_invulnerable = HIT_INVULNERABLE_TIME
-	GameState.player_hurt.emit(false)
+	GameState.player_hurt.emit(false, "enemy")
+
+
+## Fall damage that cost a life: Arnold falls on his back, lies there and gets up again
+## (the timing lives in player_visual.gd). The controls are off meanwhile.
+## stay_down (game over): he stays on the ground.
+func knock_down(stay_down: bool) -> void:
+	_stop_climb()
+	velocity = Vector2.ZERO
+	controls_enabled = false
+	_knockdown = 0.0
+	_knockdown_stays_down = stay_down
+
+
+## Seconds since being knocked down, -1 when standing (read by the visual).
+func knockdown_time() -> float:
+	return _knockdown
+
+
+func knockdown_stays_down() -> bool:
+	return _knockdown_stays_down
+
+
+func is_knocked_down() -> bool:
+	return _knockdown >= 0.0
 
 
 func _process(_delta: float) -> void:
-	# Blink while protected.
-	var blink := is_invulnerable() and int(Time.get_ticks_msec() / 100.0) % 2 == 0
+	# Blink while protected, but not while lying on the ground.
+	var blink := is_invulnerable() and not is_knocked_down() and int(Time.get_ticks_msec() / 100.0) % 2 == 0
 	modulate.a = 0.35 if blink else 1.0
 
 
@@ -96,6 +124,13 @@ func climbable_exited(area: Node) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_knocked_down():
+		_knockdown += delta
+		if not _knockdown_stays_down and _knockdown >= $Visual.knockdown_total():
+			_knockdown = -1.0
+			controls_enabled = true
+			_invulnerable = KNOCKDOWN_GRACE_TIME
+		return
 	if not controls_enabled:
 		velocity = Vector2.ZERO
 		return
@@ -178,7 +213,7 @@ func _process_normal(delta: float) -> void:
 	# Fall damage: measured from the highest point of the jump/fall to the landing spot.
 	if is_on_floor():
 		if _airborne and global_position.y - _fall_top > FALL_DAMAGE_HEIGHT:
-			GameState.player_hurt.emit(false)
+			GameState.player_hurt.emit(false, "fall")
 		_airborne = false
 		_fall_top = global_position.y
 	else:

@@ -51,7 +51,7 @@ func _physics_process(_delta: float) -> void:
 	if _changing or room == null:
 		return
 	if player.global_position.y > room.ROOM_SIZE.y + 64.0:
-		_on_player_hurt(true)
+		_on_player_hurt(true, "hazard")
 
 
 func new_game(mode: String) -> void:
@@ -60,15 +60,22 @@ func new_game(mode: String) -> void:
 	await _transition(GameState.DEFAULT_ROOM, GameState.DEFAULT_SPAWN, false, true)
 
 
-## Hazard (reset = true: back to the safe position) or fall damage (reset = false).
-func _on_player_hurt(reset: bool) -> void:
+## Hazard (reset = true: back to the safe position), fall damage or enemy hit (reset = false).
+## cause: "hazard", "fall" or "enemy". Fall damage that costs a life knocks Arnold down.
+func _on_player_hurt(reset: bool, cause: String) -> void:
 	if _changing or GameState.game_over:
 		return
 	if GameState.hazards_cost_life():
+		var knockdown := cause == "fall"
 		if GameState.lose_life():
+			if knockdown:
+				player.knock_down(true)  # stays on the ground
+				await get_tree().create_timer(player.get_node("Visual").KNOCKDOWN_FALL_TIME).timeout
 			_game_over()
 			return
 		GameState.toast.emit("Ouch! Lives left: %d" % GameState.lives)
+		if knockdown:
+			player.knock_down(false)
 	if reset:
 		await _respawn()
 

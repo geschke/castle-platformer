@@ -302,6 +302,16 @@ func test_rules(player: CharacterBody2D) -> void:
 	await settle()
 	check(game_state.lives == 1, "a long fall costs a life")
 	check(absf(player.global_position.x - 544.0) < 2.0 and player.is_on_floor(), "after a fall the player stays where it landed")
+	check(player.is_knocked_down() and not player.controls_enabled, "fall damage knocks Arnold down, controls off")
+	var waited := 0
+	while player.is_knocked_down() and waited < 200:
+		await physics_frame
+		waited += 1
+	check(waited > 0 and waited < 200, "Arnold lies for a while (%d frames)" % waited)
+	await physics_frame
+	check(not player.is_knocked_down() and player.controls_enabled, "Arnold gets up again, controls on")
+	check(player.is_invulnerable(), "short protection after getting up")
+	await frames(40)
 
 	print("== Game over")
 	await place(player, Vector2(384, 680))
@@ -340,6 +350,7 @@ func test_rules(player: CharacterBody2D) -> void:
 	await frames(60)
 	check(not main._changing and absf(player.global_position.x - 544.0) < 2.0 and player.is_on_floor(),
 			"a long fall has no effect")
+	check(not player.is_knocked_down() and player.controls_enabled, "no knockdown in relaxed mode")
 
 	print("== Old save game without mode")
 	var f := FileAccess.open("user://old_save.json", FileAccess.WRITE)
@@ -349,6 +360,24 @@ func test_rules(player: CharacterBody2D) -> void:
 	check(save_manager.load_path("user://old_save.json", false), "old save loads")
 	check(game_state.mode == "beginner" and game_state.lives == 5 and game_state.coins == 0,
 			"old save becomes beginner with 5 lives")
+	await wait_idle()
+
+	print("== Knockdown on the last life")
+	await main._transition("test_hazards", "from_upper", false, false)
+	game_state.lives = 1
+	await place(player, Vector2(544, 300))
+	await frames(60)
+	check(game_state.game_over and player.is_knocked_down() and not player.controls_enabled,
+			"last life lost by falling: Arnold lies on the ground")
+	await create_timer(0.3).timeout
+	check(main.menu.visible and main.menu._over_box.visible, "game over screen opens after the fall")
+	await create_timer(2.0).timeout
+	check(player.is_knocked_down() and not player.controls_enabled, "Arnold stays down in game over")
+	main.menu._on_mode_chosen("beginner")
+	await wait_idle()
+	await frames(5)
+	check(not player.is_knocked_down() and player.controls_enabled and not game_state.game_over,
+			"new game: Arnold stands again")
 
 
 ## Rolls the enemy slots of test_enemies (with rolling switched on) for an entry at x=150.
@@ -489,6 +518,23 @@ func test_visual(player: CharacterBody2D) -> void:
 			and is_equal_approx(pv.land_body_sy(500.0, 224.0), pv.LAND_BODY_SY_HARD)
 			and pv.land_body_sy(112.0, 224.0) < pv.LAND_BODY_SY_SMALL,
 			"landing squashes harder after higher falls")
+
+	var k0: Dictionary = pv.knockdown_pose(0.0, false)
+	var k1: Dictionary = pv.knockdown_pose(pv.KNOCKDOWN_FALL_TIME, false)
+	var k2: Dictionary = pv.knockdown_pose(0.5, false)
+	var k3: Dictionary = pv.knockdown_pose(pv.knockdown_total(), false)
+	check(k0["angle"] == 0.0 and not k0["stars"] and not k0["done"], "knockdown starts upright")
+	check(is_equal_approx(k1["angle"], -90.0) and k1["stars"], "after tipping over: on the back, stars")
+	check(is_equal_approx(k2["angle"], -90.0) and k2["stars"] and k2["arm"] < -90.0, "lying at 0.5 s, arm up")
+	check(is_zero_approx(k3["angle"]) and not k3["stars"] and k3["done"], "standing again at the end")
+	var mid: Dictionary = pv.knockdown_pose(pv.KNOCKDOWN_FALL_TIME + pv.KNOCKDOWN_LIE_TIME + 0.1, false)
+	check(mid["angle"] > -90.0 and mid["angle"] < 0.0 and not mid["stars"], "getting up in between")
+	var forever: Dictionary = pv.knockdown_pose(30.0, true)
+	check(is_equal_approx(forever["angle"], -90.0) and forever["stars"] and not forever["done"],
+			"game over: stays down with stars")
+	check(pv.knockdown_pose(0.05, false)["hop"] > 5.0, "small hop while tipping over")
+	check(pv.knockdown_pose(pv.KNOCKDOWN_FALL_TIME * 0.25, false)["angle"] < -30.0,
+			"tips over right away, no standing still first")
 
 	var visual: Node2D = player.get_node("Visual")
 	await main._transition("test_climb", "from_room_01", false, false)
