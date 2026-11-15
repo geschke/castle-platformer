@@ -61,11 +61,21 @@ func new_game(mode: String) -> void:
 
 
 ## Hazard (reset = true: back to the safe position), fall damage or enemy hit (reset = false).
-## cause: "hazard", "fall" or "enemy". Fall damage that costs a life knocks Arnold down.
+## cause: "hazard", "fall", "enemy" or "heavy_enemy". Armor takes the damage instead of a
+## life: light enemies (walker, flyer) wear it down, everything else breaks it completely.
+## Fall damage that costs a life knocks Arnold down.
 func _on_player_hurt(reset: bool, cause: String) -> void:
 	if _changing or GameState.game_over:
 		return
-	if GameState.hazards_cost_life():
+	if GameState.hazards_cost_life() and GameState.has_armor():
+		var gone := GameState.wear_armor() if cause == "enemy" else true
+		if gone:
+			GameState.break_armor()
+			GameState.toast.emit("Your armor is gone!")
+		else:
+			GameState.toast.emit("Armor: %d%%" % GameState.armor_percent())
+		player.armor_flash()
+	elif GameState.hazards_cost_life():
 		var knockdown := cause == "fall"
 		if GameState.lose_life():
 			if knockdown:

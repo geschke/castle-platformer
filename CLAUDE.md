@@ -79,6 +79,11 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `mode`, `lives` (-1 = unendlich) und `coins` sind im Spielstand; alte Stände laden als `beginner`.
   `GameState.game_over` wird nicht gespeichert und blockiert jedes Speichern (auch beim Beenden).
 - **Münzen** (`coin.gd`, `scenes/coin.tscn`) wie Schlüssel über `collected_items`. HUD hört auf `stats_changed`.
+- **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
+  `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
+  `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
+  `main._on_player_hurt` prüft die Rüstung vor den Leben. Anzeige: HUD „Armor 80%“, Stahlton und Aufblitzen
+  (`ARMOR_TINT`, `flash()` in `player_visual.gd`). Liegt in `test_hazards`, `test_stomp` und `room_03`.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
   Spielstand) und Game Over (New Game, Load, Quit ohne Autosave; Esc schließt nicht).
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
@@ -201,13 +206,16 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
 - **Feste Gegner:** feste Regel, nicht besiegbar, man weicht per Timing aus. Erstes Beispiel: Spinne am Faden
   (z. B. 2 s oben, dann runter, dann zurück). Mehrere Spinnen im Raum bekommen unterschiedliche Startphasen.
 
-### Rüstung
+### Rüstung (gebaut, Regeln von Ralf 15.11.2026)
 
 - Der Held findet irgendwo eine Rüstung (in einem Raum oder Geheimraum, ggf. hinter einem Schlüssel) und zieht sie an.
-- Die Rüstung bleibt dauerhaft. Wo der Held sonst ein Leben verlieren würde, verliert er stattdessen die Rüstung
-  (auch bei Fallgruben: Rüstung weg, Neustart an der sicheren Position).
-- Später evtl.: langsamer mit Rüstung. Jetzt noch nicht.
-- Zustand "gerüstet" gehört in den Spielstand.
+- Eine normale Rüstung hält **5 Treffer** von Läufern oder Fliegern, jeder kostet 20 % Härte, Leben bleiben.
+  Danach ist sie verbraucht und **endgültig weg**: neue suchen oder ohne weiterspielen.
+- **Komplett weg** (Leben bleiben) bei: Spinne (gefährlicherer Gegner), Grube/Wasser/Gitter (Neustart an der
+  sicheren Position) und Fallschaden (ein schwerer Mann in Rüstung knallt erst recht auf, kein Umfallen).
+- Draufspringen nutzt die Rüstung nicht ab. Im Modus Entspannt verliert sie nie etwas.
+- Neue Rüstung bei angeschlagener: Arnold zieht sie an (wieder 100 %). Bei voller bleibt die neue liegen.
+- Später evtl.: langsamer mit Rüstung, echte Grafik als Overlay. Jetzt noch nicht.
 
 ## Grafik und Lizenzen
 
@@ -417,7 +425,7 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
 4. ~~**Besiegbare Gegner:** Bewegung definieren, Draufspringen, Besiegt-Speicherung.~~ Erledigt (Läufer,
    Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
    echte Grafik.
-5. **Rüstung.**
+5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
 6. Danach: Hebel, Sperren, Zugbrücke, automatische Karte, fünf Level, Playtests, Sound, Windows-Export.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als

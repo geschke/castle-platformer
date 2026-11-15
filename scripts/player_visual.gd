@@ -70,6 +70,13 @@ const STAR_ORBIT := Vector2(4, 1) # half width / half height of the orbit (8 x 2
 const STAR_SPEED := 5.0           # radians per second
 const STAR_COLOR := Color(1.0, 0.85, 0.2)
 
+# --- Armor (placeholder until a real armor overlay exists) ---
+## Steel tint while Arnold wears armor (Color.WHITE = off).
+const ARMOR_TINT := Color(0.70, 0.78, 1.0)
+## When the armor takes damage: short bright flash.
+const ARMOR_FLASH_TIME := 0.2
+const ARMOR_FLASH_COLOR := Color(2.2, 2.2, 2.2)  # values above 1 brighten
+
 # --- Ladder and rope ---
 ## Ladder: switch between climb_a and climb_b every this many pixels of vertical movement.
 const LADDER_FRAME_DISTANCE := 14.0
@@ -116,6 +123,7 @@ const ANCHORS := {
 }
 
 var current: String = "side"   # picture shown: "side" = puppet (read by the smoke test)
+var _flash: float = 0.0
 var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
 var _sprite: Sprite2D
@@ -410,6 +418,17 @@ func _end_knockdown(y: float, squash: bool) -> void:
 	if squash:
 		_land_left = LAND_SQUASH_TIME
 		_land_body_sy = LAND_BODY_SY_SMALL
+
+
+## The armor took damage.
+func flash() -> void:
+	_flash = ARMOR_FLASH_TIME
+
+
+func _process(delta: float) -> void:
+	_flash = maxf(_flash - delta, 0.0)
+	var base := ARMOR_TINT if GameState.has_armor() else Color.WHITE
+	modulate = base.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME)
 
 
 func _show(frame: String) -> void:

@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="6"]
 
 [node name="TestStomp" type="Node2D"]
 script = ExtResource("1")
@@ -63,6 +64,11 @@ target_room = "test_enemies"
 target_spawn = "from_stomp"
 label = "Spiders"
 
+[node name="Items" type="Node2D" parent="."]
+
+[node name="Armor" parent="Items" instance=ExtResource("6")]
+position = Vector2(220, 616)
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_enemies" type="Marker2D" parent="Spawns"]
@@ -75,4 +81,5 @@ offset_right = 1100.0
 offset_bottom = 160.0
 theme_override_font_sizes/font_size = 16
 text = "Jump on walkers and bats to defeat them: they leave a coin behind.
-Touching them from the side costs a life. Defeated enemies stay defeated."
+Touching them from the side costs a life. Defeated enemies stay defeated.
+Armor: each walker/bat hit takes 20 %, a spider breaks it completely."

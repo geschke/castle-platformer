@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="7"]
 
 [node name="TestHazards" type="Node2D"]
 script = ExtResource("1")
@@ -91,6 +92,9 @@ position = Vector2(704, 560)
 [node name="Coin5" parent="Items" instance=ExtResource("6")]
 position = Vector2(100, 290)
 
+[node name="Armor" parent="Items" instance=ExtResource("7")]
+position = Vector2(150, 292)
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_upper" type="Marker2D" parent="Spawns"]
@@ -103,4 +107,5 @@ offset_right = 1000.0
 offset_bottom = 280.0
 theme_override_font_sizes/font_size = 16
 text = "Pit, water, grate: lose a life, back to the last safe spot.
-Falling more than 7 tiles (e.g. from the high ledge): lose a life."
+Falling more than 7 tiles (e.g. from the high ledge): lose a life.
+Armor (on the high ledge): pit, water, grate or a fall breaks it, your life stays."

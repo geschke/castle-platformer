@@ -617,6 +617,97 @@ func test_stomp(player: CharacterBody2D) -> void:
 	check(main.room.get_node("Enemies").get_child_count() == 0, "relaxed: stomp room is empty")
 
 
+## An enemy hit that ignores the protection time (for counting armor hits).
+func enemy_hit(player: CharacterBody2D, heavy: bool) -> void:
+	player._invulnerable = 0.0
+	player.hit_by_enemy(heavy)
+
+
+func test_armor(player: CharacterBody2D) -> void:
+	print("== Armor: putting it on")
+	game_state.reset("beginner")
+	await main._transition("test_stomp", "from_enemies", false, false)
+	await frames(70)
+	await place(player, Vector2(220, 640))
+	check(game_state.has_armor() and game_state.armor_hits == 5 and game_state.armor_percent() == 100,
+			"picking up the armor: 5 of 5 hits")
+	var pickup: Node = main.room.get_node_or_null("Items/Armor")
+	check(pickup == null or pickup.is_queued_for_deletion(), "the armor is gone from the room")
+	check(game_state.is_collected("test_stomp/Armor"), "the armor is stored as taken")
+	await frames(2)
+	check(stats_text().contains("Armor 100%"), "HUD shows the armor ('%s')" % stats_text())
+
+	print("== Armor: light hits wear it down")
+	var lives: int = game_state.lives
+	await enemy_hit(player, false)
+	check(game_state.armor_hits == 4 and game_state.armor_percent() == 80 and game_state.lives == lives,
+			"a walker/flyer hit takes 20 %, no life")
+	check(player.is_invulnerable(), "short protection after an armor hit")
+	for i in 4:
+		await enemy_hit(player, false)
+	check(not game_state.has_armor() and game_state.lives == lives, "after 5 hits the armor is used up")
+	await frames(2)
+	check(not stats_text().contains("Armor"), "HUD no longer shows the armor")
+	await enemy_hit(player, false)
+	check(game_state.lives == lives - 1, "without armor a hit costs a life again")
+
+	print("== Armor: a spider breaks it")
+	game_state.put_on_armor(5)
+	lives = game_state.lives
+	await enemy_hit(player, true)
+	check(not game_state.has_armor() and game_state.lives == lives, "spider: armor gone, life kept")
+
+	print("== Armor: hazards and falls break it")
+	await main._transition("test_hazards", "from_upper", false, false)
+	var safe := Vector2(150, 640)
+	await place(player, safe)
+	await frames(20)
+	game_state.put_on_armor(5)
+	lives = game_state.lives
+	await place(player, Vector2(384, 680))  # inside the pit
+	await settle()
+	check(not game_state.has_armor() and game_state.lives == lives
+			and player.global_position.distance_to(safe) < 2.0,
+			"pit: armor gone, life kept, back at the safe position")
+	game_state.put_on_armor(5)
+	await place(player, Vector2(544, 300))  # 340 px above the floor
+	await frames(60)
+	check(not game_state.has_armor() and game_state.lives == lives and not player.is_knocked_down()
+			and player.controls_enabled, "long fall: armor gone, life kept, no knockdown")
+
+	print("== Armor: a second armor")
+	game_state.put_on_armor(5)
+	await place(player, Vector2(150, 320))  # on the high ledge, at the armor
+	await frames(5)
+	check(main.room.get_node_or_null("Items/Armor") != null and not game_state.is_collected("test_hazards/Armor"),
+			"with an intact armor the new one stays where it is")
+	game_state.wear_armor()
+	await frames(5)
+	check(game_state.armor_hits == 5 and game_state.is_collected("test_hazards/Armor"),
+			"with a damaged armor Arnold takes the new one (full again)")
+	await place(player, safe)
+
+	print("== Armor: saving and loading")
+	game_state.wear_armor()
+	var data: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset("beginner")
+	check(not game_state.has_armor(), "a new game has no armor")
+	game_state.from_dict(data)
+	check(game_state.armor_hits == 4 and game_state.armor_max == 5, "the armor survives saving and loading")
+	game_state.from_dict({"mode": "beginner"})
+	check(not game_state.has_armor(), "an old save has no armor")
+
+	print("== Armor: relaxed mode")
+	game_state.reset("relaxed")
+	await main._transition("test_hazards", "from_upper", false, false)
+	await place(player, safe)
+	await frames(20)
+	game_state.put_on_armor(5)
+	await place(player, Vector2(384, 680))
+	await settle()
+	check(game_state.armor_hits == 5, "relaxed: the armor never wears")
+
+
 func test_visual(player: CharacterBody2D) -> void:
 	print("== Arnold visual")
 	var pv: GDScript = load("res://scripts/player_visual.gd")
@@ -928,6 +1019,7 @@ func _run() -> void:
 	await test_rules(player)
 	await test_enemies(player)
 	await test_stomp(player)
+	await test_armor(player)
 	await test_visual(player)
 
 	print()

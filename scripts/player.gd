@@ -76,16 +76,22 @@ func reset_motion() -> void:
 	_arrival_frames = 3
 
 
+## The armor took damage instead of a life: short flash.
+func armor_flash() -> void:
+	$Visual.flash()
+
+
 func is_invulnerable() -> bool:
 	return _invulnerable > 0.0
 
 
-## Called by enemies on contact. Costs a life (via main) unless protected.
-func hit_by_enemy() -> void:
+## Called by enemies on contact. Costs a life or armor (via main) unless protected.
+## heavy (spider): breaks the armor completely, otherwise it only wears it down.
+func hit_by_enemy(heavy: bool = false) -> void:
 	if not controls_enabled or is_invulnerable():
 		return
 	_invulnerable = HIT_INVULNERABLE_TIME
-	GameState.player_hurt.emit(false, "enemy")
+	GameState.player_hurt.emit(false, "heavy_enemy" if heavy else "enemy")
 
 
 ## Fall damage that cost a life: Arnold falls on his back, lies there and gets up again

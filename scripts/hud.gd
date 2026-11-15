@@ -67,6 +67,8 @@ func _refresh_stats() -> void:
 	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
 	var stats := Label.new()
 	stats.text = "Lives: %s    Coins: %d    " % [lives, GameState.coins]
+	if GameState.has_armor():
+		stats.text += "Armor %d%%    " % GameState.armor_percent()
 	_keys_box.add_child(stats)
 	var caption := Label.new()
 	caption.text = "Keys:" if not GameState.keys.is_empty() else ""

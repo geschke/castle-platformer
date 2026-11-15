@@ -5,7 +5,8 @@ extends Node
 ## Lives, coins or keys changed (the HUD listens).
 signal stats_changed
 ## The player touched a hazard or fell too far. reset = back to the safe position.
-signal player_hurt(reset: bool, cause: String)  # cause: "fall", "enemy" or "hazard"
+## cause: "fall", "hazard", "enemy" (walker, flyer) or "heavy_enemy" (spider).
+signal player_hurt(reset: bool, cause: String)
 signal hint_changed(text: String)
 signal toast(text: String)
 signal room_change_requested(room_id: String, spawn: String)
@@ -45,6 +46,9 @@ var visited_rooms: Array[String] = []
 var mode: String = DEFAULT_MODE
 var lives: int = 5
 var coins: int = 0
+## Armor: enemy hits left (0 = no armor) and how many the worn armor had when new.
+var armor_hits: int = 0
+var armor_max: int = 0
 ## Enemy roll per room, made once on the first visit: room_id -> occupied slot names.
 var enemy_rolls: Dictionary = {}
 ## Rolled enemy speeds (walkers): "<room_id>/<node name>" -> px/s. Rolled once, then kept.
@@ -62,6 +66,8 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	mode = new_mode if MODES.has(new_mode) else DEFAULT_MODE
 	lives = MODES[mode]["lives"]
 	coins = 0
+	armor_hits = 0
+	armor_max = 0
 	enemy_rolls = {}
 	defeated_enemies = {}
 	enemy_speeds = {}
@@ -106,6 +112,39 @@ func lose_life() -> bool:
 ## [min, max] occupied enemy slots per room in the current mode.
 func enemy_range() -> Array:
 	return MODES[mode]["enemies"]
+
+
+# --- Armor -------------------------------------------------------------------
+
+func has_armor() -> bool:
+	return armor_hits > 0
+
+
+## 100 = new, 0 = none.
+func armor_percent() -> int:
+	return roundi(100.0 * armor_hits / armor_max) if armor_max > 0 else 0
+
+
+func put_on_armor(hits: int) -> void:
+	armor_hits = hits
+	armor_max = hits
+	stats_changed.emit()
+
+
+## A light hit (walker, flyer): one hit less. Returns true when the armor is used up.
+func wear_armor() -> bool:
+	armor_hits = maxi(armor_hits - 1, 0)
+	if armor_hits == 0:
+		armor_max = 0
+	stats_changed.emit()
+	return armor_hits == 0
+
+
+## Heavy damage (spider, hazard, fall): the armor is gone completely.
+func break_armor() -> void:
+	armor_hits = 0
+	armor_max = 0
+	stats_changed.emit()
 
 
 ## A defeated enemy stays defeated; pos = where its coin lies.
@@ -203,6 +242,8 @@ func to_dict() -> Dictionary:
 		"mode": mode,
 		"lives": lives,
 		"coins": coins,
+		"armor_hits": armor_hits,
+		"armor_max": armor_max,
 		"enemy_rolls": enemy_rolls,
 		"defeated_enemies": defeated_enemies,
 		"enemy_speeds": enemy_speeds,
@@ -214,6 +255,8 @@ func from_dict(d: Dictionary) -> void:
 	reset(str(d.get("mode", DEFAULT_MODE)))
 	lives = int(d.get("lives", lives))
 	coins = int(d.get("coins", 0))
+	armor_hits = maxi(int(d.get("armor_hits", 0)), 0)
+	armor_max = maxi(int(d.get("armor_max", armor_hits)), armor_hits)
 	var rolls: Variant = d.get("enemy_rolls", {})
 	if rolls is Dictionary:
 		for room_id in rolls:
