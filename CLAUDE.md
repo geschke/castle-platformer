@@ -262,6 +262,9 @@ godot --headless --path . -s tests/smoke_test.gd
 - `godot` ist bei Ralf eine `godot.cmd`, die auf die `_console`-Exe zeigt. Die Datei **nicht umbenennen**,
   der Starter sucht sich die normale exe über seinen eigenen Namen.
 - Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts.
+- Jeder Engine- oder Skriptfehler während des Laufs (`SCRIPT ERROR`, `push_error`) macht den Test rot (`ErrorLog`,
+  ein `Logger`, ab Godot 4.5). Warnungen zählen nicht. Bricht `_run()` selbst durch einen Fehler ab, beendet ein
+  Watchdog den Test nach `WATCHDOG_SECONDS` (300 s, normaler Lauf ca. 100 s) als fehlgeschlagen, statt zu hängen.
 - Nach jeder Änderung an Raumwechsel, Speichern oder Spielstand den Test laufen lassen und bei neuen
   Funktionen einen passenden Abschnitt ergänzen.
 - Den Spielspaß kann der Test nicht prüfen. Spielgefühl, Optik und Timing testet Ralf selbst.

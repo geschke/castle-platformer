@@ -8,10 +8,46 @@ var failures: int = 0
 var main: Node
 var game_state: Node
 var save_manager: Node
+var error_log := ErrorLog.new()
+
+## A normal run takes about 100 s. A script error directly in _run() aborts it before quit(),
+## then the watchdog ends the test as failed instead of hanging forever.
+const WATCHDOG_SECONDS := 300.0
+
+
+## Collects every engine and script error (SCRIPT ERROR, push_error, failed calls) while the
+## test runs. A script error makes the called function return null instead of stopping the
+## test, so without this the run could end with "ALL TESTS PASSED" despite a broken script.
+## Warnings (push_warning) are not counted. Needs Godot 4.5+ (Logger).
+class ErrorLog extends Logger:
+	var errors: Array[String] = []
+	var _mutex := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		_mutex.lock()
+		errors.append("%s (%s:%d %s)" % [rationale if rationale != "" else code, file, line, function])
+		_mutex.unlock()
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
 
 
 func _initialize() -> void:
+	OS.add_logger(error_log)
+	create_timer(WATCHDOG_SECONDS).timeout.connect(_on_watchdog)  # runs while paused, too
 	_run.call_deferred()
+
+
+func _on_watchdog() -> void:
+	print()
+	print("TIMEOUT after %d s: the test did not finish (script error in the test itself?)" % WATCHDOG_SECONDS)
+	for e in error_log.errors:
+		print("        ", e)
+	print("TESTS FAILED")
+	quit(1)
 
 
 func check(condition: bool, label: String) -> void:
@@ -1295,6 +1331,12 @@ func _run() -> void:
 	await test_mechanics(player)
 	await test_visual(player)
 	await test_map(player)
+
+	print()
+	print("== No engine or script errors during the run")
+	for e in error_log.errors:
+		print("        ", e)
+	check(error_log.errors.is_empty(), "no errors logged (%d)" % error_log.errors.size())
 
 	print()
 	if failures == 0:
