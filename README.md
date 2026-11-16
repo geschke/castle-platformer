@@ -19,6 +19,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Springen | Leertaste | A |
 | Klettern, Treppe | Pfeil hoch/runter / W S | Stick / Steuerkreuz |
 | Tür öffnen | E / Enter | X |
+| Karte | Tab | Back |
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
 
@@ -38,6 +39,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   in der Eingangshalle. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
 - Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
 - Rote Schlüssel öffnen die Tür zur Schatzkammer.
+- Automatische Karte (Tab): besuchte Räume, Verbindungen, „?“ für noch unbekannte Ausgänge.
 
 ## Speichern
 

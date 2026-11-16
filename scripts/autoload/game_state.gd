@@ -230,6 +230,16 @@ func is_switch_on(id: String) -> bool:
 	return bool(switches.get(id, false))
 
 
+## Dev mode: room numbers on screen and on the map. On in debug builds (editor, smoke test),
+## off in release exports.
+func dev_mode() -> bool:
+	return OS.is_debug_build()
+
+
+func room_label(number: int) -> String:
+	return "#%02d" % number
+
+
 func mark_visited(room_id: String) -> void:
 	if not visited_rooms.has(room_id):
 		visited_rooms.append(room_id)

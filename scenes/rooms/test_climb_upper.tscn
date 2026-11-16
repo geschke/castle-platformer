@@ -1,14 +1,17 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="5"]
 
 [node name="TestClimbUpper" type="Node2D"]
 script = ExtResource("1")
 room_id = "test_climb_upper"
+map_cell = Vector2i(0, 1)
 room_title = "Test: Upper Floor"
+room_number = 11
 
 [node name="Solids" type="Node2D" parent="."]
 
@@ -46,7 +49,16 @@ target_room = "test_hazards"
 target_spawn = "from_upper"
 label = "Hazards"
 
+[node name="ToRoom01" parent="Doors" instance=ExtResource("5")]
+position = Vector2(200, 400)
+target_room = "room_01"
+target_spawn = "from_test_upper"
+label = "Entrance Hall"
+
 [node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_room_01" type="Marker2D" parent="Spawns"]
+position = Vector2(280, 400)
 
 [node name="from_below" type="Marker2D" parent="Spawns"]
 position = Vector2(656, 700)

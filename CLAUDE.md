@@ -126,9 +126,25 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Beim Betreten stehen sie ohne Animation richtig. Ein schließendes Gitter wartet, solange die Figur darunter steht.
   Hochgeklappte Zugbrücke ist nur Deko (keine Kollision), begehbar erst, wenn sie ganz unten liegt.
   Knoten im Raum unter `Mechanics`.
+- **Karte** (`map_view.gd`, CanvasLayer `Map` in `main.tscn`, Tab / Controller Back, Esc schließt; pausiert das Spiel,
+  HUD ist so lange aus): Jeder Raum hat `map_cell` (Vector2i, Seitenansicht: x nach rechts, **y = -1 ist ein Stockwerk
+  höher**) und `map_area` (Standard `castle`, alle Räume inkl. Testräume; ein eigener Bereich erst für ein weiteres Schloss). Die Karte zeigt nur besuchte Räume
+  (`GameState.visited_rooms`) des Bereichs, in dem Arnold ist, den aktuellen Raum hervorgehoben, Arnold als Punkt.
+  Jeder Raum ist eine Skizze (`_scan()`): Wände (Kacheln aus `Tiles`, `Block`, unentdeckte `SecretWall`), Leitern, Seile,
+  Türen und Treppen (verschlossen in der Schlüsselfarbe), Gefahren, Gitter und Zugbrücke im aktuellen Hebelzustand.
+  Neue Bausteine, die auf die Karte sollen, dort eintragen.
+  Verbindungen kommen aus `target_room` (Tür, Treppe) und `exit_up/down_room` (Leiter): beide besucht = Linie,
+  Ziel unbekannt = Stummel mit „?“. Ausgänge in einen anderen Bereich und Geheimwände zeigt sie nicht.
+  Alles wird aus einer Instanz der Raumszene gelesen (nicht im Baum, kein `_ready()`, zwischengespeichert), kein Spielstand. Raum auf der Karte verschieben
+  = `map_cell` im Editor ändern. Der Smoke-Test prüft, dass kein Feld eines Bereichs doppelt belegt ist.
+- **Dev-Nummer:** Jeder Raum hat `room_number` (eindeutig, prüft der Smoke-Test). In Debug-Builds (`GameState.dev_mode()`,
+  Editor und Test) steht unten links „#14  test_hazards“, auf der Karte vor dem Raumtitel. Schlossräume ab 01,
+  Testräume ab 10. Neue Räume bekommen die nächste freie Nummer.
 - Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp` und `test_mechanics`
-  (Greybox), erreichbar über die Treppe „Test room“ in `room_01`; von dort Tür „Enemies“ (dort rechts Tür „Stomp“)
-  und (oberes Stockwerk) Tür „Hazards“ (dort rechts Tür „Mechanics“).
+  (Greybox), erreichbar über die Treppe „Test room“ in `room_01` nach unten in `test_climb_upper` (#11). Von dort
+  Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
+  „Stomp“) und die Leiter hinunter nach `test_climb` (#10), dort Tür „Enemies“
+  (dort rechts Tür „Stomp“). Auf der Karte liegen sie unter der Eingangshalle (gleicher Bereich `castle`).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -162,6 +178,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 | Springen | **nur Leertaste** (Controller: A). Pfeil hoch und W springen NICHT mehr, sie sind fürs Klettern frei |
 | Klettern, Treppe | hoch/runter, W/S, Stick |
 | Tür öffnen | E oder Enter (Controller: X) |
+| Karte | Tab (Controller: Back). `M` bleibt frei für Stumm |
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
@@ -188,7 +205,7 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
 - **Bei 0 Leben ist das Spiel zu Ende** (Game Over, außer im Modus Entspannt). Game-Over-Bildschirm
   mit New game, Load, Quit. Im Game Over kein Autosave.
 - **Münzen:** werden gezählt, angezeigt und gespeichert. Geldsäcke und Schriftrolle erst später.
-- **Karte:** füllt sich beim Betreten der Räume automatisch (kein Zeichnen). Dafür bekommt jeder Raum später eine Kartenposition.
+- **Karte (gebaut):** füllt sich beim Betreten der Räume automatisch (kein Zeichnen), siehe Architektur.
 
 ### Spielmodi
 
@@ -618,7 +635,8 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
 6. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
-7. Danach: automatische Karte, fünf Level, Playtests, Windows-Export.
+7. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
+8. Danach: fünf Level, Playtests, Windows-Export.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
 Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,

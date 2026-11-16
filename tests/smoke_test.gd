@@ -210,13 +210,13 @@ func test_controls(player: CharacterBody2D) -> void:
 	check(main.room.room_id == "room_01" and not main._changing, "left/right and up do not take stairs down")
 	await tap("move_down")
 	await wait_idle()
-	check(main.room.room_id == "test_climb", "down takes the stairs to the test room")
-	check(absf(player.global_position.x - 180.0) < 2.0, "player appears at spawn 'from_room_01'")
-	await place(player, Vector2(100, 640))
+	check(main.room.room_id == "test_climb_upper", "down takes the stairs to the upper test floor")
+	check(absf(player.global_position.x - 280.0) < 2.0, "player appears at spawn 'from_room_01'")
+	await place(player, Vector2(200, 400))
 	await tap("move_up")
 	await wait_idle()
 	check(main.room.room_id == "room_01", "up takes the stairs back")
-	check(absf(player.global_position.x - 780.0) < 2.0, "player appears at spawn 'from_test_climb'")
+	check(absf(player.global_position.x - 780.0) < 2.0, "player appears at spawn 'from_test_upper'")
 
 	print("== Rope")
 	await main._transition("test_climb", "from_room_01", false, false)
@@ -787,6 +787,15 @@ func test_mechanics(player: CharacterBody2D) -> void:
 	check(gate_c.is_open() and gate_d.is_closed(), "lever C opens one gate and closes the other")
 	lever_c.pull()
 	check(game_state.is_switch_on("test_mechanics/LeverC"), "a one-way lever stays on")
+	await place(player, Vector2(1180, 640))
+	await tap("move_down")
+	await wait_idle()
+	check(main.room.room_id == "test_stomp", "behind gate C the stairs lead down to test_stomp (no dead end)")
+	await place(player, Vector2(1180, 640))
+	await tap("move_up")
+	await wait_idle()
+	check(main.room.room_id == "test_mechanics" and absf(player.global_position.x - 1100.0) < 2.0,
+			"and back up into test_mechanics")
 
 	print("== Lever states are kept")
 	await main._transition("test_mechanics", "from_hazards", false, false)
@@ -942,6 +951,160 @@ func test_visual(player: CharacterBody2D) -> void:
 	check(visual.current.begins_with("rope_"), "rope shows a rope pose while climbing (%s)" % visual.current)
 	player._stop_climb()
 	await frames(60)
+
+
+func test_map(_player: CharacterBody2D) -> void:
+	var map: CanvasLayer = main.get_node("Map")
+	var script: Script = map.get_script()
+
+	print("== Map: every room has its own cell")
+	var used := {}
+	var unique := true
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() != "tscn":
+			continue
+		var info: Dictionary = map.read_room(file.get_basename())
+		var key := "%s %s" % [info["area"], info["cell"]]
+		if used.has(key):
+			unique = false
+			print("        %s and %s share %s" % [used[key], file.get_basename(), key])
+		used[key] = file.get_basename()
+	check(unique, "no two rooms of a map area share a cell")
+	var numbers := {}
+	var numbers_ok := true
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() == "tscn":
+			var n: int = map.read_room(file.get_basename())["number"]
+			if n <= 0 or numbers.has(n):
+				numbers_ok = false
+				print("        room number %d of %s is missing or used twice" % [n, file.get_basename()])
+			numbers[n] = true
+	check(numbers_ok, "every room has its own dev number")
+	check(main.hud._dev_label.text.begins_with("#") and main.hud._dev_label.visible,
+			"the dev label shows the room number (debug build)")
+	var r01: Dictionary = map.read_room("room_01")
+	check(r01["area"] == "castle" and r01["cell"] == Vector2i.ZERO and r01["title"] == "Entrance Hall",
+			"room_01 is read from its scene (area, cell, title)")
+	check(r01["exits"].has("room_02") and r01["exits"].has("test_climb_upper"), "exits are read from doors and stairs")
+	check(map.read_room("test_climb")["exits"].has("test_climb_upper"), "ladder exits count as exits")
+	check(map.read_room("does_not_exist").is_empty(), "a missing room gives no map data")
+
+	print("== Map: layout (pure)")
+	var lay: Dictionary = script.layout({"a": Vector2i(0, 0), "b": Vector2i(1, 0), "c": Vector2i(1, -1)},
+			Rect2(0, 0, 1000, 500))
+	var ra: Rect2 = lay["rects"]["a"]
+	var rb: Rect2 = lay["rects"]["b"]
+	var rc: Rect2 = lay["rects"]["c"]
+	check(is_equal_approx(ra.size.x / ra.size.y, 16.0 / 9.0), "boxes are 16:9")
+	check(ra.size.x <= script.MAX_CELL_WIDTH + 0.01, "boxes are not wider than MAX_CELL_WIDTH")
+	check(rb.position.x > ra.end.x and is_equal_approx(ra.position.y, rb.position.y), "x + 1 is to the right")
+	check(rc.end.y < rb.position.y and is_equal_approx(rc.position.x, rb.position.x), "y - 1 is above")
+	var all_rect := ra.merge(rb).merge(rc)
+	check(Rect2(0, 0, 1000, 500).encloses(all_rect), "the map fits into its area")
+	check(absf(all_rect.get_center().x - 500.0) < 0.5 and absf(all_rect.get_center().y - 250.0) < 0.5,
+			"the map is centered")
+	var tiny: Dictionary = script.layout({"a": Vector2i(0, 0), "b": Vector2i(30, 0)}, Rect2(0, 0, 1000, 500))
+	check(tiny["rects"]["b"].end.x <= 1000.01, "a wide castle is scaled down to fit")
+	var end: Vector2 = script.stub_end(Rect2(0, 0, 100, 50), Vector2(300, 25), 20.0)
+	check(end.x > 100.0 and end.x < 120.0 and is_equal_approx(end.y, 25.0), "a stub ends in the gap")
+
+	print("== Map: rooms, links and stubs")
+	var m1: Dictionary = map.build(["room_01"], "room_01")
+	check(m1["rooms"] == ["room_01"], "only visited rooms are shown")
+	check(m1["stubs"].has(["room_01", "room_02"]) and m1["stubs"].has(["room_01", "room_03"]),
+			"doors into unvisited rooms are stubs")
+	check(m1["stubs"].has(["room_01", "test_climb_upper"]), "the test stairs lead down on the map")
+	var other: Dictionary = script.connections({
+		"a": {"area": "x", "cell": Vector2i(0, 0), "exits": ["b"]},
+		"b": {"area": "y", "cell": Vector2i(0, 1), "exits": ["a"]}}, ["a", "b"], "x")
+	check(other["rooms"] == ["a"] and other["stubs"].is_empty() and other["links"].is_empty(),
+			"exits into another map area are left out")
+	var m2: Dictionary = map.build(["room_01", "room_02"], "room_02")
+	check(m2["links"] == [["room_01", "room_02"]], "two visited rooms are linked once")
+	check(not m2["stubs"].has(["room_01", "room_02"]) and m2["stubs"].has(["room_01", "room_03"]),
+			"a visited room is no stub any more")
+	var m3: Dictionary = map.build(["room_01", "test_climb_upper", "test_hazards"], "test_hazards")
+	check(m3["rooms"] == ["room_01", "test_climb_upper", "test_hazards"],
+			"one map: the entrance hall stays when entering the test rooms")
+	check(m3["links"].has(["room_01", "test_climb_upper"]), "entrance hall and upper test floor are linked")
+	var lay3: Dictionary = script.layout(m3["cells"], Rect2(0, 0, 1000, 500))
+	check(lay3["rects"]["test_climb_upper"].position.y > lay3["rects"]["room_01"].end.y,
+			"the room down the stairs is below the entrance hall")
+	var twice: Dictionary = script.connections({
+		"a": {"area": "x", "cell": Vector2i(0, 0), "exits": ["b", "b"]},
+		"b": {"area": "x", "cell": Vector2i(1, 0), "exits": ["a"]}}, ["a"], "x")
+	check(twice["stubs"] == [["a", "b"]], "two doors into the same room give one stub")
+	var doors_to_hazards := 0
+	for item in map.read_room("test_mechanics")["sketch"]:
+		if item["t"] == "door":
+			doors_to_hazards += 1
+	check(doors_to_hazards == 1, "test_mechanics has only one door back to test_hazards")
+
+	print("== Map: room sketches")
+	var kinds := func(room_id: String) -> Dictionary:
+		var out := {}
+		for item in map.read_room(room_id)["sketch"]:
+			out[item["t"]] = out.get(item["t"], 0) + 1
+		return out
+	var upper: Dictionary = kinds.call("test_climb_upper")
+	check(upper.get("ladder", 0) >= 1 and upper.get("wall", 0) >= 1 and upper.get("door", 0) >= 1,
+			"test_climb_upper shows walls, its ladder and its door")
+	var hall: Dictionary = kinds.call("room_01")
+	check(hall.get("wall", 0) >= 5 and hall.get("stairs", 0) == 1, "tiles of room_01 become walls, stairs are shown")
+	var hz: Dictionary = kinds.call("test_hazards")
+	check(hz.get("pit", 0) >= 1 and hz.get("water", 0) >= 1 and hz.get("grate", 0) >= 1, "hazards are shown")
+	check(kinds.call("test_climb").get("rope", 0) >= 1, "ropes are shown")
+	var box: Rect2 = script.to_box(Rect2(640, 360, 64, 32), Rect2(100, 100, 256, 144))
+	check(box.position.is_equal_approx(Vector2(228, 172)) and box.size.is_equal_approx(Vector2(12.8, 6.4)),
+			"room pixels are scaled into the box")
+
+	var find := func(room_id: String, t: String) -> Dictionary:
+		for item in map.read_room(room_id)["sketch"]:
+			if item["t"] == t:
+				return item
+		return {}
+	var gate: Dictionary = find.call("test_mechanics", "gate")
+	var was: bool = game_state.is_switch_on(gate["lever"])
+	game_state.set_switch(gate["lever"], gate["open_when_on"])
+	check(map.item_color(gate).a == 0.0, "an open gate is not drawn")
+	game_state.set_switch(gate["lever"], not gate["open_when_on"])
+	check(map.item_color(gate).a > 0.0, "a closed gate is drawn")
+	game_state.set_switch(gate["lever"], was)
+	var bridge: Dictionary = find.call("test_mechanics", "bridge")
+	check(not bridge.is_empty() and bridge["r"].size.x > 100.0, "the drawbridge is in the sketch")
+	var secret: Dictionary = find.call("room_02", "secret")
+	if not secret.is_empty():
+		var found: bool = game_state.is_secret_discovered(secret["id"])
+		check(found or map.item_color(secret).a > 0.0, "an undiscovered secret wall looks like a wall")
+		game_state.discover_secret(secret["id"])
+		check(map.item_color(secret).a == 0.0, "a discovered secret wall is open on the map")
+	else:
+		check(false, "room_02 has a secret wall in its sketch")
+
+	print("== Map: visited rooms survive saving")
+	game_state.visited_rooms.assign(["room_01", "room_03"])
+	var saved := JSON.stringify(game_state.to_dict())  # to_dict() shares the arrays
+	game_state.visited_rooms.assign([])
+	game_state.from_dict(JSON.parse_string(saved))
+	check(map.build(game_state.visited_rooms, "room_01")["rooms"] == ["room_01", "room_03"],
+			"the map is the same after saving and loading")
+
+	print("== Map: open and close")
+	await wait_idle()
+	check(map.can_open(), "map can be opened while playing")
+	await tap("map")
+	check(map.visible and paused, "Tab opens the map and pauses the game")
+	check(not main.hud.visible, "the HUD is hidden behind the map")
+	await tap("map")
+	check(not map.visible and not paused and main.hud.visible, "Tab closes the map again (HUD is back)")
+	await tap("map")
+	await tap("pause")
+	check(not map.visible and not paused and not main.menu.visible, "Esc closes the map, not into the menu")
+	main.menu._open()
+	await tap("map")
+	check(not map.visible, "no map while the menu is open")
+	main.menu._close()
+	await frames(2)
 
 
 func _pause_event() -> InputEvent:
@@ -1131,6 +1294,7 @@ func _run() -> void:
 	await test_armor(player)
 	await test_mechanics(player)
 	await test_visual(player)
+	await test_map(player)
 
 	print()
 	if failures == 0:

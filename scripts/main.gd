@@ -166,4 +166,5 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 	room.setup_enemies(pos)
 
 	hud.show_room_title(room.room_title)
+	hud.show_room_number(room.room_number, room_id)
 	GameState.hint_changed.emit("")

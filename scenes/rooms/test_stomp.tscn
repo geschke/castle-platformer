@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
@@ -6,11 +6,14 @@
 [ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7"]
 
 [node name="TestStomp" type="Node2D"]
 script = ExtResource("1")
 room_id = "test_stomp"
+map_cell = Vector2i(2, 2)
 room_title = "Test: Stomp"
+room_number = 13
 all_enemies = true
 
 [node name="Solids" type="Node2D" parent="."]
@@ -64,6 +67,12 @@ target_room = "test_enemies"
 target_spawn = "from_stomp"
 label = "Spiders"
 
+[node name="ToMechanics" parent="Doors" instance=ExtResource("7")]
+position = Vector2(1180, 640)
+target_room = "test_mechanics"
+target_spawn = "from_stomp"
+label = "Mechanics"
+
 [node name="Items" type="Node2D" parent="."]
 
 [node name="Armor" parent="Items" instance=ExtResource("6")]
@@ -73,6 +82,9 @@ position = Vector2(220, 616)
 
 [node name="from_enemies" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 640)
+
+[node name="from_mechanics" type="Marker2D" parent="Spawns"]
+position = Vector2(1100, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 300.0

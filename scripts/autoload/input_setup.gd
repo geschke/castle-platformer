@@ -13,6 +13,7 @@ func _ready() -> void:
 	_add("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_add("interact", [KEY_E, KEY_ENTER], [JOY_BUTTON_X], [])
 	_add("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
+	_add("map", [KEY_TAB], [JOY_BUTTON_BACK], [])  # M stays free for mute (audio)
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
 

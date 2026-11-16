@@ -7,6 +7,7 @@ var _title: Label
 var _hint: Label
 var _toast: Label
 var _save_label: Label
+var _dev_label: Label   # room number bottom left, dev mode only
 var _fade: ColorRect
 
 var _title_tween: Tween
@@ -39,6 +40,11 @@ func _build() -> void:
 	_save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_save_label.size.x = 1260
 	_save_label.modulate.a = 0.0
+
+	_dev_label = _make_label(Vector2(10, 694), 14)
+	_dev_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_dev_label.modulate.a = 0.8
+	_dev_label.visible = GameState.dev_mode()
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
@@ -100,6 +106,11 @@ func show_room_title(text: String) -> void:
 	_title_tween = create_tween()
 	_title_tween.tween_interval(1.8)
 	_title_tween.tween_property(_title, "modulate:a", 0.0, 0.8)
+
+
+## Dev mode: "#14  test_hazards" bottom left, so a room can be named without mix-ups.
+func show_room_number(number: int, room_id: String) -> void:
+	_dev_label.text = "%s  %s" % [GameState.room_label(number), room_id]
 
 
 func _on_saved(kind: String) -> void:
