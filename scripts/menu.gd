@@ -16,6 +16,7 @@ const ItemPickup := preload("res://scripts/item_pickup.gd")
 const INVENTORY_WIDTH := 480.0
 const INVENTORY_LIST_HEIGHT := 320.0  # the item list scrolls beyond this
 const INVENTORY_ROW_HEIGHT := 52.0
+const INVENTORY_SCROLL_STEP := 40.0   # px per Up/Down press (repeats while held)
 
 var _pause_box: VBoxContainer
 var _inventory_box: VBoxContainer
@@ -35,11 +36,28 @@ var _locked: bool = false
 var _chosen_building: String = GameState.DEFAULT_BUILDING
 ## The inventory was opened with I during the game: closing it resumes the game.
 var _inventory_direct: bool = false
+## The item list of the inventory view (scrolled with Up/Down).
+var _inventory_scroll: ScrollContainer
 
 
 func _ready() -> void:
 	visible = false
 	_build()
+
+
+## Up/Down scrolls the inventory list. In _input, before the buttons use the keys to move
+## the focus (the list itself has nothing focusable, so the keys would never reach it).
+func _input(event: InputEvent) -> void:
+	if not visible or not _inventory_box.visible or _inventory_scroll == null:
+		return
+	var step := 0.0
+	if event.is_action_pressed("move_down", true) or event.is_action_pressed("ui_down", true):
+		step = INVENTORY_SCROLL_STEP
+	elif event.is_action_pressed("move_up", true) or event.is_action_pressed("ui_up", true):
+		step = -INVENTORY_SCROLL_STEP
+	if step != 0.0:
+		_inventory_scroll.scroll_vertical += int(step)
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -351,6 +369,12 @@ func _show_inventory() -> void:
 	scroll.custom_minimum_size = Vector2(INVENTORY_WIDTH, list_height)
 	scroll.add_child(list)
 	_inventory_box.add_child(scroll)
+	_inventory_scroll = scroll
+	if rows * INVENTORY_ROW_HEIGHT > INVENTORY_LIST_HEIGHT:
+		var hint := _inventory_label("Up / Down: scroll", 14)
+		hint.modulate = Color(0.7, 0.7, 0.7)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_inventory_box.add_child(hint)
 
 	var back := _add_button(_inventory_box, "Close" if _inventory_direct else "Back",
 			_close if _inventory_direct else _show_main)

@@ -1284,6 +1284,22 @@ func test_inventory(player: CharacterBody2D) -> void:
 	check(not menu.visible, "no inventory in game over")
 	game_state.game_over = false
 	await frames(2)
+	for id in ["rubber_duck", "moldy_sandwich", "dented_crown", "left_gauntlet", "stern_portrait", "single_sock",
+			"usb_cable", "coffee_cup", "salt_shaker", "pewter_mug"]:
+		game_state.add_item(id)
+	await tap("inventory")
+	await frames(3)
+	var list_scroll: ScrollContainer = menu._inventory_scroll
+	check(list_scroll.scroll_vertical == 0 and _labels_text(menu._inventory_box).contains("Up / Down: scroll"),
+			"a long list starts at the top and says how to scroll")
+	await tap("move_down")
+	await tap("move_down")
+	check(list_scroll.scroll_vertical > 0 and menu._inventory_box.visible, "Down scrolls the list (%d)" % list_scroll.scroll_vertical)
+	await tap("move_up")
+	await tap("move_up")
+	check(list_scroll.scroll_vertical == 0, "Up scrolls back")
+	await tap("inventory")
+	check(not menu.visible, "I still closes it")
 
 
 func test_buildings(player: CharacterBody2D) -> void:
