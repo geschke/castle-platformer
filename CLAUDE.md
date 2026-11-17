@@ -159,21 +159,35 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
   (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
   Eine Tür mit `dev_only = true` gibt es nur im Debug-Build (im Release entfernt sie sich, die Karte lässt sie weg).
+  Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein
+  eigenes Spiel, auch die Testräume erreicht man nur über die Gebäude-Wahl.
 - Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp` und `test_mechanics`
-  (Greybox, Gebäude `test`, Nummern 90 bis 95), erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build) oder
-  die Treppe „Test room“ (`dev_only`) in `room_01` nach unten in `test_climb_upper` (#91). Von dort
+  (Greybox, Gebäude `test`, Nummern 90 bis 95), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
+  Start in `test_climb_upper` (#91, Spawn `start`). Von dort
   Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
   „Stomp“) und die Leiter hinunter nach `test_climb` (#90), dort Tür „Enemies“
-  (dort rechts Tür „Stomp“). Über die Treppe betreten bleibt der Spielstand beim Stadtschloss, die Karte zeigt die Testräume.
+  (dort rechts Tür „Stomp“).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
-  Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
-  `room_02`/`room_03` nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
+  Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Alle Räume des Stadtschlosses sind gekachelt,
+  nur die Testräume nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
+- **Raumgenerator:** `godot --headless --path . -s tools/build_rooms.gd` baut aus Textskizzen
+  `tools/rooms/<building>/<room_id>.txt` die `.tscn` (Logik in `tools/room_builder.gd`, Format in
+  `tools/rooms/README.md`). Überschreibt nie, außer `-- --replace <room_id>` für genau einen Raum. Danach ist die
+  `.tscn` die Quelle der Wahrheit (Editor). Geheimwände sind beim Kachel-Setzen Stein (die Nachbarn bekommen keine
+  verräterischen Kanten), danach wird ihre Zelle geleert und der `SecretWall`-Knoten zeichnet sie.
+- **Stadtschloss** (10 Räume, Nummern 01 bis 10): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
+  Schlüssel), Schatzkammer `room_03` (Schatz auf einem Podest, Spinne), `palace_kitchen`, `palace_cellar` (Wasser, zwei
+  Seile, Insel, Spinne, roter Schlüssel), `palace_wine_cellar` (Rüstung), `palace_gallery` (rote und grüne Tür, Leiter
+  in den Turm), `palace_study` (blauer Schlüssel), `palace_ballroom` (Hebel, einmalig), `palace_tower` (Gitter am Hebel
+  im Ballsaal, Grube mit Seil, blaue Tür zur Schatzkammer). Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
+  (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - Tiles entstehen mit `godot --headless --path . -s tools/build_tiles.gd` aus den nahtlosen
   Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis:
   `assets/tiles/atlas.png` (32-px-Kacheln). Das TileSet nur neu bauen (`-- --tileset`), wenn sich das
   Atlas-Layout ändert.
-- `SecretWall` zeichnet noch ein Rechteck. In gekachelten Räumen muss sie später wie die Wand aussehen.
+- `SecretWall` zeichnet in gekachelten Räumen die Stein-Kachel aus dem Atlas (sieht aus wie die Wand), in Greybox-Räumen
+  ein Rechteck.
 
 ## Speichern (Entscheidungen von Ralf)
 
@@ -532,12 +546,17 @@ eigene Koordinaten).
    noch Münzen und Geheimnisse suchen) und `Main menu`. Später können hier Credits laufen. Neu im Spielstand:
    `play_time` (Sekunden, zählt nur im laufenden Spiel, nicht im Menü).
 6. **Aufräumen:** Testräume bilden das Gebäude `test`, das nur in Debug-Builds im Menü steht (`OS.is_debug_build()`), mit
-   Nummern ab 90 und weit unten auf der Karte. Die Treppe „Test room“ in der Eingangshalle gibt es nur im Debug-Build.
+   Nummern ab 90 und weit unten auf der Karte. (Später geändert: keine Treppe mehr aus der Eingangshalle, nur die Gebäude-Wahl.)
 7. Tests: Gebäude-Daten vollständig (Startraum und Spawn existieren), Spielstand speichert und lädt `building`,
    `buildings_done` und `play_time`, zwei Gebäude haben getrennte Slots, Treasure setzt `buildings_done`, Karte filtert
    nach Gebäude.
 
-### Teil 3: Raumgenerator und Stadtschloss
+### Teil 3: Raumgenerator und Stadtschloss (erledigt)
+
+Umgesetzt, siehe Architektur („Raumgenerator“, „Stadtschloss“). Der Smoke-Test prüft für alle Räume Ziele, Spawns und
+Gegner-Abstände, für das Stadtschloss die Erreichbarkeit (Schlüssel, Schatz, Hebel) und das Werkzeug selbst. Die
+schwierigen Wege (Seile im Keller und Turm, Ballsaal bis zum Hebel, Weinkeller, Podest) wurden einmal per Skript mit
+der echten Sprungphysik nachgespielt, nicht im Test. Gitter innerhalb eines Raums modelliert die Erreichbarkeit nicht.
 
 Räume sind große Szenen mit Kacheln (im `.tscn` Binärdaten), von Hand nicht schreibbar. Darum ein Werkzeug:
 

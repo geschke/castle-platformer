@@ -34,13 +34,15 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   Testraum „Enemies“.
 - Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
-- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss (Eingangshalle, Bibliothek, Schatzkammer):
-  Wer den Schatz findet, hat das Gebäude geschafft und darf weiter erkunden.
+- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss mit 10 Räumen (Keller bis Turm), drei
+  Schlüsselfarben, Geheimwand, Hebel und Gitter. Wer den Schatz findet, hat das Gebäude geschafft und darf weiter
+  erkunden.
+- Räume entstehen aus Textskizzen (`tools/rooms/`, Format siehe `tools/rooms/README.md`):
+  `godot --headless --path . -s tools/build_rooms.gd`.
 - Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.
-- Leitern (auch über Raumgrenzen), Treppen und Seile. Testraum über die Treppe „Test room“
-  in der Eingangshalle. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
+- Leitern (auch über Raumgrenzen), Treppen und Seile. Testräume (nur beim Start aus dem Editor) über
+  New Game → „Test Rooms“. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
 - Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
-- Rote Schlüssel öffnen die Tür zur Schatzkammer.
 - Automatische Karte (Tab): besuchte Räume, Verbindungen, „?“ für noch unbekannte Ausgänge.
 - Inventar (I): Leben, Münzen, Rüstung, Schlüssel und gefundene Gegenstände mit kurzem Text.
 

@@ -25,7 +25,7 @@ const DEFAULT_BUILDING := "town_palace"
 ##   dev_only: only listed in debug builds
 const BUILDINGS := {
 	"town_palace": {"title": "Town Palace", "start_room": "room_01", "start_spawn": "start"},
-	"test": {"title": "Test Rooms", "start_room": "test_climb_upper", "start_spawn": "from_room_01", "dev_only": true},
+	"test": {"title": "Test Rooms", "start_room": "test_climb_upper", "start_spawn": "start", "dev_only": true},
 }
 
 ## Game modes. The ONLY place where these numbers live.

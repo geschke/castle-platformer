@@ -76,7 +76,7 @@ label = "Enemies"
 
 [node name="Spawns" type="Node2D" parent="."]
 
-[node name="from_room_01" type="Marker2D" parent="Spawns"]
+[node name="start" type="Marker2D" parent="Spawns"]
 position = Vector2(180, 640)
 
 [node name="from_enemies" type="Marker2D" parent="Spawns"]

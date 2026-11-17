@@ -158,7 +158,7 @@ func test_controls(player: CharacterBody2D) -> void:
 			"W climbs instead of jumping")
 
 	print("== Ladder")
-	await main._transition("test_climb", "from_room_01", false, false)
+	await main._transition("test_climb", "start", false, false)
 	check(main.room.room_id == "test_climb", "test room loaded")
 	await place(player, Vector2(304, 640))
 	check(player.is_on_floor() and not player.is_climbing(), "player stands in front of the ladder")
@@ -238,24 +238,26 @@ func test_controls(player: CharacterBody2D) -> void:
 			"player is reset to the safe position (y=%.0f)" % player.global_position.y)
 
 	print("== Stairs")
-	await main._transition("room_01", "start", false, false)
-	await place(player, Vector2(700, 640))
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	await place(player, Vector2(1180, 640))  # stairs down to test_stomp
 	await tap("move_left")
 	await tap("move_up")
 	await frames(10)
-	check(main.room.room_id == "room_01" and not main._changing, "left/right and up do not take stairs down")
+	check(main.room.room_id == "test_mechanics" and not main._changing, "left/right and up do not take stairs down")
 	await tap("move_down")
 	await wait_idle()
-	check(main.room.room_id == "test_climb_upper", "down takes the stairs to the upper test floor")
-	check(absf(player.global_position.x - 280.0) < 2.0, "player appears at spawn 'from_room_01'")
-	await place(player, Vector2(200, 400))
+	check(main.room.room_id == "test_stomp", "down takes the stairs to the stomp room")
+	check(player.global_position.distance_to(main.room.get_spawn_position("from_mechanics")) < 2.0,
+			"player appears at spawn 'from_mechanics'")
+	await place(player, Vector2(1180, 640))
 	await tap("move_up")
 	await wait_idle()
-	check(main.room.room_id == "room_01", "up takes the stairs back")
-	check(absf(player.global_position.x - 780.0) < 2.0, "player appears at spawn 'from_test_upper'")
+	check(main.room.room_id == "test_mechanics", "up takes the stairs back")
+	check(player.global_position.distance_to(main.room.get_spawn_position("from_stomp")) < 2.0,
+			"player appears at spawn 'from_stomp'")
 
 	print("== Rope")
-	await main._transition("test_climb", "from_room_01", false, false)
+	await main._transition("test_climb", "start", false, false)
 	await place(player, Vector2(950, 300))
 	Input.action_press("move_right")
 	var guard := 0
@@ -929,7 +931,7 @@ func test_visual(player: CharacterBody2D) -> void:
 			"tips over right away, no standing still first")
 
 	var visual: Node2D = player.get_node("Visual")
-	await main._transition("test_climb", "from_room_01", false, false)
+	await main._transition("test_climb", "start", false, false)
 	await place(player, Vector2(200, 640))
 	await hold("move_left", 5)
 	await frames(2)
@@ -1028,7 +1030,7 @@ func test_map(_player: CharacterBody2D) -> void:
 	var r01: Dictionary = map.read_room("room_01")
 	check(r01["building"] == "town_palace" and r01["cell"] == Vector2i.ZERO and r01["title"] == "Entrance Hall",
 			"room_01 is read from its scene (building, cell, title)")
-	check(r01["exits"].has("room_02") and r01["exits"].has("test_climb_upper"), "exits are read from doors and stairs")
+	check(r01["exits"].has("room_02") and r01["exits"].has("palace_gallery"), "exits are read from doors and stairs")
 	check(map.read_room("test_climb")["exits"].has("test_climb_upper"), "ladder exits count as exits")
 	check(map.read_room("does_not_exist").is_empty(), "a missing room gives no map data")
 
@@ -1054,9 +1056,8 @@ func test_map(_player: CharacterBody2D) -> void:
 	print("== Map: rooms, links and stubs")
 	var m1: Dictionary = map.build(["room_01"], "room_01")
 	check(m1["rooms"] == ["room_01"], "only visited rooms are shown")
-	check(m1["stubs"].has(["room_01", "room_02"]) and m1["stubs"].has(["room_01", "room_03"]),
+	check(m1["stubs"].has(["room_01", "room_02"]) and m1["stubs"].has(["room_01", "palace_kitchen"]),
 			"doors into unvisited rooms are stubs")
-	check(not m1["stubs"].has(["room_01", "test_climb_upper"]), "the test stairs lead into another building: no stub")
 	var other: Dictionary = script.connections({
 		"a": {"building": "x", "cell": Vector2i(0, 0), "exits": ["b"]},
 		"b": {"building": "y", "cell": Vector2i(0, 1), "exits": ["a"]}}, ["a", "b"], "x")
@@ -1064,7 +1065,7 @@ func test_map(_player: CharacterBody2D) -> void:
 			"exits into another building are left out")
 	var m2: Dictionary = map.build(["room_01", "room_02"], "room_02")
 	check(m2["links"] == [["room_01", "room_02"]], "two visited rooms are linked once")
-	check(not m2["stubs"].has(["room_01", "room_02"]) and m2["stubs"].has(["room_01", "room_03"]),
+	check(not m2["stubs"].has(["room_01", "room_02"]) and m2["stubs"].has(["room_01", "palace_gallery"]),
 			"a visited room is no stub any more")
 	var m3: Dictionary = map.build(["room_01", "test_climb_upper", "test_hazards"], "test_hazards")
 	check(m3["rooms"] == ["test_climb_upper", "test_hazards"] and m3["building"] == "test",
@@ -1333,7 +1334,7 @@ func test_buildings(player: CharacterBody2D) -> void:
 		if f.begins_with("town_palace_"):
 			palace_files[f] = FileAccess.get_file_as_string("user://" + f)
 	game_state.reset("relaxed", "test")
-	await main._transition("test_climb_upper", "from_room_01", false, false)
+	await main._transition("test_climb_upper", "start", false, false)
 	for i in 4:
 		save_manager.autosave()
 	save_manager.save_manual()
@@ -1399,12 +1400,11 @@ func test_buildings(player: CharacterBody2D) -> void:
 	await wait_idle()
 	check(game_state.building == "town_palace" and main.room.room_id == "room_01" and game_state.mode == "beginner",
 			"the town palace starts in the entrance hall")
-	check(main.room.get_node_or_null("Doors/ToTestClimb") != null, "the test stairs exist in the debug build")
 
 	print("== Buildings: treasure and end view")
-	await main._transition("room_03", "from_room_01", false, false)
+	await main._transition("room_03", "from_tower", false, false)
 	var treasure: Node = main.room.get_node("Items/Treasure")
-	await place(player, Vector2(treasure.position.x, 640))
+	await place(player, Vector2(treasure.position.x, 544))  # on the dais
 	check(save_manager.is_building_done("town_palace"), "the treasure clears the town palace")
 	check(FileAccess.get_file_as_string("user://progress.json").contains("town_palace"), "progress.json remembers it")
 	check(main.hud._toast.text == "Town Palace cleared!", "message: %s" % main.hud._toast.text)
@@ -1418,7 +1418,7 @@ func test_buildings(player: CharacterBody2D) -> void:
 	menu._close()  # Keep exploring
 	await frames(5)
 	check(not paused and player.controls_enabled, "Keep exploring: the game goes on")
-	await main._transition("room_03", "from_room_01", false, false)
+	await main._transition("room_03", "from_tower", false, false)
 	var again: Node = main.room.get_node_or_null("Items/Treasure")
 	check(again == null or again.is_queued_for_deletion(), "the treasure does not come back")
 	menu._open()
@@ -1446,6 +1446,230 @@ func test_buildings(player: CharacterBody2D) -> void:
 	await wait_idle()
 	check(save_manager.game_running and not paused and not menu.visible, "loading from the main menu resumes the game")
 	await frames(2)
+
+
+## All room scenes: room_id -> instance (not in the tree). Free them with free_rooms().
+func load_rooms() -> Dictionary:
+	var rooms := {}
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() == "tscn":
+			rooms[file.get_basename()] = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+	return rooms
+
+
+func free_rooms(rooms: Dictionary) -> void:
+	for id in rooms:
+		rooms[id].free()
+
+
+## Position of node relative to its room (the room is not in the tree).
+func room_pos(node: Node, room: Node) -> Vector2:
+	var p := Vector2.ZERO
+	var n := node
+	while n != null and n != room:
+		if n is Node2D:
+			p += n.position
+		n = n.get_parent()
+	return p
+
+
+## Solid ground (tile or greybox block) at a point of the room.
+func solid_at(room: Node, point: Vector2) -> bool:
+	var tiles := room.get_node_or_null("Tiles") as TileMapLayer
+	if tiles != null and tiles.get_cell_source_id(tiles.local_to_map(point)) != -1:
+		return true
+	for block in nodes_with_script(room, "block.gd"):
+		if Rect2(room_pos(block, room), block.size).has_point(point):
+			return true
+	return false
+
+
+## Inside a ladder area (or standing on its top).
+func on_ladder(room: Node, point: Vector2) -> bool:
+	for c in nodes_with_script(room, "climbable.gd"):
+		var top := room_pos(c, room)
+		if c.kind == "ladder" and absf(point.x - top.x) <= 16.0 and point.y >= top.y - 1.0 and point.y <= top.y + c.height:
+			return true
+	return false
+
+
+## Exits of a room: [{"target", "spawn", "key"}] from doors, stairs and ladders.
+func room_exits(room: Node) -> Array:
+	var out := []
+	for d in nodes_with_script(room, "door.gd"):
+		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key})
+	for c in nodes_with_script(room, "climbable.gd"):
+		for dir in ["up", "down"]:
+			if c.get("exit_%s_room" % dir) != "":
+				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir), "key": ""})
+	return out
+
+
+## Rooms of a building reachable from its start room. Keys found on the way are picked up,
+## except the color `without` (to check that no key lies behind its own door).
+func reachable(rooms: Dictionary, building: String, without: String = "") -> Array:
+	var seen := [game_state.BUILDINGS[building]["start_room"]]
+	var held := []
+	var changed := true
+	while changed:
+		changed = false
+		for id in seen.duplicate():
+			for key in nodes_with_script(rooms[id], "key_pickup.gd"):
+				if key.key_color != without and not held.has(key.key_color):
+					held.append(key.key_color)
+					changed = true
+			for e in room_exits(rooms[id]):
+				if rooms.has(e["target"]) and rooms[e["target"]].building == building and not seen.has(e["target"]) \
+						and (e["key"] == "" or held.has(e["key"])):
+					seen.append(e["target"])
+					changed = true
+	return seen
+
+
+func test_palace() -> void:
+	var rooms := load_rooms()
+
+	print("== Rooms: every exit leads to an existing room and spawn")
+	var broken := []
+	for id in rooms:
+		for e in room_exits(rooms[id]):
+			if not rooms.has(e["target"]) or rooms[e["target"]].get_node_or_null("Spawns/" + e["spawn"]) == null:
+				broken.append("%s -> %s/%s" % [id, e["target"], e["spawn"]])
+	check(broken.is_empty(), "all doors, stairs and ladders lead somewhere %s" % [broken])
+	var wormholes := []
+	for id in rooms:
+		for e in room_exits(rooms[id]):
+			if rooms.has(e["target"]) and rooms[e["target"]].building != rooms[id].building:
+				wormholes.append("%s -> %s" % [id, e["target"]])
+	check(wormholes.is_empty(), "no exit leads into another building %s" % [wormholes])
+
+	print("== Rooms: every spawn stands on the ground or on a ladder")
+	var floating := []
+	for id in rooms:
+		var spawns: Node = rooms[id].get_node_or_null("Spawns")
+		if spawns == null:
+			continue
+		for m in spawns.get_children():
+			var feet: Vector2 = m.position
+			if not solid_at(rooms[id], feet + Vector2(0, 2)) and not on_ladder(rooms[id], feet):
+				floating.append("%s/%s %s" % [id, m.name, feet])
+	check(floating.is_empty(), "no spawn hangs in the air %s" % [floating])
+
+	print("== Rooms: enemy slots keep their distance to the entrances")
+	var crowded := []
+	for id in rooms:
+		var enemies: Node = rooms[id].get_node_or_null("Enemies")
+		var spawns: Node = rooms[id].get_node_or_null("Spawns")
+		if enemies == null or enemies.get_child_count() == 0 or spawns == null or rooms[id].all_enemies:
+			continue
+		for m in spawns.get_children():
+			var usable := 0
+			for e in enemies.get_children():
+				if absf(e.position.x - m.position.x) >= rooms[id].MIN_ENEMY_DISTANCE:
+					usable += 1
+			if usable == 0:
+				crowded.append("%s/%s" % [id, m.name])
+	check(crowded.is_empty(), "from every entrance at least one enemy slot can be rolled %s" % [crowded])
+
+	print("== Town palace: reachability")
+	var palace := []
+	for id in rooms:
+		if rooms[id].building == "town_palace":
+			palace.append(id)
+	check(palace.size() == 10, "the town palace has 10 rooms (%d)" % palace.size())
+	var reach := reachable(rooms, "town_palace")
+	check(reach.size() == palace.size(), "every room can be reached with the keys found on the way %s" % [
+			palace.filter(func(id: String) -> bool: return not reach.has(id))])
+	var treasure_rooms := palace.filter(func(id: String) -> bool:
+			return not nodes_with_script(rooms[id], "treasure.gd").is_empty())
+	check(treasure_rooms.size() == 1 and reach.has(treasure_rooms[0]), "the treasure can be reached (%s)" % [treasure_rooms])
+	var colors := []
+	for id in palace:
+		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
+			colors.append(key.key_color)
+			var without := reachable(rooms, "town_palace", key.key_color)
+			check(without.has(id), "the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
+	for color in ["red", "green", "blue"]:
+		check(colors.has(color), "the palace has a %s key" % color)
+	var gates := 0
+	for id in palace:
+		for gate in nodes_with_script(rooms[id], "gate.gd"):
+			gates += 1
+			var lever_id: String = gate.lever if gate.lever.contains("/") else "%s/%s" % [id, gate.lever]
+			var parts := lever_id.split("/")
+			var lever_room: Node = rooms.get(parts[0])
+			check(lever_room != null and reach.has(parts[0]) and lever_room.get_node_or_null("Mechanics/" + parts[1]) != null,
+					"the lever of %s/%s exists in a reachable room (%s)" % [id, gate.name, lever_id])
+	check(gates >= 1, "the palace has a lever with a gate")
+	var counts := {}
+	for id in palace:
+		for t in ["secret_wall.gd", "spider.gd", "walker.gd"]:
+			counts[t] = counts.get(t, 0) + nodes_with_script(rooms[id], t).size()
+		for c in nodes_with_script(rooms[id], "climbable.gd"):
+			counts[c.kind] = counts.get(c.kind, 0) + 1
+	check(counts.get("secret_wall.gd", 0) >= 1 and counts.get("spider.gd", 0) >= 1 and counts.get("walker.gd", 0) >= 2
+			and counts.get("ladder", 0) >= 2 and counts.get("rope", 0) >= 1,
+			"secret wall, spider, walkers, ladders and a rope are in it %s" % [counts])
+	free_rooms(rooms)
+
+	print("== Room builder")
+	var builder: RefCounted = load("res://tools/room_builder.gd").new()
+	var rows := []
+	for r in 23:
+		var row := "#" + ".".repeat(38) + "#"
+		if r == 0 or r >= 20:
+			row = "#".repeat(40)
+		rows.append(row)
+	rows[19] = "#...S...H.....c........................#"
+	rows[18] = "#...S...H..............................#"
+	rows[17] = "#..=====H..............................#"
+	for r in [20, 21, 22]:
+		rows[r] = "#####~~~~###________###############H####"
+	var text := "title: Builder Test\nbuilding: test\nmap_cell: 9,9\nnumber: 99\n" + "\n".join(rows) + "\n" \
+			+ "door ToX at=30,19 target=room_01/start key=red label=\"Test door\"\n" \
+			+ "ladder Shaft at=35,21 down=room_01/start\n" \
+			+ "spawn start at=20,19\n" \
+			+ "enemy W1 walker at=25,19 direction=1\n"
+	var sketch: Dictionary = builder.parse(text)
+	check(sketch["ok"], "a sketch parses (%s)" % sketch["error"])
+	var room: Node = builder.build(sketch, "builder_test")
+	check(room != null, "and builds (%s)" % builder.last_error)
+	if room != null:
+		var tiles: TileMapLayer = room.get_node("Tiles")
+		check(tiles.get_cell_source_id(Vector2i(0, 0)) != -1 and tiles.get_cell_source_id(Vector2i(4, 17)) != -1,
+				"stone and wood become tiles")
+		check(tiles.get_cell_source_id(Vector2i(4, 18)) == -1 and room.get_node_or_null("Secrets/SecretWall1") != null
+				and room.get_node("Secrets/SecretWall1").size == Vector2(32, 64), "a secret wall is a node, not a tile")
+		var door: Node = room.get_node("Doors/ToX")
+		check(door.position == Vector2(976, 640) and door.target_room == "room_01" and door.required_key == "red"
+				and door.label == "Test door", "a door gets position, target, key and label")
+		var shaft: Node = room.get_node_or_null("Climbables/Shaft")
+		check(shaft != null and shaft.exit_down_room == "room_01" and is_equal_approx(shaft.height, 80.0),
+				"a named ladder gets its exit and ends at the room edge")
+		check(room.get_node("Climbables/Ladder1").position == Vector2(272, 544), "a ladder starts at the top of its column")
+		check(room.get_node_or_null("Hazards/Water1") != null and room.get_node("Hazards/Water1").size == Vector2(128, 80)
+				and room.get_node_or_null("Hazards/Pit1") != null, "water and pits become hazards (cut at the room edge)")
+		check(room.get_node_or_null("Items/Coin1") != null and room.get_node("Enemies/W1").direction == 1,
+				"coins from the grid, enemy properties from the object line")
+		check(room.room_number == 99 and room.map_cell == Vector2i(9, 9) and room.building == "test", "header values")
+		room.free()
+	var path := "user://builder_test.tscn"
+	DirAccess.remove_absolute(path)
+	check(builder.save(sketch, "builder_test", path, false) == "built", "save builds a new room")
+	check(builder.save(sketch, "builder_test", path, false) == "skipped (exists)", "an existing room is never overwritten")
+	check(builder.save(sketch, "builder_test", path, true) == "built", "only replace overwrites it")
+	var loaded: Node = (load(path) as PackedScene).instantiate()
+	check(loaded.get_node_or_null("Doors/ToX") != null and loaded.get_node("Tiles").get_used_cells().size() > 50,
+			"the saved scene loads with its tiles and doors")
+	loaded.free()
+	DirAccess.remove_absolute(path)
+	var bad: Dictionary = builder.parse(text.replace(rows[0] + "\n", rows[0] + "#\n"))
+	check(not bad["ok"] and bad["error"].contains("line 5"), "a wrong row length names the line (%s)" % bad["error"])
+	bad = builder.parse(text.replace("ladder Shaft", "ladder Shaft wrong"))
+	check(not bad["ok"], "a broken object line is an error")
+	var no_ladder: Dictionary = builder.parse(text.replace("at=35,21", "at=34,21"))
+	check(builder.build(no_ladder, "x") == null and builder.last_error.contains("no ladder"), "a ladder line needs a ladder")
+	check(not builder.gap_hints(sketch["grid"]).is_empty(), "wide gaps give a hint")
 
 
 func _pause_event() -> InputEvent:
@@ -1508,44 +1732,48 @@ func _run() -> void:
 	check(y0 - min_y > 60.0, "jump reaches at least 60 px (%.0f)" % (y0 - min_y))
 	check(player.is_on_floor(), "player lands again")
 
-	print("== Locked door without key")
-	player.global_position = Vector2(920, 640)
-	await frames(10)
-	await tap("interact")
-	await wait_idle()
-	check(main.room.room_id == "room_01", "treasury door stays shut")
-
 	print("== Room change")
-	player.global_position = Vector2(1180, 640)
+	player.global_position = Vector2(1200, 640)  # door to the library
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
 	check(main.room.room_id == "room_02", "moved to the library")
-	check(absf(player.global_position.x - 160.0) < 2.0, "player appears at spawn 'from_room_01'")
+	check(player.global_position.distance_to(main.room.get_spawn_position("from_room_01")) < 2.0,
+			"player appears at spawn 'from_room_01'")
 
 	print("== Secret passage and key")
 	player.global_position = Vector2(900, 640)
 	await frames(10)
 	await hold("move_right", 45)
 	check(player.global_position.x > 1000.0, "player walks through the secret wall (x=%.0f)" % player.global_position.x)
-	check(game_state.is_secret_discovered("room_02/SecretWall"), "secret passage is stored as discovered")
-	player.global_position = Vector2(1110, 640)
+	check(game_state.is_secret_discovered("room_02/SecretWall1"), "secret passage is stored as discovered")
+	player.global_position = Vector2(1168, 640)
 	await frames(10)
-	check(game_state.has_key("red"), "red key collected")
-	check(game_state.is_collected("room_02/RedKey"), "key marked as collected")
+	check(game_state.has_key("green"), "green key collected")
+	check(game_state.is_collected("room_02/GreenKey"), "key marked as collected")
 
-	print("== Unlocking")
-	player.global_position = Vector2(90, 640)
+	print("== Locked doors")
+	player.global_position = Vector2(80, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
 	check(main.room.room_id == "room_01", "back in the entrance hall")
-	player.global_position = Vector2(920, 640)
+	player.global_position = Vector2(656, 640)  # stairs up to the gallery
+	await frames(10)
+	await tap("move_up")
+	await wait_idle()
+	check(main.room.room_id == "palace_gallery", "up the stairs into the gallery")
+	player.global_position = Vector2(80, 640)
 	await frames(10)
 	await tap("interact")
 	await wait_idle()
-	check(main.room.room_id == "room_03", "in the treasury with the key")
-	check(game_state.is_door_unlocked("room_01/ToRoom03"), "door is remembered as unlocked")
+	check(main.room.room_id == "palace_gallery", "the ballroom door stays shut without the red key")
+	player.global_position = Vector2(1200, 640)
+	await frames(10)
+	await tap("interact")
+	await wait_idle()
+	check(main.room.room_id == "palace_study", "the green key opens the study")
+	check(game_state.is_door_unlocked("palace_gallery/ToStudy"), "door is remembered as unlocked")
 
 	print("== Saving and loading")
 	check(save_manager.save_manual(), "manual save")
@@ -1553,17 +1781,17 @@ func _run() -> void:
 	check(not FileAccess.file_exists("user://town_palace_manual.json.tmp"), "no .tmp leftovers")
 	var saved_room: String = game_state.current_room
 	game_state.reset()
-	check(not game_state.has_key("red"), "state reset")
+	check(not game_state.has_key("green"), "state reset")
 	check(save_manager.load_path(save_manager.manual_path()), "load from manual save")
 	await wait_idle()
 	check(game_state.current_room == saved_room and main.room.room_id == saved_room, "correct room after loading")
-	check(game_state.has_key("red"), "key present after loading")
-	check(game_state.is_secret_discovered("room_02/SecretWall"), "secret passage discovered after loading")
+	check(game_state.has_key("green"), "key present after loading")
+	check(game_state.is_secret_discovered("room_02/SecretWall1"), "secret passage discovered after loading")
 
 	print("== Collected key does not reappear")
 	await main._transition("room_02", "from_room_01", false, false)
-	var red_key: Node = main.room.get_node_or_null("Items/RedKey")
-	check(red_key == null or red_key.is_queued_for_deletion(), "key is gone")
+	var green_key: Node = main.room.get_node_or_null("Items/GreenKey")
+	check(green_key == null or green_key.is_queued_for_deletion(), "key is gone")
 
 	print("== Autosave rotation")
 	for i in 5:
@@ -1645,6 +1873,7 @@ func _run() -> void:
 	await test_map(player)
 	await test_inventory(player)
 	await test_buildings(player)
+	test_palace()
 
 	print()
 	print("== No engine or script errors during the run")
