@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/treasure.tscn" id="5"]
 
 [node name="Room03" type="Node2D"]
 script = ExtResource("1")
@@ -28,11 +29,6 @@ size = Vector2(32, 640)
 [node name="Ceiling" parent="Solids" instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="Treasure" parent="Solids" instance=ExtResource("2")]
-position = Vector2(600, 600)
-size = Vector2(80, 40)
-color = Color(0.9, 0.75, 0.2, 1)
-
 [node name="Doors" type="Node2D" parent="."]
 
 [node name="ToRoom01" parent="Doors" instance=ExtResource("3")]
@@ -46,16 +42,10 @@ label = "Entrance Hall"
 [node name="Armor" parent="Items" instance=ExtResource("4")]
 position = Vector2(900, 616)
 
+[node name="Treasure" parent="Items" instance=ExtResource("5")]
+position = Vector2(640, 624)
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_room_01" type="Marker2D" parent="Spawns"]
 position = Vector2(160, 640)
-
-[node name="Congrats" type="Label" parent="."]
-offset_left = 340.0
-offset_top = 520.0
-offset_right = 940.0
-offset_bottom = 580.0
-theme_override_font_sizes/font_size = 22
-text = "Prototype goal reached – the treasure is yours!"
-horizontal_alignment = 1

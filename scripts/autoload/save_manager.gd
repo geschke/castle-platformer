@@ -1,9 +1,12 @@
 extends Node
 ## Saving and loading.
 ##
-## - Manual save: user://savegame_manual.json (F5 or menu)
-## - Autosave: 3 rotating files (autosave_0..2.json); the oldest slot is always
+## Every building has its own files, so playing one building never overwrites another:
+## - Manual save: user://<building>_manual.json (F5 or menu)
+## - Autosave: 3 rotating files (<building>_autosave_0..2.json); the oldest slot is always
 ##   overwritten. That way you can go back one or two steps in an emergency.
+## - user://progress.json: buildings cleared so far, over all games (like the settings,
+##   a new game does not touch it).
 ## - Files are written to a .tmp file first and then renamed, so a crash in the
 ##   middle of saving never leaves a half-written save behind.
 ## - The last SAFE position from GameState is saved, not the current one.
@@ -14,12 +17,17 @@ signal saved(kind: String)
 signal loaded
 
 const SAVE_VERSION := 1
-const MANUAL_PATH := "user://savegame_manual.json"
 const AUTOSAVE_SLOTS := 3
 const AUTOSAVE_INTERVAL := 30.0
 const SETTINGS_PATH := "user://settings.json"
+const PROGRESS_PATH := "user://progress.json"
+## Save files from before buildings existed; they become the town palace's files.
+const OLD_MANUAL_PATH := "user://savegame_manual.json"
+const OLD_AUTOSAVE_PATH := "user://autosave_%d.json"
 
 var autosave_enabled: bool = true
+## Ids of the buildings whose treasure was found (in any game).
+var buildings_done: Array[String] = []
 ## Set by Main once a game is running. Nothing is saved before that.
 var game_running: bool = false
 
@@ -28,6 +36,8 @@ var _timer: Timer
 
 func _ready() -> void:
 	_load_settings()
+	migrate_old_files()
+	_load_progress()
 	_timer = Timer.new()
 	_timer.wait_time = AUTOSAVE_INTERVAL
 	_timer.one_shot = false
@@ -54,12 +64,43 @@ func _load_settings() -> void:
 		autosave_enabled = bool(data["autosave_enabled"])
 
 
+# --- Progress over all games -------------------------------------------------
+
+func mark_building_done(id: String) -> void:
+	if not buildings_done.has(id):
+		buildings_done.append(id)
+		_write_json(PROGRESS_PATH, {"buildings_done": buildings_done})
+
+
+func is_building_done(id: String) -> bool:
+	return buildings_done.has(id)
+
+
+func _load_progress() -> void:
+	buildings_done = GameState._strings(_read_json(PROGRESS_PATH).get("buildings_done", []))
+
+
+## Renames save files from before buildings existed (they all belong to the town palace).
+## Never overwrites an existing file.
+func migrate_old_files() -> void:
+	var moves := {OLD_MANUAL_PATH: manual_path("town_palace")}
+	for slot in AUTOSAVE_SLOTS:
+		moves[OLD_AUTOSAVE_PATH % slot] = _autosave_path(slot, "town_palace")
+	for old in moves:
+		if FileAccess.file_exists(old) and not FileAccess.file_exists(moves[old]):
+			DirAccess.rename_absolute(old, moves[old])
+
+
 # --- Saving ------------------------------------------------------------------
+
+func manual_path(building: String = "") -> String:
+	return "user://%s_manual.json" % (GameState.building if building == "" else building)
+
 
 func save_manual() -> bool:
 	if not game_running or GameState.game_over:
 		return false
-	var ok := _write_json(MANUAL_PATH, _payload("manual"))
+	var ok := _write_json(manual_path(), _payload("manual"))
 	if ok:
 		saved.emit("manual")
 	return ok
@@ -83,11 +124,11 @@ func _payload(kind: String) -> Dictionary:
 	}
 
 
-func _autosave_path(slot: int) -> String:
-	return "user://autosave_%d.json" % slot
+func _autosave_path(slot: int, building: String = "") -> String:
+	return "user://%s_autosave_%d.json" % [GameState.building if building == "" else building, slot]
 
 
-## Use a free slot, otherwise the oldest one.
+## Use a free slot of the current building, otherwise its oldest one.
 func _next_autosave_slot() -> int:
 	var oldest_slot := 0
 	var oldest_time := INF
@@ -104,17 +145,21 @@ func _next_autosave_slot() -> int:
 
 # --- Loading -----------------------------------------------------------------
 
-## All existing saves, newest first: [{path, kind, saved_at, room}]
+## All existing saves of all buildings, newest first:
+## [{path, kind, saved_at, room, mode, building}]
 func list_saves() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var paths: Array[String] = [MANUAL_PATH]
-	for slot in AUTOSAVE_SLOTS:
-		paths.append(_autosave_path(slot))
+	var paths: Array[String] = []
+	for building in GameState.BUILDINGS:
+		paths.append(manual_path(building))
+		for slot in AUTOSAVE_SLOTS:
+			paths.append(_autosave_path(slot, building))
 	for path in paths:
 		var data := _read_json(path)
 		if _is_valid_save(data):
 			out.append({
 				"path": path,
+				"building": GameState.building_title(str(data["state"].get("building", GameState.DEFAULT_BUILDING))),
 				"kind": str(data.get("kind", "auto")),
 				"saved_at": float(data["saved_at"]),
 				"room": str(data["state"].get("current_room_title", data["state"].get("current_room", ""))),

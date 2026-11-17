@@ -136,23 +136,35 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Knoten im Raum unter `Mechanics`.
 - **Karte** (`map_view.gd`, CanvasLayer `Map` in `main.tscn`, Tab / Controller Back, Esc schließt; pausiert das Spiel,
   HUD ist so lange aus): Jeder Raum hat `map_cell` (Vector2i, Seitenansicht: x nach rechts, **y = -1 ist ein Stockwerk
-  höher**) und `map_area` (Standard `castle`, alle Räume inkl. Testräume; ein eigener Bereich erst für ein weiteres Schloss). Die Karte zeigt nur besuchte Räume
-  (`GameState.visited_rooms`) des Bereichs, in dem Arnold ist, den aktuellen Raum hervorgehoben, Arnold als Punkt.
+  höher**, eigenes Koordinatensystem pro Gebäude). Die Karte zeigt nur besuchte Räume
+  (`GameState.visited_rooms`) des Gebäudes (`building`), in dem Arnold ist, den aktuellen Raum hervorgehoben, Arnold als Punkt.
   Jeder Raum ist eine Skizze (`_scan()`): Wände (Kacheln aus `Tiles`, `Block`, unentdeckte `SecretWall`), Leitern, Seile,
   Türen und Treppen (verschlossen in der Schlüsselfarbe), Gefahren, Gitter und Zugbrücke im aktuellen Hebelzustand.
   Neue Bausteine, die auf die Karte sollen, dort eintragen.
   Verbindungen kommen aus `target_room` (Tür, Treppe) und `exit_up/down_room` (Leiter): beide besucht = Linie,
-  Ziel unbekannt = Stummel mit „?“. Ausgänge in einen anderen Bereich und Geheimwände zeigt sie nicht.
+  Ziel unbekannt = Stummel mit „?“. Ausgänge in ein anderes Gebäude und Geheimwände zeigt sie nicht.
   Alles wird aus einer Instanz der Raumszene gelesen (nicht im Baum, kein `_ready()`, zwischengespeichert), kein Spielstand. Raum auf der Karte verschieben
-  = `map_cell` im Editor ändern. Der Smoke-Test prüft, dass kein Feld eines Bereichs doppelt belegt ist.
-- **Dev-Nummer:** Jeder Raum hat `room_number` (eindeutig, prüft der Smoke-Test). In Debug-Builds (`GameState.dev_mode()`,
-  Editor und Test) steht unten links „#14  test_hazards“, auf der Karte vor dem Raumtitel. Schlossräume ab 01,
-  Testräume ab 10. Neue Räume bekommen die nächste freie Nummer.
+  = `map_cell` im Editor ändern. Der Smoke-Test prüft, dass kein Feld eines Gebäudes doppelt belegt ist.
+  `room_counts()` liefert die Raumzahl pro Gebäude (für die Gebäude-Wahl, liest per `ResourceLoader.list_directory`).
+- **Dev-Nummer:** Jeder Raum hat `room_number` (eindeutig pro Gebäude, prüft der Smoke-Test). In Debug-Builds
+  (`GameState.dev_mode()`, Editor und Test) steht unten links „#94  test_hazards“, auf der Karte vor dem Raumtitel.
+  Gebäuderäume ab 01, Testräume ab 90. Neue Räume bekommen die nächste freie Nummer ihres Gebäudes.
+- **Gebäude:** `GameState.BUILDINGS` (id → `title`, `start_room`, `start_spawn`, optional `dev_only`), jeder Raum nennt
+  sein Gebäude im Export `building` (Standard `town_palace`). `GameState.building` und `play_time` (Sekunden, zählt
+  `main._physics_process` nur im laufenden Spiel) stehen im Spielstand, alte Stände laden als `town_palace`.
+  Neues Spiel: Gebäude-Wahl (Titel, Raumzahl, „✓“ wenn geschafft) → Modus → `main.new_game(building, mode)`.
+  **Schatz** (`treasure.gd`, `scenes/treasure.tscn`, Ursprung Mitte, wie Schlüssel über `collected_items`): trägt das
+  Gebäude in `SaveManager.buildings_done` ein (`user://progress.json`, über alle Spiele, ein neues Spiel löscht es nicht),
+  Signal `GameState.building_cleared` → Main speichert und öffnet nach `CLEARED_VIEW_DELAY` die Endansicht
+  (`Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
+  (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
+  Eine Tür mit `dev_only = true` gibt es nur im Debug-Build (im Release entfernt sie sich, die Karte lässt sie weg).
 - Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp` und `test_mechanics`
-  (Greybox), erreichbar über die Treppe „Test room“ in `room_01` nach unten in `test_climb_upper` (#11). Von dort
+  (Greybox, Gebäude `test`, Nummern 90 bis 95), erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build) oder
+  die Treppe „Test room“ (`dev_only`) in `room_01` nach unten in `test_climb_upper` (#91). Von dort
   Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
-  „Stomp“) und die Leiter hinunter nach `test_climb` (#10), dort Tür „Enemies“
-  (dort rechts Tür „Stomp“). Auf der Karte liegen sie unter der Eingangshalle (gleicher Bereich `castle`).
+  „Stomp“) und die Leiter hinunter nach `test_climb` (#90), dort Tür „Enemies“
+  (dort rechts Tür „Stomp“). Über die Treppe betreten bleibt der Spielstand beim Stadtschloss, die Karte zeigt die Testräume.
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
   Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Bisher ist nur `room_01` umgebaut,
@@ -167,6 +179,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 
 - Speichern überall möglich, Autosave als Standard, in den Optionen abschaltbar.
 - Autosave: bei Raumwechsel, alle 30 s und beim Beenden. Drei rotierende Slots, der älteste wird überschrieben.
+- **Pro Gebäude eigene Dateien:** `user://<building>_manual.json`, `user://<building>_autosave_0..2.json`. Die Ladeliste zeigt
+  alle Gebäude, beim Spielstart wird der neueste Stand über alle Gebäude geladen. Alte Dateien (`savegame_manual.json`,
+  `autosave_N.json`) werden beim Start einmalig zu `town_palace_*` umbenannt (`migrate_old_files()`, überschreibt nie).
+- Geschaffte Gebäude stehen getrennt in `user://progress.json` (nicht im Spielstand).
 - Gespeichert wird immer die **letzte sichere Position** (Figur stand stabil am Boden), nicht die aktuelle.
 - Dateien werden erst als `.tmp` geschrieben und dann umbenannt. Beim Laden wird bei Defekt auf `.tmp` zurückgegriffen.
 - Nach dem Laden kein sofortiger Autosave.
@@ -270,7 +286,7 @@ godot --headless --path . -s tests/smoke_test.gd
 
 - `godot` ist bei Ralf eine `godot.cmd`, die auf die `_console`-Exe zeigt. Die Datei **nicht umbenennen**,
   der Starter sucht sich die normale exe über seinen eigenen Namen.
-- Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts.
+- Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts (auch `progress.json`).
 - Jeder Engine- oder Skriptfehler während des Laufs (`SCRIPT ERROR`, `push_error`) macht den Test rot (`ErrorLog`,
   ein `Logger`, ab Godot 4.5). Warnungen zählen nicht. Bricht `_run()` selbst durch einen Fehler ab, beendet ein
   Watchdog den Test nach `WATCHDOG_SECONDS` (300 s, normaler Lauf ca. 100 s) als fehlgeschlagen, statt zu hängen.
@@ -489,7 +505,12 @@ Heute gibt es `GameState.keys` (Farben, nie verbraucht: ein Schlüssel öffnet a
 6. Tests: `add_key` und Tür mit `required_key` für jede Farbe aus `KEY_COLORS`, Gegenstände überstehen `to_dict`/`from_dict`, alter
    Spielstand ohne `items` lädt, Gegenstand erscheint nach dem Einsammeln nicht wieder, unbekannte id wird verworfen.
 
-### Teil 2: Gebäude-System
+### Teil 2: Gebäude-System (erledigt)
+
+Umgesetzt mit einer Abweichung (Entscheidung Ralf 17.11.2026): `buildings_done` steht nicht im Spielstand, sondern in
+`user://progress.json` (Spielstände sind pro Gebäude getrennt, das Häkchen soll über alle Spiele gelten). `castle` und
+`fortress` kommen erst in `BUILDINGS`, wenn ihre Räume existieren. Testräume behalten ihre `map_cell` (eigenes Gebäude,
+eigene Koordinaten).
 
 1. **Daten:** `GameState.BUILDINGS` (id → `{title, start_room, start_spawn}`), `GameState.building` (aktuelles Gebäude) und
    `GameState.buildings_done: Array[String]`, beides im Spielstand. Alte Stände laden als `town_palace`. Jeder Raum hat

@@ -305,7 +305,7 @@ func test_rules(player: CharacterBody2D) -> void:
 	check(coin == null or coin.is_queued_for_deletion(), "collected coin does not reappear")
 	check(save_manager.save_manual(), "manual save with coins")
 	game_state.reset()
-	save_manager.load_path(save_manager.MANUAL_PATH)
+	save_manager.load_path(save_manager.manual_path())
 	await wait_idle()
 	check(game_state.coins == 2 and game_state.mode == "beginner" and game_state.lives == 5,
 			"mode, lives and coins survive saving and loading")
@@ -357,7 +357,7 @@ func test_rules(player: CharacterBody2D) -> void:
 	check(not save_manager.autosave() and not save_manager.save_manual(), "nothing is saved in game over")
 	main.menu._unhandled_input(_pause_event())
 	check(main.menu.visible, "Esc does not close the game over screen")
-	main.menu._on_load_pressed(save_manager.MANUAL_PATH)
+	main.menu._on_load_pressed(save_manager.manual_path())
 	await wait_idle()
 	check(not game_state.game_over and not paused and game_state.lives == 5, "loading ends the game over")
 	await frames(20)
@@ -1000,27 +1000,34 @@ func test_map(_player: CharacterBody2D) -> void:
 		if file.get_extension() != "tscn":
 			continue
 		var info: Dictionary = map.read_room(file.get_basename())
-		var key := "%s %s" % [info["area"], info["cell"]]
+		var key := "%s %s" % [info["building"], info["cell"]]
 		if used.has(key):
 			unique = false
 			print("        %s and %s share %s" % [used[key], file.get_basename(), key])
 		used[key] = file.get_basename()
-	check(unique, "no two rooms of a map area share a cell")
+	check(unique, "no two rooms of a building share a cell")
 	var numbers := {}
 	var numbers_ok := true
 	for file in DirAccess.get_files_at("res://scenes/rooms/"):
 		if file.get_extension() == "tscn":
-			var n: int = map.read_room(file.get_basename())["number"]
-			if n <= 0 or numbers.has(n):
+			var info: Dictionary = map.read_room(file.get_basename())
+			var key := "%s %d" % [info["building"], info["number"]]
+			if info["number"] <= 0 or numbers.has(key):
 				numbers_ok = false
-				print("        room number %d of %s is missing or used twice" % [n, file.get_basename()])
-			numbers[n] = true
-	check(numbers_ok, "every room has its own dev number")
+				print("        room number %s of %s is missing or used twice" % [key, file.get_basename()])
+			numbers[key] = true
+			if not game_state.BUILDINGS.has(info["building"]):
+				numbers_ok = false
+				print("        %s belongs to the unknown building '%s'" % [file.get_basename(), info["building"]])
+			if info["building"] == "test" and info["number"] < 90:
+				numbers_ok = false
+				print("        test room %s has number %d (test rooms from 90 on)" % [file.get_basename(), info["number"]])
+	check(numbers_ok, "every room belongs to a known building and has its own dev number there")
 	check(main.hud._dev_label.text.begins_with("#") and main.hud._dev_label.visible,
 			"the dev label shows the room number (debug build)")
 	var r01: Dictionary = map.read_room("room_01")
-	check(r01["area"] == "castle" and r01["cell"] == Vector2i.ZERO and r01["title"] == "Entrance Hall",
-			"room_01 is read from its scene (area, cell, title)")
+	check(r01["building"] == "town_palace" and r01["cell"] == Vector2i.ZERO and r01["title"] == "Entrance Hall",
+			"room_01 is read from its scene (building, cell, title)")
 	check(r01["exits"].has("room_02") and r01["exits"].has("test_climb_upper"), "exits are read from doors and stairs")
 	check(map.read_room("test_climb")["exits"].has("test_climb_upper"), "ladder exits count as exits")
 	check(map.read_room("does_not_exist").is_empty(), "a missing room gives no map data")
@@ -1049,26 +1056,25 @@ func test_map(_player: CharacterBody2D) -> void:
 	check(m1["rooms"] == ["room_01"], "only visited rooms are shown")
 	check(m1["stubs"].has(["room_01", "room_02"]) and m1["stubs"].has(["room_01", "room_03"]),
 			"doors into unvisited rooms are stubs")
-	check(m1["stubs"].has(["room_01", "test_climb_upper"]), "the test stairs lead down on the map")
+	check(not m1["stubs"].has(["room_01", "test_climb_upper"]), "the test stairs lead into another building: no stub")
 	var other: Dictionary = script.connections({
-		"a": {"area": "x", "cell": Vector2i(0, 0), "exits": ["b"]},
-		"b": {"area": "y", "cell": Vector2i(0, 1), "exits": ["a"]}}, ["a", "b"], "x")
+		"a": {"building": "x", "cell": Vector2i(0, 0), "exits": ["b"]},
+		"b": {"building": "y", "cell": Vector2i(0, 1), "exits": ["a"]}}, ["a", "b"], "x")
 	check(other["rooms"] == ["a"] and other["stubs"].is_empty() and other["links"].is_empty(),
-			"exits into another map area are left out")
+			"exits into another building are left out")
 	var m2: Dictionary = map.build(["room_01", "room_02"], "room_02")
 	check(m2["links"] == [["room_01", "room_02"]], "two visited rooms are linked once")
 	check(not m2["stubs"].has(["room_01", "room_02"]) and m2["stubs"].has(["room_01", "room_03"]),
 			"a visited room is no stub any more")
 	var m3: Dictionary = map.build(["room_01", "test_climb_upper", "test_hazards"], "test_hazards")
-	check(m3["rooms"] == ["room_01", "test_climb_upper", "test_hazards"],
-			"one map: the entrance hall stays when entering the test rooms")
-	check(m3["links"].has(["room_01", "test_climb_upper"]), "entrance hall and upper test floor are linked")
-	var lay3: Dictionary = script.layout(m3["cells"], Rect2(0, 0, 1000, 500))
-	check(lay3["rects"]["test_climb_upper"].position.y > lay3["rects"]["room_01"].end.y,
-			"the room down the stairs is below the entrance hall")
+	check(m3["rooms"] == ["test_climb_upper", "test_hazards"] and m3["building"] == "test",
+			"the map only shows rooms of the current building")
+	check(m3["links"].has(["test_climb_upper", "test_hazards"]), "rooms of the test building are linked")
+	var m4: Dictionary = map.build(["room_01", "test_climb_upper"], "room_01")
+	check(m4["rooms"] == ["room_01"], "back in the town palace the test rooms are not on its map")
 	var twice: Dictionary = script.connections({
-		"a": {"area": "x", "cell": Vector2i(0, 0), "exits": ["b", "b"]},
-		"b": {"area": "x", "cell": Vector2i(1, 0), "exits": ["a"]}}, ["a"], "x")
+		"a": {"building": "x", "cell": Vector2i(0, 0), "exits": ["b", "b"]},
+		"b": {"building": "x", "cell": Vector2i(1, 0), "exits": ["a"]}}, ["a"], "x")
 	check(twice["stubs"] == [["a", "b"]], "two doors into the same room give one stub")
 	var doors_to_hazards := 0
 	for item in map.read_room("test_mechanics")["sketch"]:
@@ -1244,7 +1250,7 @@ func test_inventory(player: CharacterBody2D) -> void:
 	check(again == null or again.is_queued_for_deletion(), "the item does not come back after leaving the room")
 	check(save_manager.save_manual(), "save with an item")
 	game_state.reset("relaxed")
-	check(save_manager.load_path(save_manager.MANUAL_PATH), "load it again")
+	check(save_manager.load_path(save_manager.manual_path()), "load it again")
 	await wait_idle()
 	again = main.room.get_node_or_null("Items/TestItem")
 	check(game_state.has_item("test_item") and (again == null or again.is_queued_for_deletion()),
@@ -1279,6 +1285,169 @@ func test_inventory(player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+func test_buildings(player: CharacterBody2D) -> void:
+	var menu: CanvasLayer = main.menu
+	save_manager.buildings_done.clear()
+	DirAccess.remove_absolute("user://progress.json")
+
+	print("== Buildings: data")
+	for id in game_state.BUILDINGS:
+		var data: Dictionary = game_state.BUILDINGS[id]
+		var path := "res://scenes/rooms/%s.tscn" % data.get("start_room", "")
+		var ok := data.has("title") and ResourceLoader.exists(path)
+		if ok:
+			var r: Node = (load(path) as PackedScene).instantiate()
+			ok = r.building == id and r.get_node_or_null("Spawns/" + str(data.get("start_spawn", ""))) != null
+			r.free()
+		check(ok, "building '%s': title, start room and start spawn exist" % id)
+	check(game_state.menu_buildings().has("town_palace") and game_state.menu_buildings().has("test"),
+			"the menu lists the town palace and (debug build) the test rooms")
+	check(game_state.format_play_time(75.0) == "1:15" and game_state.format_play_time(3725.0) == "1:02:05",
+			"play time is formatted as m:ss or h:mm:ss")
+
+	print("== Buildings: save game")
+	game_state.reset("relaxed", "test")
+	check(game_state.building == "test" and game_state.current_room == "test_climb_upper",
+			"a new game starts in the start room of its building")
+	game_state.play_time = 123.5
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset()
+	game_state.from_dict(d)
+	check(game_state.building == "test" and is_equal_approx(game_state.play_time, 123.5),
+			"building and play time survive saving and loading")
+	d.erase("building")
+	d.erase("play_time")
+	game_state.from_dict(d)
+	check(game_state.building == "town_palace" and game_state.play_time == 0.0,
+			"an old save game without building loads as the town palace")
+	game_state.reset("relaxed", "nowhere")
+	check(game_state.building == "town_palace", "an unknown building becomes the town palace")
+
+	print("== Buildings: separate save files")
+	game_state.reset("relaxed", "town_palace")
+	await main._transition("room_01", "start", false, false)
+	check(save_manager.save_manual() and FileAccess.file_exists("user://town_palace_manual.json"),
+			"the town palace saves into its own file")
+	var palace_files := {}
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with("town_palace_"):
+			palace_files[f] = FileAccess.get_file_as_string("user://" + f)
+	game_state.reset("relaxed", "test")
+	await main._transition("test_climb_upper", "from_room_01", false, false)
+	for i in 4:
+		save_manager.autosave()
+	save_manager.save_manual()
+	var unchanged := true
+	for f in palace_files:
+		unchanged = unchanged and FileAccess.get_file_as_string("user://" + f) == palace_files[f]
+	check(unchanged and not palace_files.is_empty(), "saving in the test building leaves the town palace files alone")
+	check(FileAccess.file_exists("user://test_autosave_2.json") and FileAccess.file_exists("user://test_manual.json"),
+			"the test building has its own autosave slots and manual save")
+	var titles := []
+	for e in save_manager.list_saves():
+		if not titles.has(e["building"]):
+			titles.append(e["building"])
+	check(titles.has("Town Palace") and titles.has("Test Rooms"), "the load list shows the saves of all buildings")
+	menu._open()
+	menu._show_load()
+	check(_labels_text(menu._load_box).contains("Load Game") and menu._load_box.get_children().any(
+			func(c: Node) -> bool: return c is Button and c.text.begins_with("Test Rooms · ")),
+			"load list entries start with the building title")
+	menu._close()
+
+	print("== Buildings: old save files are taken over")
+	DirAccess.remove_absolute("user://town_palace_manual.json")
+	var old := FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
+	old.store_string(JSON.stringify({"version": 1, "saved_at": 5.0, "state": {"current_room": "room_02"}}))
+	old.close()
+	save_manager.migrate_old_files()
+	check(FileAccess.file_exists("user://town_palace_manual.json") and not FileAccess.file_exists("user://savegame_manual.json"),
+			"savegame_manual.json becomes town_palace_manual.json")
+	old = FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
+	old.store_string("{}")
+	old.close()
+	save_manager.migrate_old_files()
+	check(FileAccess.get_file_as_string("user://town_palace_manual.json").contains("room_02")
+			and FileAccess.file_exists("user://savegame_manual.json"), "an existing file is never overwritten")
+	DirAccess.remove_absolute("user://savegame_manual.json")
+
+	print("== Buildings: play time")
+	await wait_idle()
+	var t0: float = game_state.play_time
+	await frames(60)
+	check(game_state.play_time - t0 > 0.8, "play time counts while playing (+%.2f s)" % (game_state.play_time - t0))
+	menu._open()
+	var t1: float = game_state.play_time
+	await frames(60)
+	check(game_state.play_time == t1, "play time stands still in the menu")
+	menu._close()
+
+	print("== Buildings: new game via building and mode")
+	menu._open()
+	menu._show_buildings()
+	check(menu._building_box.visible and menu._building_box.get_children().any(
+			func(c: Node) -> bool: return c is Button and c.text == "Back"), "from the pause menu there is a way back")
+	menu._on_building_chosen("test")
+	menu._on_mode_chosen("relaxed")
+	await wait_idle()
+	check(game_state.building == "test" and main.room.room_id == "test_climb_upper" and not paused,
+			"the test building starts in its start room")
+	menu._open()
+	menu._show_buildings()
+	menu._on_building_chosen("town_palace")
+	menu._on_mode_chosen("beginner")
+	await wait_idle()
+	check(game_state.building == "town_palace" and main.room.room_id == "room_01" and game_state.mode == "beginner",
+			"the town palace starts in the entrance hall")
+	check(main.room.get_node_or_null("Doors/ToTestClimb") != null, "the test stairs exist in the debug build")
+
+	print("== Buildings: treasure and end view")
+	await main._transition("room_03", "from_room_01", false, false)
+	var treasure: Node = main.room.get_node("Items/Treasure")
+	await place(player, Vector2(treasure.position.x, 640))
+	check(save_manager.is_building_done("town_palace"), "the treasure clears the town palace")
+	check(FileAccess.get_file_as_string("user://progress.json").contains("town_palace"), "progress.json remembers it")
+	check(main.hud._toast.text == "Town Palace cleared!", "message: %s" % main.hud._toast.text)
+	await create_timer(main.CLEARED_VIEW_DELAY + 0.3).timeout
+	check(menu.visible and paused and menu._cleared_box.visible, "the end view opens and pauses the game")
+	var end_text := _labels_text(menu._cleared_box)
+	check(end_text.contains("You cleared Town Palace") and end_text.contains("Coins:") and end_text.contains("Time:"),
+			"it shows title, coins and play time")
+	menu._unhandled_input(_pause_event())
+	check(menu._cleared_box.visible, "Esc does not close the end view")
+	menu._close()  # Keep exploring
+	await frames(5)
+	check(not paused and player.controls_enabled, "Keep exploring: the game goes on")
+	await main._transition("room_03", "from_room_01", false, false)
+	var again: Node = main.room.get_node_or_null("Items/Treasure")
+	check(again == null or again.is_queued_for_deletion(), "the treasure does not come back")
+	menu._open()
+	menu._show_buildings()
+	check(menu._building_box.get_children().any(func(c: Node) -> bool:
+			return c is Button and c.text.begins_with("Town Palace") and c.text.ends_with("✓")),
+			"the building list shows a check mark for the cleared building")
+	menu._close()
+	save_manager.buildings_done.clear()
+	save_manager._load_progress()
+	check(save_manager.is_building_done("town_palace"), "the progress is read back from progress.json")
+
+	print("== Buildings: main menu")
+	await wait_idle()
+	menu._open()
+	menu._on_main_menu_pressed()
+	check(menu._main_box.visible and paused and not save_manager.game_running, "Main menu saves and stops the game")
+	check(not save_manager.autosave(), "nothing is saved while the main menu is open")
+	menu._unhandled_input(_pause_event())
+	check(menu._main_box.visible, "Esc does not close the main menu")
+	await tap("inventory")
+	check(menu._main_box.visible, "no inventory from the main menu")
+	menu._show_load()
+	menu._on_load_pressed(save_manager.list_saves()[0]["path"])
+	await wait_idle()
+	check(save_manager.game_running and not paused and not menu.visible, "loading from the main menu resumes the game")
+	await frames(2)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -1295,9 +1464,16 @@ func _run() -> void:
 	await frames(10)
 	var player: CharacterBody2D = main.player
 
-	print("== First start: choose a mode")
-	check(main.menu.visible and paused and main.menu._mode_box.visible, "mode selection is shown")
-	check(not main.menu._mode_back.visible, "no way back on the very first start")
+	print("== First start: choose building and mode")
+	check(main.menu.visible and paused and main.menu._building_box.visible, "building selection is shown")
+	var first_texts := _labels_text(main.menu._building_box)
+	var first_buttons: Array = main.menu._building_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	check(first_buttons.size() == game_state.menu_buildings().size(), "one button per building, no way back on the very first start")
+	check(first_buttons[0].text.begins_with("Town Palace") and first_buttons[0].text.contains("rooms"),
+			"buildings show title and room count ('%s')" % first_buttons[0].text)
+	check(first_texts.contains("New Game"), "the view is titled New Game")
+	main.menu._on_building_chosen("town_palace")
+	check(main.menu._mode_box.visible and main.menu._mode_title.text.contains("Town Palace"), "then the mode selection")
 	main.menu._on_mode_chosen("beginner")
 	await wait_idle()
 	await frames(30)
@@ -1373,12 +1549,12 @@ func _run() -> void:
 
 	print("== Saving and loading")
 	check(save_manager.save_manual(), "manual save")
-	check(FileAccess.file_exists("user://savegame_manual.json"), "savegame_manual.json exists")
-	check(not FileAccess.file_exists("user://savegame_manual.json.tmp"), "no .tmp leftovers")
+	check(FileAccess.file_exists("user://town_palace_manual.json"), "town_palace_manual.json exists")
+	check(not FileAccess.file_exists("user://town_palace_manual.json.tmp"), "no .tmp leftovers")
 	var saved_room: String = game_state.current_room
 	game_state.reset()
 	check(not game_state.has_key("red"), "state reset")
-	check(save_manager.load_path(save_manager.MANUAL_PATH), "load from manual save")
+	check(save_manager.load_path(save_manager.manual_path()), "load from manual save")
 	await wait_idle()
 	check(game_state.current_room == saved_room and main.room.room_id == saved_room, "correct room after loading")
 	check(game_state.has_key("red"), "key present after loading")
@@ -1395,15 +1571,15 @@ func _run() -> void:
 		await create_timer(0.05).timeout
 	var count := 0
 	for slot in 3:
-		if FileAccess.file_exists("user://autosave_%d.json" % slot):
+		if FileAccess.file_exists("user://town_palace_autosave_%d.json" % slot):
 			count += 1
 	check(count == 3, "exactly 3 autosave slots used (%d)" % count)
-	check(not FileAccess.file_exists("user://autosave_3.json"), "no fourth slot")
+	check(not FileAccess.file_exists("user://town_palace_autosave_3.json"), "no fourth slot")
 	save_manager.set_autosave_enabled(false)
-	var before := FileAccess.get_modified_time("user://autosave_0.json")
+	var before := FileAccess.get_modified_time("user://town_palace_autosave_0.json")
 	check(not save_manager.autosave(), "autosave can be turned off")
 	save_manager.set_autosave_enabled(true)
-	check(FileAccess.get_modified_time("user://autosave_0.json") == before, "nothing changes while autosave is off")
+	check(FileAccess.get_modified_time("user://town_palace_autosave_0.json") == before, "nothing changes while autosave is off")
 
 	print("== Safe position when saving mid-jump")
 	var floor_pos: Vector2 = game_state.player_position
@@ -1411,7 +1587,7 @@ func _run() -> void:
 	await frames(15)
 	check(not player.is_on_floor(), "player is in the air")
 	save_manager.save_manual()
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://savegame_manual.json"))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://town_palace_manual.json"))
 	var p: Array = data["state"]["player_position"]
 	check(absf(float(p[1]) - floor_pos.y) < 1.0, "the floor position is saved, not the air position")
 	Input.action_release("jump")
@@ -1431,7 +1607,7 @@ func _run() -> void:
 	check(game_state.has_key("blue"), "F9 during the fade was ignored")
 
 	print("== Broken files")
-	var f := FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
+	var f := FileAccess.open("user://town_palace_manual.json", FileAccess.WRITE)
 	f.store_string("{ this is not json")
 	f.close()
 	var entries: Array = save_manager.list_saves()
@@ -1468,6 +1644,7 @@ func _run() -> void:
 	await test_visual(player)
 	await test_map(player)
 	await test_inventory(player)
+	await test_buildings(player)
 
 	print()
 	print("== No engine or script errors during the run")

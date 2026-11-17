@@ -12,10 +12,21 @@ signal toast(text: String)
 signal room_change_requested(room_id: String, spawn: String)
 ## A lever was pulled (gates and drawbridges listen).
 signal switch_changed(id: String, on: bool)
+## The treasure of the current building was taken (Main shows the end view).
+signal building_cleared
 
-const DEFAULT_ROOM := "room_01"
+## Fallback spawn name when a spawn is missing.
 const DEFAULT_SPAWN := "start"
 const DEFAULT_MODE := "beginner"
+const DEFAULT_BUILDING := "town_palace"
+
+## Buildings, chosen in the main menu. Every room names its building (room.gd `building`).
+## Each building has its own save files and its own map coordinates.
+##   dev_only: only listed in debug builds
+const BUILDINGS := {
+	"town_palace": {"title": "Town Palace", "start_room": "room_01", "start_spawn": "start"},
+	"test": {"title": "Test Rooms", "start_room": "test_climb_upper", "start_spawn": "from_room_01", "dev_only": true},
+}
 
 ## Game modes. The ONLY place where these numbers live.
 ##   lives:             starting lives, -1 = infinite
@@ -45,7 +56,8 @@ const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
 }
 
-var current_room: String = DEFAULT_ROOM
+var building: String = DEFAULT_BUILDING
+var current_room: String = BUILDINGS[DEFAULT_BUILDING]["start_room"]
 var current_room_title: String = ""
 ## Last safe position (player stood steadily on the ground). Used when saving,
 ## so you never resume mid-jump or inside a hazard.
@@ -72,6 +84,8 @@ var enemy_rolls: Dictionary = {}
 var enemy_speeds: Dictionary = {}
 ## Defeated enemies: "<room_id>/<node name>" -> [x, y] where it left its coin.
 var defeated_enemies: Dictionary = {}
+## Seconds actually played (counted by Main only while the game runs).
+var play_time: float = 0.0
 ## Own random generator for the enemy rolls, so tests can seed it.
 var rng := RandomNumberGenerator.new()
 ## Not saved: while true nothing is saved at all (otherwise the way back via
@@ -79,8 +93,10 @@ var rng := RandomNumberGenerator.new()
 var game_over: bool = false
 
 
-func reset(new_mode: String = DEFAULT_MODE) -> void:
+func reset(new_mode: String = DEFAULT_MODE, new_building: String = DEFAULT_BUILDING) -> void:
 	mode = new_mode if MODES.has(new_mode) else DEFAULT_MODE
+	building = new_building if BUILDINGS.has(new_building) else DEFAULT_BUILDING
+	play_time = 0.0
 	lives = MODES[mode]["lives"]
 	coins = 0
 	armor_hits = 0
@@ -89,7 +105,7 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	defeated_enemies = {}
 	enemy_speeds = {}
 	game_over = false
-	current_room = DEFAULT_ROOM
+	current_room = start_room()
 	current_room_title = ""
 	player_position = Vector2.ZERO
 	has_position = false
@@ -101,6 +117,38 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	switches = {}
 	visited_rooms = []
 	stats_changed.emit()
+
+
+# --- Buildings ---------------------------------------------------------------
+
+func start_room() -> String:
+	return BUILDINGS[building]["start_room"]
+
+
+func start_spawn() -> String:
+	return BUILDINGS[building]["start_spawn"]
+
+
+func building_title(id: String = "") -> String:
+	return str(BUILDINGS.get(building if id == "" else id, {}).get("title", id))
+
+
+## Buildings shown in the menu: dev_only ones only in debug builds.
+func menu_buildings() -> Array[String]:
+	var out: Array[String] = []
+	for id in BUILDINGS:
+		if dev_mode() or not BUILDINGS[id].get("dev_only", false):
+			out.append(id)
+	return out
+
+
+## "1:02:03" or "2:03"
+@warning_ignore("integer_division")
+static func format_play_time(seconds: float) -> String:
+	var s := int(seconds)
+	if s >= 3600:
+		return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+	return "%d:%02d" % [s / 60, s % 60]
 
 
 # --- Mode, lives, coins ------------------------------------------------------
@@ -315,12 +363,16 @@ func to_dict() -> Dictionary:
 		"enemy_rolls": enemy_rolls,
 		"defeated_enemies": defeated_enemies,
 		"enemy_speeds": enemy_speeds,
+		"building": building,
+		"play_time": play_time,
 	}
 
 
 func from_dict(d: Dictionary) -> void:
-	# Old saves without mode/lives/coins load as beginner with full lives.
-	reset(str(d.get("mode", DEFAULT_MODE)))
+	# Old saves without mode/lives/coins load as beginner with full lives,
+	# without a building as the town palace.
+	reset(str(d.get("mode", DEFAULT_MODE)), str(d.get("building", DEFAULT_BUILDING)))
+	play_time = maxf(float(d.get("play_time", 0.0)), 0.0)
 	lives = int(d.get("lives", lives))
 	coins = int(d.get("coins", 0))
 	armor_hits = maxi(int(d.get("armor_hits", 0)), 0)
@@ -339,7 +391,7 @@ func from_dict(d: Dictionary) -> void:
 			var p: Variant = defeated[id]
 			if p is Array and p.size() == 2:
 				defeated_enemies[str(id)] = [float(p[0]), float(p[1])]
-	current_room = str(d.get("current_room", DEFAULT_ROOM))
+	current_room = str(d.get("current_room", start_room()))
 	current_room_title = str(d.get("current_room_title", ""))
 	var p: Variant = d.get("player_position", null)
 	if p is Array and p.size() == 2:

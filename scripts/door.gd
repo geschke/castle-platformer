@@ -13,11 +13,16 @@ extends Area2D
 @export var required_key: String = ""
 ## Caption above the door (greybox helper only).
 @export var label: String = ""
+## Only in debug builds (editor, smoke test): in release exports the door removes itself.
+@export var dev_only: bool = false
 
 var _player_inside: bool = false
 
 
 func _ready() -> void:
+	if dev_only and not GameState.dev_mode():
+		queue_free()
+		return
 	collision_layer = 0
 	collision_mask = 2
 	if required_key != "" and not GameState.is_key_color(required_key):

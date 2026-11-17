@@ -34,7 +34,8 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   Testraum „Enemies“.
 - Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
-- Drei Testräume: Eingangshalle, Bibliothek, Schatzkammer.
+- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss (Eingangshalle, Bibliothek, Schatzkammer):
+  Wer den Schatz findet, hat das Gebäude geschafft und darf weiter erkunden.
 - Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.
 - Leitern (auch über Raumgrenzen), Treppen und Seile. Testraum über die Treppe „Test room“
   in der Eingangshalle. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
@@ -52,8 +53,10 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   aktuelle. So landet man nach dem Laden nie mitten im Sprung über einer Gefahr.
 - Geschrieben wird erst in eine `.tmp`-Datei und dann umbenannt, ein Absturz beim Speichern
   zerstört keinen Spielstand.
-- Gegner werden nicht gespeichert, sie starten beim Betreten eines Raums neu.
-- Beim Spielstart wird automatisch der neueste Stand geladen.
+- Jedes Gebäude hat eigene Spielstände (`<gebäude>_manual.json`, `<gebäude>_autosave_0..2.json`).
+  Geschaffte Gebäude stehen in `progress.json`.
+- Beim Spielstart wird automatisch der neueste Stand geladen (über alle Gebäude).
+- Im Pausenmenü führt „Main menu“ (nach dem Speichern) zum Hauptmenü, z. B. um das Gebäude zu wechseln.
 - Speicherort: der `user://`-Ordner des Projekts (in Godot: *Projekt → Projektdatenordner öffnen*).
 
 ## Aufbau

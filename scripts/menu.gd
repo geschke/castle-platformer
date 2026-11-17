@@ -1,13 +1,16 @@
 extends CanvasLayer
-## Menu with five views:
-##   pause     (Esc): Resume, Inventory, Save, Load, Autosave on/off, New Game, Quit
+## Menu with these views:
+##   pause     (Esc): Resume, Inventory, Save, Load, Autosave on/off, New Game, Main menu, Quit
 ##   inventory (I or from the pause menu): lives, coins, armor, keys, items
-##   load      list of save games
-##   mode      choose the game mode for a new game (also shown on the very first start)
+##   load      list of save games (all buildings)
+##   buildings choose the building for a new game (also shown on the very first start)
+##   mode      then choose the game mode
 ##   game_over New Game, Load, Quit (quitting does NOT autosave here)
+##   main      main menu: New Game, Load, Quit (nothing is saved while it is open)
+##   cleared   end view after taking a building's treasure: Keep exploring, Main menu
 ## Keeps running while the game is paused (process_mode = Always in main.tscn).
 
-signal new_game_requested(mode: String)
+signal new_game_requested(building: String, mode: String)
 
 const ItemPickup := preload("res://scripts/item_pickup.gd")
 const INVENTORY_WIDTH := 480.0
@@ -17,14 +20,19 @@ const INVENTORY_ROW_HEIGHT := 52.0
 var _pause_box: VBoxContainer
 var _inventory_box: VBoxContainer
 var _load_box: VBoxContainer
+var _building_box: VBoxContainer
 var _mode_box: VBoxContainer
+var _mode_title: Label
 var _over_box: VBoxContainer
+var _main_box: VBoxContainer
+var _cleared_box: VBoxContainer
 var _autosave_check: CheckButton
-var _mode_back: Button
-## The view that "Back" returns to: "pause" or "game_over".
+## The view that "Back" returns to: "pause", "game_over", "main" or "" (first start: none).
 var _home: String = "pause"
-## Game over or first start: Esc does not close the menu.
+## Game over, first start, main menu, end view: Esc does not close the menu.
 var _locked: bool = false
+## Building chosen for the next new game.
+var _chosen_building: String = GameState.DEFAULT_BUILDING
 ## The inventory was opened with I during the game: closing it resumes the game.
 var _inventory_direct: bool = false
 
@@ -82,43 +90,61 @@ func _build() -> void:
 	_autosave_check.text = "Autosave"
 	_autosave_check.toggled.connect(func(on: bool) -> void: SaveManager.set_autosave_enabled(on))
 	_pause_box.add_child(_autosave_check)
-	_add_button(_pause_box, "New Game", _show_mode)
+	_add_button(_pause_box, "New Game", _show_buildings)
+	_add_button(_pause_box, "Main menu", _on_main_menu_pressed)
 	_add_button(_pause_box, "Quit", _on_quit_pressed)
 
 	_mode_box = _make_box(stack, "New Game")
+	_mode_title = _mode_box.get_child(0)
 	for mode in GameState.MODES:
 		var text: String = {
 			"relaxed": "Relaxed – no enemies, infinite lives",
 			"beginner": "Beginner – 5 lives",
 		}.get(mode, GameState.MODES[mode]["title"])
 		_add_button(_mode_box, text, _on_mode_chosen.bind(mode))
-	_mode_back = _add_button(_mode_box, "Back", _show_home)
+	_add_button(_mode_box, "Back", _show_buildings)
 
 	_over_box = _make_box(stack, "Game Over")
-	_add_button(_over_box, "New Game", _show_mode)
+	_add_button(_over_box, "New Game", _show_buildings)
 	_add_button(_over_box, "Load …", _show_load)
 	_add_button(_over_box, "Quit", func() -> void: get_tree().quit())  # no autosave in game over
 
-	_load_box = VBoxContainer.new()
-	_load_box.add_theme_constant_override("separation", 10)
-	stack.add_child(_load_box)
+	_main_box = _make_box(stack, "Main Menu")
+	_add_button(_main_box, "New Game", _show_buildings)
+	_add_button(_main_box, "Load …", _show_load)
+	_add_button(_main_box, "Quit", func() -> void: get_tree().quit())  # saved when it opened
 
-	_inventory_box = VBoxContainer.new()
-	_inventory_box.add_theme_constant_override("separation", 10)
-	stack.add_child(_inventory_box)
+	# Rebuilt every time they are shown:
+	_load_box = _make_box(stack, "")
+	_inventory_box = _make_box(stack, "")
+	_building_box = _make_box(stack, "")
+	_cleared_box = _make_box(stack, "")
 	_show_only(null)
 
 
+## A view: a box with a big title (an empty title_text gives an empty box to fill later).
 func _make_box(parent: Control, title_text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	parent.add_child(box)
+	if title_text != "":
+		_add_title(box, title_text)
+	return box
+
+
+func _add_title(box: VBoxContainer, title_text: String) -> Label:
 	var title := Label.new()
 	title.text = title_text
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
 	box.add_child(title)
-	return box
+	return title
+
+
+func _clear(box: VBoxContainer) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
 
 
 func _add_button(parent: Control, text: String, callback: Callable) -> Button:
@@ -130,7 +156,7 @@ func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 
 
 func _show_only(box: VBoxContainer) -> void:
-	for b in [_pause_box, _inventory_box, _load_box, _mode_box, _over_box]:
+	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box]:
 		b.visible = b == box
 	if box != null:
 		for child in box.get_children():
@@ -151,13 +177,42 @@ func _open() -> void:
 	_show_main()
 
 
-## Very first start without any save game: choose a mode, no way back.
+## Very first start without any save game: choose building and mode, no way back.
 func open_first_start() -> void:
 	visible = true
 	get_tree().paused = true
+	_home = ""
 	_locked = true
-	_show_mode()
-	_mode_back.visible = false
+	_show_buildings()
+
+
+## Main menu (from the pause menu or the end view). Nothing is saved while it is open,
+## not even when quitting: the game was saved when it opened.
+func open_main_menu() -> void:
+	visible = true
+	get_tree().paused = true
+	_home = "main"
+	_locked = true
+	_show_only(_main_box)
+
+
+## End view after taking the treasure: Keep exploring or Main menu.
+func open_cleared() -> void:
+	visible = true
+	get_tree().paused = true
+	_home = "pause"
+	_locked = true
+	_clear(_cleared_box)
+	_add_title(_cleared_box, "You cleared %s" % GameState.building_title())
+	for line in ["Coins: %d" % GameState.coins, "Time: %s" % GameState.format_play_time(GameState.play_time)]:
+		var label := Label.new()
+		label.text = line
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 20)
+		_cleared_box.add_child(label)
+	_add_button(_cleared_box, "Keep exploring", _close)
+	_add_button(_cleared_box, "Main menu", _on_main_menu_pressed)
+	_show_only(_cleared_box)
 
 
 func open_game_over() -> void:
@@ -197,58 +252,60 @@ func _show_main() -> void:
 
 
 func _show_home() -> void:
-	if _home == "game_over":
-		_show_only(_over_box)
-	else:
-		_show_main()
+	match _home:
+		"game_over":
+			_show_only(_over_box)
+		"main":
+			_show_only(_main_box)
+		_:
+			_show_main()
 
 
+## New game, step 1: the building (title, number of rooms, check mark when cleared).
+func _show_buildings() -> void:
+	_clear(_building_box)
+	_add_title(_building_box, "New Game")
+	var counts: Dictionary = get_parent().get_node("Map").room_counts()
+	for id in GameState.menu_buildings():
+		var text := "%s  ·  %d rooms" % [GameState.building_title(id), counts.get(id, 0)]
+		if SaveManager.is_building_done(id):
+			text += "  ✓"
+		_add_button(_building_box, text, _on_building_chosen.bind(id))
+	if _home != "":
+		_add_button(_building_box, "Back", _show_home)
+	_show_only(_building_box)
+
+
+## New game, step 2: the mode.
 func _show_mode() -> void:
-	_mode_back.visible = true
+	_mode_title.text = "New Game: %s" % GameState.building_title(_chosen_building)
 	_show_only(_mode_box)
 
 
 func _show_load() -> void:
-	for child in _load_box.get_children():
-		child.queue_free()
-
-	var title := Label.new()
-	title.text = "Load Game"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clear(_load_box)
+	var title := _add_title(_load_box, "Load Game")
 	title.add_theme_font_size_override("font_size", 28)
-	_load_box.add_child(title)
-
-	var focus_target: Button = null
+	var has_saves := false
 	for entry in SaveManager.list_saves():
 		var kind := "Manual" if entry["kind"] == "manual" else "Autosave"
-		var text := "%s · %s · %s · %s" % [kind, entry["room"], entry["mode"], _format_time(entry["saved_at"])]
-		var button := _add_button(_load_box, text, _on_load_pressed.bind(entry["path"]))
-		if focus_target == null:
-			focus_target = button
-
-	if focus_target == null:
+		var text := "%s · %s · %s · %s · %s" % [entry["building"], kind, entry["room"], entry["mode"],
+				_format_time(entry["saved_at"])]
+		_add_button(_load_box, text, _on_load_pressed.bind(entry["path"]))
+		has_saves = true
+	if not has_saves:
 		var empty := Label.new()
 		empty.text = "No saved games yet."
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_load_box.add_child(empty)
-
-	var back := _add_button(_load_box, "Back", _show_home)
-	for b in [_pause_box, _inventory_box, _mode_box, _over_box]:
-		b.visible = false
-	_load_box.visible = true
-	(focus_target if focus_target != null else back).grab_focus()
+	_add_button(_load_box, "Back", _show_home)
+	_show_only(_load_box)
 
 
 ## Rebuilt on every opening: lives, coins, armor, keys and items with their texts.
 func _show_inventory() -> void:
-	for child in _inventory_box.get_children():
-		_inventory_box.remove_child(child)
-		child.queue_free()
-	var title := Label.new()
-	title.text = "Inventory"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
-	_inventory_box.add_child(title)
+	_clear(_inventory_box)
+	_add_title(_inventory_box, "Inventory")
 
 	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
 	var armor := "%d%%" % GameState.armor_percent() if GameState.has_armor() else "none"
@@ -326,9 +383,21 @@ func _on_save_pressed() -> void:
 	_close()
 
 
+func _on_building_chosen(id: String) -> void:
+	_chosen_building = id
+	_show_mode()
+
+
 func _on_mode_chosen(mode: String) -> void:
 	_close()
-	new_game_requested.emit(mode)
+	new_game_requested.emit(_chosen_building, mode)
+
+
+## Saves, then opens the main menu (to switch buildings).
+func _on_main_menu_pressed() -> void:
+	SaveManager.autosave()
+	SaveManager.game_running = false
+	open_main_menu()
 
 
 func _on_quit_pressed() -> void:

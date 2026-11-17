@@ -13,7 +13,8 @@ script = ExtResource("1")
 room_id = "test_hazards"
 map_cell = Vector2i(1, 1)
 room_title = "Test: Hazards"
-room_number = 14
+room_number = 94
+building = "test"
 
 [node name="Solids" type="Node2D" parent="."]
 

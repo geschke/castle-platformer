@@ -1,12 +1,12 @@
 extends CanvasLayer
-## Automatic map (Tab / controller Back). Shows every visited room of the current map area
+## Automatic map (Tab / controller Back). Shows every visited room of the current building
 ## as a box, the current room highlighted, Arnold as a dot at his real position.
 ## Doors, stairs and ladder exits become lines; an exit into a room not visited yet is a
 ## short stub with "?". Secret walls are no exits, so they never show up as a stub.
 ##
 ## Each visited room is drawn as a small sketch: walls, ladders, ropes, doors, stairs, hazards,
 ## gates and drawbridges (in their current state; locked doors in the key color).
-## Data: map_cell, map_area, the exits and the sketch come from the room scenes. Only
+## Data: map_cell, building, the exits and the sketch come from the room scenes. Only
 ## GameState.visited_rooms is game state, so moving a room on the map in the editor also fixes
 ## the map of old save games.
 ## The game is paused while the map is open (process_mode = Always in main.tscn).
@@ -88,7 +88,7 @@ func close() -> void:
 # --- Data --------------------------------------------------------------------
 
 ## Map data of one room, read from a temporary instance of its scene (never added to the
-## tree, so no _ready() runs): {"area", "cell", "title", "number", "exits", "sketch"}.
+## tree, so no _ready() runs): {"building", "cell", "title", "number", "exits", "sketch"}.
 ## {} if the room does not exist. Cached: the scenes do not change while the game runs.
 func read_room(room_id: String) -> Dictionary:
 	if _rooms.has(room_id):
@@ -98,7 +98,7 @@ func read_room(room_id: String) -> Dictionary:
 	if ResourceLoader.exists(path):
 		var room: Node = (load(path) as PackedScene).instantiate()
 		info = {
-			"area": room.map_area,
+			"building": room.building,
 			"cell": room.map_cell,
 			"title": room.room_title if room.room_title != "" else room_id,
 			"number": room.room_number,
@@ -119,6 +119,8 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 		_scan(child, root, room_id, info)
 	if node == root:
 		return
+	if node.get("dev_only") == true and not GameState.dev_mode():
+		return  # removes itself in release builds
 	for prop in EXIT_PROPERTIES:
 		if prop in node and node.get(prop) is String and node.get(prop) != "":
 			if not info["exits"].has(node.get(prop)):
@@ -230,7 +232,17 @@ static func to_box(r: Rect2, box: Rect2) -> Rect2:
 	return Rect2(box.position + r.position * k, (r.size * k).max(Vector2(1.5, 1.5)))
 
 
-## Everything the map shows for the area of the current room.
+## Number of rooms per building: {building id: count}. Reads every room scene once.
+func room_counts() -> Dictionary:
+	var counts := {}
+	for file in ResourceLoader.list_directory(ROOM_DIR):
+		if file.get_extension() == "tscn":
+			var b: String = read_room(file.get_basename()).get("building", "")
+			counts[b] = counts.get(b, 0) + 1
+	return counts
+
+
+## Everything the map shows for the building of the current room.
 func build(visited: Array, current: String) -> Dictionary:
 	var infos := {}
 	for id in visited:
@@ -243,9 +255,9 @@ func build(visited: Array, current: String) -> Dictionary:
 				var t := read_room(target)
 				if not t.is_empty():
 					infos[target] = t
-	var area: String = read_room(current).get("area", "castle")
-	var model := connections(infos, visited, area)
-	model["area"] = area
+	var building: String = read_room(current).get("building", "")
+	var model := connections(infos, visited, building)
+	model["building"] = building
 	model["current"] = current
 	model["infos"] = infos
 	var cells := {}
@@ -255,20 +267,20 @@ func build(visited: Array, current: String) -> Dictionary:
 	return model
 
 
-## Pure: which rooms, links and stubs the map of an area shows.
-## infos: room_id -> {"area", "cell", "exits"} (visited rooms and their exit targets).
-## Returns {"rooms": [visited ids in the area], "links": [[a, b]], "stubs": [[from, to]]}.
-## Exits into another area are left out (their direction on this map is meaningless).
-static func connections(infos: Dictionary, visited: Array, area: String) -> Dictionary:
+## Pure: which rooms, links and stubs the map of a building shows.
+## infos: room_id -> {"building", "cell", "exits"} (visited rooms and their exit targets).
+## Returns {"rooms": [visited ids in the building], "links": [[a, b]], "stubs": [[from, to]]}.
+## Exits into another building are left out (their direction on this map is meaningless).
+static func connections(infos: Dictionary, visited: Array, building: String) -> Dictionary:
 	var rooms: Array[String] = []
 	var links: Array = []
 	var stubs: Array = []
 	for id in visited:
-		if infos.has(id) and infos[id]["area"] == area and not rooms.has(id):
+		if infos.has(id) and infos[id]["building"] == building and not rooms.has(id):
 			rooms.append(id)
 	for id in rooms:
 		for target in infos[id]["exits"]:
-			if not infos.has(target) or infos[target]["area"] != area or target == id:
+			if not infos.has(target) or infos[target]["building"] != building or target == id:
 				continue
 			if visited.has(target):
 				var pair := [id, target] if id < target else [target, id]

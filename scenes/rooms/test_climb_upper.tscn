@@ -11,7 +11,8 @@ script = ExtResource("1")
 room_id = "test_climb_upper"
 map_cell = Vector2i(0, 1)
 room_title = "Test: Upper Floor"
-room_number = 11
+room_number = 91
+building = "test"
 
 [node name="Solids" type="Node2D" parent="."]
 

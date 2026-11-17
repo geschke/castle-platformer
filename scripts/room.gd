@@ -17,16 +17,17 @@ extends Node2D
 
 @export var room_id: String = ""
 @export var room_title: String = ""
-## Development number, shown bottom left (and on the map) in debug builds, e.g. "#14".
-## Unique over all rooms (checked by the smoke test), so rooms can be named without mix-ups.
+## Development number, shown bottom left (and on the map) in debug builds, e.g. "#03".
+## Unique within a building (checked by the smoke test), test rooms from 90 on.
 @export var room_number: int = 0
 ## Test rooms: occupy every enemy slot instead of rolling (still none in relaxed mode).
 @export var all_enemies: bool = false
-## Place on the automatic map: one cell per room, side view of the castle
-## (x to the right, y downwards: -1 = one floor higher). Unique within a map_area.
+## Place on the automatic map: one cell per room, side view of the building
+## (x to the right, y downwards: -1 = one floor higher). Unique within a building.
 @export var map_cell: Vector2i = Vector2i.ZERO
-## The map only shows rooms of the area the player is in (e.g. "castle", "test").
-@export var map_area: String = "castle"
+## The building this room belongs to (a key of GameState.BUILDINGS). The map only shows
+## rooms of the building the player is in; every building has its own map coordinates.
+@export var building: String = "town_palace"
 
 ## Every room is exactly one screen, always shown in full. There is no camera and no
 ## scrolling: (0, 0) is the top left corner of the screen.
