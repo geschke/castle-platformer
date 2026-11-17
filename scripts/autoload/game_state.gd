@@ -2,7 +2,7 @@ extends Node
 ## The complete game state as plain data.
 ## Everything that should be saved lives here and in to_dict()/from_dict().
 
-## Lives, coins or keys changed (the HUD listens).
+## Lives, coins, keys or items changed (the HUD listens).
 signal stats_changed
 ## The player touched a hazard or fell too far. reset = back to the safe position.
 ## cause: "fall", "hazard", "enemy" (walker, flyer) or "heavy_enemy" (spider).
@@ -27,11 +27,22 @@ const MODES := {
 }
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.
+## The ONLY list of key colors: doors, stairs and key pickups check against it. A new color
+## is one line here.
 const KEY_COLORS := {
 	"red": Color(0.86, 0.26, 0.26),
 	"blue": Color(0.30, 0.50, 0.90),
 	"green": Color(0.30, 0.78, 0.40),
 	"yellow": Color(0.93, 0.82, 0.28),
+}
+
+## Inventory items: id -> {title, text, kind}. Texts in English, one dry sentence.
+## kind: curiosity (collectible only), part (assembles into something), tool (used at a
+## fixed place), food (gives a life back). Effects live where they act, e.g.
+## `if GameState.has_item("crank")` in the lever.
+const ITEM_KINDS := ["curiosity", "part", "tool", "food"]
+const ITEMS := {
+	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
 }
 
 var current_room: String = DEFAULT_ROOM
@@ -41,6 +52,8 @@ var current_room_title: String = ""
 var player_position: Vector2 = Vector2.ZERO
 var has_position: bool = false
 var keys: Array[String] = []
+## Inventory: item ids from ITEMS, each at most once, in the order they were found.
+var items: Array[String] = []
 var unlocked_doors: Array[String] = []
 var collected_items: Array[String] = []
 var discovered_secrets: Array[String] = []
@@ -81,6 +94,7 @@ func reset(new_mode: String = DEFAULT_MODE) -> void:
 	player_position = Vector2.ZERO
 	has_position = false
 	keys = []
+	items = []
 	unlocked_doors = []
 	collected_items = []
 	discovered_secrets = []
@@ -192,6 +206,34 @@ func key_phrase(color: String) -> String:
 	return "the %s key" % color
 
 
+func is_key_color(color: String) -> bool:
+	return KEY_COLORS.has(color)
+
+
+# --- Items -------------------------------------------------------------------
+
+func is_item(id: String) -> bool:
+	return ITEMS.has(id)
+
+
+## Adds an item to the inventory. Unknown ids are ignored (with a warning).
+func add_item(id: String) -> void:
+	if not is_item(id):
+		push_warning("unknown item id: '%s'" % id)
+		return
+	if not items.has(id):
+		items.append(id)
+		stats_changed.emit()
+
+
+func has_item(id: String) -> bool:
+	return items.has(id)
+
+
+func item_title(id: String) -> String:
+	return str(ITEMS.get(id, {}).get("title", id))
+
+
 # --- Doors, items, secret passages -------------------------------------------
 
 func unlock_door(id: String) -> void:
@@ -259,6 +301,7 @@ func to_dict() -> Dictionary:
 		"player_position": [player_position.x, player_position.y],
 		"has_position": has_position,
 		"keys": keys,
+		"items": items,
 		"unlocked_doors": unlocked_doors,
 		"collected_items": collected_items,
 		"discovered_secrets": discovered_secrets,
@@ -303,6 +346,10 @@ func from_dict(d: Dictionary) -> void:
 		player_position = Vector2(float(p[0]), float(p[1]))
 		has_position = bool(d.get("has_position", true))
 	keys = _strings(d.get("keys", []))
+	# Items that no longer exist in ITEMS are dropped silently.
+	for id in _strings(d.get("items", [])):
+		if is_item(id) and not items.has(id):
+			items.append(id)
 	unlocked_doors = _strings(d.get("unlocked_doors", []))
 	collected_items = _strings(d.get("collected_items", []))
 	discovered_secrets = _strings(d.get("discovered_secrets", []))

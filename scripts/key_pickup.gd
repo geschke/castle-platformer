@@ -1,13 +1,15 @@
 extends Area2D
 ## Collectible key. Once taken it never reappears (also after saving and loading).
 
-## red, blue, green or yellow
+## One of GameState.KEY_COLORS.
 @export var key_color: String = "red"
 
 
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 2
+	if not GameState.is_key_color(key_color):
+		push_warning("%s: unknown key color '%s'" % [_item_id(), key_color])
 	if GameState.is_collected(_item_id()):
 		queue_free()
 		return
@@ -33,8 +35,13 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _draw() -> void:
-	var c := GameState.key_color(key_color)
-	draw_arc(Vector2(0, -8), 7.0, 0.0, TAU, 20, c, 3.0)
-	draw_line(Vector2(0, -1), Vector2(0, 16), c, 3.0)
-	draw_line(Vector2(0, 11), Vector2(6, 11), c, 3.0)
-	draw_line(Vector2(0, 16), Vector2(6, 16), c, 3.0)
+	draw_key(self, Vector2.ZERO, GameState.key_color(key_color), 1.0)
+
+
+## The key symbol, also used by the HUD and the inventory (center at pos, k = scale).
+static func draw_key(canvas: CanvasItem, pos: Vector2, c: Color, k: float) -> void:
+	var w := 3.0 * k
+	canvas.draw_arc(pos + Vector2(0, -8) * k, 7.0 * k, 0.0, TAU, 20, c, w)
+	canvas.draw_line(pos + Vector2(0, -1) * k, pos + Vector2(0, 16) * k, c, w)
+	canvas.draw_line(pos + Vector2(0, 11) * k, pos + Vector2(6, 11) * k, c, w)
+	canvas.draw_line(pos + Vector2(0, 16) * k, pos + Vector2(6, 16) * k, c, w)

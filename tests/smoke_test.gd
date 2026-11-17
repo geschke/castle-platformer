@@ -1143,6 +1143,142 @@ func test_map(_player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+## All nodes below node (inclusive) whose script file is named file.
+func nodes_with_script(node: Node, file: String) -> Array:
+	var out := []
+	var script: Script = node.get_script()
+	if script != null and script.resource_path.get_file() == file:
+		out.append(node)
+	for child in node.get_children():
+		out.append_array(nodes_with_script(child, file))
+	return out
+
+
+func _labels_text(node: Node) -> String:
+	var text := ""
+	if node is Label:
+		text += node.text + "\n"
+	for child in node.get_children():
+		text += _labels_text(child)
+	return text
+
+
+func test_inventory(player: CharacterBody2D) -> void:
+	print("== Key colors: one list, every door and key uses it")
+	var bad := []
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() != "tscn":
+			continue
+		var r: Node = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+		for door in nodes_with_script(r, "door.gd"):
+			if door.required_key != "" and not game_state.is_key_color(door.required_key):
+				bad.append("%s/%s: %s" % [file, door.name, door.required_key])
+		for key in nodes_with_script(r, "key_pickup.gd"):
+			if not game_state.is_key_color(key.key_color):
+				bad.append("%s/%s: %s" % [file, key.name, key.key_color])
+		for item in nodes_with_script(r, "item_pickup.gd"):
+			if not game_state.is_item(item.item_id):
+				bad.append("%s/%s: %s" % [file, item.name, item.item_id])
+		r.free()
+	check(bad.is_empty(), "all key colors and item ids in the rooms are known %s" % [bad])
+
+	print("== Every key color opens its door")
+	game_state.reset("relaxed")
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	var door_scene := load("res://scenes/door.tscn") as PackedScene
+	for color in game_state.KEY_COLORS:
+		var door: Node = door_scene.instantiate()
+		door.name = "TestDoor_" + color
+		door.required_key = color
+		door.target_room = "test_mechanics"
+		door.target_spawn = "from_hazards"
+		main.room.add_child(door)
+		door._try_open()
+		check(not game_state.is_door_unlocked("test_mechanics/" + door.name), "%s door stays locked without the key" % color)
+		game_state.add_key(color)
+		check(game_state.has_key(color), "%s key collected" % color)
+		door._try_open()
+		check(game_state.is_door_unlocked("test_mechanics/" + door.name), "%s door opens with the %s key" % [color, color])
+		await wait_idle()
+	await frames(5)
+	var icons := 0
+	for child in main.hud._keys_box.get_children():
+		if not child is Label:
+			icons += 1
+	check(icons == game_state.KEY_COLORS.size(), "the HUD shows one key symbol per key (%d)" % icons)
+
+	print("== Items: data and save game")
+	check(game_state.items.is_empty() and not game_state.has_item("test_item"), "a new game has no items")
+	for id in game_state.ITEMS:
+		var data: Dictionary = game_state.ITEMS[id]
+		check(data.has("title") and data.has("text") and game_state.ITEM_KINDS.has(data.get("kind")),
+				"item '%s' has title, text and a known kind" % id)
+	game_state.add_item("does_not_exist")
+	check(game_state.items.is_empty(), "an unknown item id is ignored")
+	game_state.add_item("test_item")
+	game_state.add_item("test_item")
+	check(Array(game_state.items) == ["test_item"], "an item is only added once")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset("relaxed")
+	game_state.from_dict(d)
+	check(game_state.has_item("test_item"), "items survive saving and loading")
+	d["items"] = ["test_item", "gone_from_the_game"]
+	game_state.from_dict(d)
+	check(Array(game_state.items) == ["test_item"], "unknown item ids are dropped when loading")
+	d.erase("items")
+	game_state.from_dict(d)
+	check(game_state.items.is_empty(), "an old save game without items loads with an empty inventory")
+
+	print("== Picking up an item")
+	game_state.reset("relaxed")
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	var pickup: Node = main.room.get_node("Items/TestItem")
+	await place(player, Vector2(pickup.position.x - 60.0, 640))
+	check(not game_state.has_item("test_item"), "not collected before touching it")
+	await place(player, Vector2(pickup.position.x, 640))
+	check(game_state.has_item("test_item"), "touching the item puts it into the inventory")
+	check(game_state.is_collected("test_mechanics/TestItem"), "the item is marked as collected")
+	check(main.hud._toast.text == "You found the Test Item!", "message: %s" % main.hud._toast.text)
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	var again: Node = main.room.get_node_or_null("Items/TestItem")
+	check(again == null or again.is_queued_for_deletion(), "the item does not come back after leaving the room")
+	check(save_manager.save_manual(), "save with an item")
+	game_state.reset("relaxed")
+	check(save_manager.load_path(save_manager.MANUAL_PATH), "load it again")
+	await wait_idle()
+	again = main.room.get_node_or_null("Items/TestItem")
+	check(game_state.has_item("test_item") and (again == null or again.is_queued_for_deletion()),
+			"after loading: item in the inventory, not in the room")
+
+	print("== Inventory view")
+	var menu: CanvasLayer = main.menu
+	check(menu.can_open_inventory(), "the inventory can be opened while playing")
+	await tap("inventory")
+	check(menu.visible and paused and menu._inventory_box.visible, "I opens the inventory and pauses the game")
+	var shown := _labels_text(menu._inventory_box)
+	check(shown.contains("Test Item") and shown.contains("Proves that pockets work."), "it shows the item with its text")
+	await tap("inventory")
+	check(not menu.visible and not paused, "I closes it again and the game goes on")
+	await tap("inventory")
+	await tap("pause")
+	check(not menu.visible and not paused, "Esc closes it as well")
+	menu._open()
+	menu._show_inventory()
+	check(menu._inventory_box.visible, "the pause menu has an inventory view")
+	menu._show_main()
+	check(menu._pause_box.visible and menu.visible, "Back leads to the pause menu")
+	menu._close()
+	await tap("map")
+	await tap("inventory")
+	check(not menu.visible and main.get_node("Map").visible, "no inventory while the map is open")
+	await tap("map")
+	game_state.game_over = true
+	await tap("inventory")
+	check(not menu.visible, "no inventory in game over")
+	game_state.game_over = false
+	await frames(2)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -1331,6 +1467,7 @@ func _run() -> void:
 	await test_mechanics(player)
 	await test_visual(player)
 	await test_map(player)
+	await test_inventory(player)
 
 	print()
 	print("== No engine or script errors during the run")

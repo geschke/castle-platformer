@@ -13,7 +13,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bildschirmgroße Räume, kein Scrolling. Auch Räume im Freien (Burghof, Außenanlagen).
 - Spielmodi (u. a. ein Entspannungsmodus ohne Gegner), siehe Abschnitt "Beschlossen, noch nicht gebaut".
 - Komplett offline, Einzelspieler. Kein Level-Editor für Spieler (nur für Ralf, im Godot-Editor).
-- Start klein: ein Schloss, fünf Level. Weitere Schlösser später als zusätzliche Räume.
+- Keine Level. Mehrere Gebäude unterschiedlicher Größe (Stadtschloss, Schloss, Burg), im Hauptmenü wählbar, siehe
+  Abschnitt "Inventar und Gebäude". Start klein: das Stadtschloss.
 - Plattform: Windows zuerst, Mac später (nur Export-Schritt, nichts Windows-Spezifisches einbauen).
 - Optik: reines 2D, **zeitgemäß gemalt, keine Pixelart** (Entscheidung Ralf, 14.11.2026). Das Spiel ist
   von der Mechanik her schon retro, die Grafik darf moderner sein; Retro-Pixelart nur, weil sie gerade
@@ -80,6 +81,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `mode`, `lives` (-1 = unendlich) und `coins` sind im Spielstand; alte Stände laden als `beginner`.
   `GameState.game_over` wird nicht gespeichert und blockiert jedes Speichern (auch beim Beenden).
 - **Münzen** (`coin.gd`, `scenes/coin.tscn`) wie Schlüssel über `collected_items`. HUD hört auf `stats_changed`.
+- **Inventar:** Schlüsselfarben nur in `GameState.KEY_COLORS` (Tür, Treppe und Schlüssel warnen bei unbekannter Farbe,
+  der Smoke-Test prüft alle Räume). Gegenstände: Daten in `GameState.ITEMS` (`id` → `{title, text, kind}`, Arten in
+  `ITEM_KINDS`), Zustand `GameState.items` (Spielstand, unbekannte ids werden beim Laden verworfen), `add_item()`/`has_item()`.
+  Aufheben über `item_pickup.gd`/`scenes/item_pickup.tscn` (Ursprung Mitte, `item_id`, wie Schlüssel über `collected_items`).
+  Eine Wirkung steht dort, wo sie wirkt (`has_item()`). Ansicht in `menu.gd` (`_show_inventory`), auf `I` oder aus dem
+  Pausenmenü; mit `I` geöffnet pausiert sie das Spiel wie die Karte. Zeichenfunktionen `draw_key()` (key_pickup.gd) und
+  `draw_pouch()` (item_pickup.gd) nutzen Raum, HUD und Inventar gemeinsam. `test_item` liegt in `test_mechanics`.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -179,6 +187,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 | Klettern, Treppe | hoch/runter, W/S, Stick |
 | Tür öffnen | E oder Enter (Controller: X) |
 | Karte | Tab (Controller: Back). `M` bleibt frei für Stumm |
+| Inventar | I (Controller: Y) |
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
@@ -441,6 +450,165 @@ bleibt sie an, bei letztem Leben bleibt sie aus. `godot --headless --path . -s t
 Zwei getrennte Commits auf Englisch (Teil 1, Teil 2). Sag Ralf am Ende, worauf er beim Testen achten soll
 (Sprunggefühl, Landung nach hohem Fall, Liegedauer).
 
+## Inventar und Gebäude (aktueller Auftrag, Entscheidung von Ralf 17.11.2026)
+
+**Es gibt keine Level.** Ein früherer Entwurf mit fünf Leveln, Schatzgittern zwischen Abschnitten und Level-Themen ist
+verworfen: Das Spiel ist ein entspannter Erkundungs-Plattformer, man kann jederzeit pausieren und speichern, also braucht
+es keine Häppchen mit Abschluss. Stattdessen gibt es **Gebäude unterschiedlicher Größe**, die man im Hauptmenü wählt:
+
+| id (Platzhalter) | Beschreibung | Räume |
+|---|---|---|
+| `town_palace` | kleines Stadtschloss, steht in der Stadt, **kein Burggraben, keine Zugbrücke** | ca. 10 |
+| `castle` | größeres Schloss | ca. 25 bis 30 |
+| `fortress` | große Burg | 50 und mehr |
+
+Jetzt gebaut wird nur das Stadtschloss. Die Namen und Größen sind Platzhalter, Ralf ändert sie, wenn ihm etwas Besseres
+einfällt. Reihenfolge: **Teil 1 Inventar, Teil 2 Gebäude-System, Teil 3 Raumgenerator und Stadtschloss**, je ein eigener
+Commit. Dieser Auftrag und der Audio-Auftrag berühren beide `main.gd` und `menu.gd`, deshalb nicht gleichzeitig bauen.
+
+### Teil 1: Inventar (erledigt)
+
+Heute gibt es `GameState.keys` (Farben, nie verbraucht: ein Schlüssel öffnet alle Türen seiner Farbe, die Tür merkt sich
+`unlock_door`). Das bleibt so (einfach und fair) und wird zum Inventar ausgebaut:
+
+1. **Schlüsselfarben:** vorerst bleiben es die vier vorhandenen (`red`, `green`, `yellow`, `blue`). Weitere Farben (gold,
+   silver, violet ...) sind später nur ein Eintrag in `GameState.KEY_COLORS` samt `key_color()` und `key_phrase()`.
+   Dafür die Farbliste an **einer** Stelle halten, `door.gd`, `stairs.gd` und `key_pickup.gd` lesen sie von dort.
+2. **Gegenstände** (Arten und Beispiele siehe Teil 4, die Technik hier ist allgemein): `GameState.items: Array[String]` (jeder Gegenstand höchstens einmal, im Spielstand, alte Stände laden
+   mit leerer Liste), `add_item(id)` und `has_item(id)`. Die Daten stehen in `GameState.ITEMS` (`id` →
+   `{title, text, kind}`, Englisch, `kind` = `curiosity`, `part`, `tool` oder `food`, z. B.
+   `"rubber_duck": {"title": "Rubber Duck", "text": "...", "kind": "curiosity"}`). Unbekannte ids werden beim Laden
+   verworfen. In Teil 1 hat noch kein Gegenstand eine Wirkung, die kommt mit Teil 4.
+3. `scenes/item_pickup.tscn` mit `item_pickup.gd` (Ursprung Mitte, Export `item_id`), eingesammelt wie ein Schlüssel über
+   `collected_items`, Meldung `You found the <title>!`. Für den Test gibt es einen Gegenstand `test_item` in einem Testraum.
+4. **Anzeige:** Das HUD zeigt die Schlüssel als kleine farbige Schlüsselsymbole in einer Reihe (so wie heute gezeichnet).
+   Dazu eine **Inventaransicht** im Pausenmenü (und auf `I`): Schlüssel, Gegenstände mit Titel und Text, Münzen, Rüstung.
+5. **Waffe:** Ralf will später evtl. eine Waffe, mit der man Gegner bekämpft. Das ändert das Kampfsystem (heute:
+   draufspringen) und ist **ausdrücklich nicht Teil dieses Auftrags**. Das Inventar muss nur so gebaut sein, dass ein
+   Gegenstand später eine Wirkung bekommen kann (ein `match` auf die id an der Stelle, wo sie wirkt, genügt).
+6. Tests: `add_key` und Tür mit `required_key` für jede Farbe aus `KEY_COLORS`, Gegenstände überstehen `to_dict`/`from_dict`, alter
+   Spielstand ohne `items` lädt, Gegenstand erscheint nach dem Einsammeln nicht wieder, unbekannte id wird verworfen.
+
+### Teil 2: Gebäude-System
+
+1. **Daten:** `GameState.BUILDINGS` (id → `{title, start_room, start_spawn}`), `GameState.building` (aktuelles Gebäude) und
+   `GameState.buildings_done: Array[String]`, beides im Spielstand. Alte Stände laden als `town_palace`. Jeder Raum hat
+   ein Exportfeld `building` (Standard `town_palace`) in `room.gd`. Die bisherigen Räume `room_01` bis `room_03` gehören
+   zum Stadtschloss, `room_01` bleibt die Start-ID.
+2. **Spielstände pro Gebäude:** Münzen, Leben, Inventar, besuchte Räume, Rüstung, Gegner-Würfel, alles bleibt pro
+   Spielstand und damit pro Gebäude. Die drei rotierenden Autosave-Slots gelten **pro Gebäude** (z. B.
+   `user://save_town_palace_0.json`), sonst überschreibt Spielen im zweiten Gebäude den Fortschritt im ersten. Lies
+   dazu `save_manager.gd` und halte das Schreiben über `.tmp` bei. Alte Dateien einlesen ist nur nötig, wenn es billig
+   geht (das Spiel ist nicht veröffentlicht).
+3. **Menü:** Neues Spiel führt über die Auswahl des Gebäudes (Titel, Raumzahl, Haken bei geschafften) zur Modus-Wahl und
+   dann zum Start. **Alle Gebäude sind frei wählbar**, keine Freischaltung. Die Ladeliste zeigt pro Spielstand den
+   Gebäudetitel. Im Pausenmenü gibt es `Main menu` (vorher automatisch speichern), damit man das Gebäude wechseln kann.
+4. **Karte:** `map_view.gd` zeigt nur Räume des aktuellen Gebäudes. Jedes Gebäude hat sein eigenes Koordinatensystem für
+   `map_cell`. Raum-Nummern (Dev-Anzeige) laufen pro Gebäude von 01 an, Testräume ab 90.
+5. **Ziel eines Gebäudes:** `scenes/treasure.tscn` mit `treasure.gd` (Ursprung Mitte), eingesammelt wie ein Schlüssel über
+   `collected_items`. Beim Einsammeln: `GameState.buildings_done` ergänzen, Meldung `<title> cleared!`, dann eine
+   **Endansicht** im Menü: „You cleared <title>“, Münzen, Spielzeit, Knöpfe `Keep exploring` (weiterspielen, man darf
+   noch Münzen und Geheimnisse suchen) und `Main menu`. Später können hier Credits laufen. Neu im Spielstand:
+   `play_time` (Sekunden, zählt nur im laufenden Spiel, nicht im Menü).
+6. **Aufräumen:** Testräume bilden das Gebäude `test`, das nur in Debug-Builds im Menü steht (`OS.is_debug_build()`), mit
+   Nummern ab 90 und weit unten auf der Karte. Die Treppe „Test room“ in der Eingangshalle gibt es nur im Debug-Build.
+7. Tests: Gebäude-Daten vollständig (Startraum und Spawn existieren), Spielstand speichert und lädt `building`,
+   `buildings_done` und `play_time`, zwei Gebäude haben getrennte Slots, Treasure setzt `buildings_done`, Karte filtert
+   nach Gebäude.
+
+### Teil 3: Raumgenerator und Stadtschloss
+
+Räume sind große Szenen mit Kacheln (im `.tscn` Binärdaten), von Hand nicht schreibbar. Darum ein Werkzeug:
+
+1. `tools/build_rooms.gd` (Aufruf `godot --headless --path . -s tools/build_rooms.gd`) liest Textskizzen
+   `tools/rooms/<building>/<room>.txt` und baut daraus die `.tscn`. Aufbau einer Skizze: Kopfzeilen
+   (`title`, `building`, `map_cell`, `number`, `music`), ein Zeichenraster (ein Zeichen = eine Kachel, Spalten und Zeilen
+   passend zu `ROOM_SIZE`, Legende: `#` Stein, `=` Holzplattform, `H` Leiter usw.) und darunter Objektzeilen, z. B.
+   `door ToCellar x=600 y=640 target=cellar/from_hall key=red` oder `enemy Walker1 walker x=800 y=448`.
+2. Kacheln über das Terrain (saubere Kanten), Hintergrund automatisch, Türen, Treppen, Leitern, Schlüssel, Münzen,
+   Gegner-Plätze, Hebel usw. als Instanzen der vorhandenen Szenen. **Das Werkzeug erzeugt nur Räume, die es noch nicht
+   gibt, und überschreibt nie etwas.** Die `.tscn` ist danach die Quelle der Wahrheit (Ralf bearbeitet sie im Editor).
+3. Die Geheimwand zeichnet in Kachelräumen mit der Stein-Kachel aus dem Atlas statt mit einem Rechteck, sonst verrät sie
+   sich sofort.
+4. **Stadtschloss:** ca. 10 Räume. `room_01` wird die Eingangshalle, `room_02` die Bibliothek, `room_03` die
+   Schatzkammer mit dem Treasure (Test-Text „Prototype goal reached“ entfernen). Dazu ca. 7 neue Räume, mehrere
+   Schlüsselfarben (mindestens `red`, `green`, `blue`), eine Geheimwand, Leitern, ein Seil, ein bis zwei Läufer, eine
+   Spinne, ein Hebel mit Gitter. Kein Wasser-Burggraben, keine Zugbrücke. Gegner-Plätze und `map_cell` in jedem Raum.
+5. Tests im Smoke-Test: jeder Raum lädt und passt auf den Bildschirm, jede Tür, Treppe und Leiter zeigt auf einen
+   existierenden Raum und Spawn, jeder Spawn steht über festem Boden oder im Leiterbereich, Gegner-Plätze haben
+   `MIN_ENEMY_DISTANCE` zum Eingang, **Erreichbarkeit** (Breitensuche über Räume, Schlüssel und Gitter: Treasure ist
+   erreichbar, kein Schlüssel liegt hinter seiner eigenen Tür). Optional eine Warnung „Lücke breiter als maximale
+   Sprungweite“ aus den Sprungkonstanten in `player.gd`. Ob ein Sprung wirklich schaffbar ist, merkt Ralf beim Spielen.
+6. Erst wenn das Stadtschloss sich gut anfühlt (Raumgröße, Sprungweiten, Gegnerdichte), kommen `castle` und `fortress`.
+
+### Teil 4: Gegenstände mit Funktion und Humor (nach Teil 3, jede Art ein eigener Commit)
+
+Ralf will Gegenstände, die **witzig und ein bisschen puzzlig** sind. Die Komik kommt aus den kurzen Texten (trocken,
+Englisch, ein Satz). Alles bleibt einfach: nichts wird in einem Menü gebastelt, nichts verbraucht Arbeit vom Spieler.
+Grafik: erstmal gezeichnete Platzhalter wie bei den Schlüsseln, echte Bilder kommen später (Design folgt).
+
+Reihenfolge (jede Art erst, wenn die davor läuft und getestet ist):
+
+1. **Essen (`food`): gibt ein Leben zurück.** Zum Beispiel `pie` und `chicken_leg`, liegen in Räumen. Beim Einsammeln wird
+   sofort gegessen (Meldung `You eat the pie. +1 life`), Effekt `extra_life`. **Nur wenn es hilft:** sind die Leben schon
+   voll (`GameState.max_lives()` = Startleben des Modus), bleibt das Essen liegen (Meldung `Not hungry right now.`) und
+   man kann später wiederkommen. Das Essen zählt erst als eingesammelt, wenn es gegessen wurde. In Modi mit
+   unendlichen Leben wirkt es nicht und ist ein normales Sammelstück.
+2. **Kuriositäten (`curiosity`):** reine Sammelstücke mit Titel und Text, ohne Wirkung. Im Inventar gruppiert mit
+   Zähler `Curiosities 3/12` (Gesamtzahl pro Gebäude), die Endansicht zeigt ihn auch. Startvorrat an Ideen (Texte und
+   weitere schreibt der VS-Code-Claude im selben Ton, Ralf liest sie gegen): `rubber_duck` „Squeaks. Nobody will
+   explain this.“, `moldy_sandwich` „Older than the castle's plumbing.“, `dented_crown` „Somebody sat on it. Somebody
+   heavy.“, `left_gauntlet` „Where is the right one? Not my problem.“, `stern_portrait` „Its eyes follow you. Rude.“,
+   `single_sock` „Royal, probably.“
+3. **Werkzeuge an festem Ort (`tool`), Schlüssel-Prinzip:** `required_item` bei Tür, Treppe und Hebel (neben
+   `required_key`). Die Zahl der Typen bleibt klein:
+   - `crank`: Der **Hebel hat keinen Griff** (`lever.gd` mit `required_item = "crank"`). Ohne Kurbel Meldung
+     `The lever has no handle.`, mit Kurbel wird sie beim ersten Benutzen eingesetzt (verlässt das Inventar, bleibt als
+     Merker im Spielstand, ähnlich `unlock_door`).
+   - `gear`: ein kaputter Mechanismus (Gitter oder Aufzug) braucht das Zahnrad, gleiches Prinzip.
+   - `meat_hook` (Fleischerhaken, ersetzt das frühere Brecheisen): Er ist das Hebelwerkzeug des Spiels. **Vernagelte Tür**
+     (`door.gd` mit `boarded = true`, `required_item = "meat_hook"`) und analog ein **Gitter zum Aufhebeln**. Der Haken bleibt
+     im Inventar, Tür bzw. Gitter merken sich das Aufbrechen.
+4. **Zusammenbauen (`part`):** Teile sammeln, die zusammen etwas ergeben. `GameState.RECIPES` (Ergebnis-id → Liste von
+   Teil-ids). Hat man alle Teile, **baut sich das Ergebnis automatisch zusammen** (Meldung
+   `You assembled the family crest!`, die Teile verschwinden, das Ergebnis kommt ins Inventar). Kein Bastelmenü.
+   Beispiel: `crest_a`, `crest_b`, `crest_c` → `crest`, das eine Tresortür öffnet (`required_item = "crest"`).
+   Später evtl. zwei Kartenhälften → Schatzkarte, die einen Geheimraum zeigt (nur Idee, jetzt nicht bauen).
+5. **Laterne (`lantern`) für dunkle Räume:** Räume bekommen ein Exportfeld `dark` (Standard `false`). In dunklen Räumen
+   liegt eine Abdunklung über dem Raum mit einem **Lichtkreis um Arnold**. Ohne Laterne ist der Kreis klein, mit Laterne
+   groß (`DARK_RADIUS_SMALL`, `DARK_RADIUS_LANTERN`). Der Raum bleibt auch ohne Laterne begehbar und fair, es darf nie
+   eine Sackgasse entstehen. Sinnvoll im Keller. Technik nach Wahl (z. B. `CanvasModulate` plus `PointLight2D` mit einer
+   im Code erzeugten Verlaufstextur). Der Rest des Raums (Gegner, Gefahren) bleibt dabei lesbar, wo der Kreis hinreicht.
+6. **Feder (`feather`):** Wer sie hat, verträgt tiefere Stürze: `FALL_DAMAGE_HEIGHT` wird mit `FEATHER_FALL_FACTOR := 1.5`
+   multipliziert. Kein Schutz vor Gruben und Gegnern.
+
+**Weitere Gegenstände und Rätsel (Ralf will sie alle, 17.11.2026).** Das ist der Vorrat für die Raumgestaltung, jeweils
+klein und einfach (Gegenstand an festem Ort benutzen, wie oben). Gebaut wird, was ein Raum gerade braucht, nicht alles auf
+einmal, und neue Mechanik nur, wenn sie wirklich fehlt:
+- **Krug** (`jug`): am Brunnen füllen (zwei Zustände, leer und voll) und mit dem Wasser ein Feuer löschen, das einen Gang
+  versperrt, oder einen Brunnen füllen.
+- **Kerzenständer:** daran ziehen, und das Bücherregal schwingt auf (eine Geheimwand-Auslösung, technisch fast ein Hebel).
+- **Spinnweben als Sperre:** verstopfen einen Durchgang, Besen oder Fackel entfernt sie.
+- **Käse und Maus:** Die Maus sitzt auf einem Schlüssel und rennt dem Käse nach.
+- **Fleischerhaken im Abfluss:** Der Schlüssel liegt in einem Gitterabfluss und wird mit dem Haken herausgeangelt.
+- **Schriftstücke** (`kind = "note"`, Sammelzähler wie die Kuriositäten): kurze Zettel und Tagebuchseiten, auch „verschollen
+  seit 1786“, und von einem **Vorgänger**, der vor Arnold hier war und nicht weit kam („Day 3. The spiders are not
+  friendly.“ „Day 5. Found a sandwich. Day 6. Regret.“). Kleine Gags und ab und zu ein echter Hinweis, **keine Story**.
+- **Modernes Zeug als Spur des Vorgängers:** ein USB-Kabel („Nobody here has anything to plug it into.“), eine leere
+  Energydrink-Dose, ein Handyladegerät, ein Kaffeebecher (noch lauwarm?), ein Kassenbon, ein Besucherausweis. Wofür man
+  es verwendet, bleibt offen, es sind Kuriositäten.
+- **Normale Burgdinge** zum Mischen mit dem Absurden: Kerzenstumpf, Löffel, Eimer, Schlüsselbrett, Zinnbecher, leere
+  Mäusefalle, Pergamentrolle. Absurd bleiben Gummiente, `salt_shaker` (Salzstreuer) und die einzelne Socke.
+- **Keine religiösen Symbole** (Kreuz u. ä.), Entscheidung von Ralf.
+
+**Nicht jetzt:** Waffe (ändert das Kampfsystem, eigene Entscheidung), Kleidung zum Zusammenbauen, Kartenhälften. Das
+Inventar bleibt so allgemein, dass diese später einfach dazukommen.
+
+Tests: Essen wird nur bei fehlenden Leben gegessen, bleibt sonst liegen und zählt dann nicht als eingesammelt,
+Kuriositäten zählen richtig und überstehen Speichern und Laden, Kurbel setzt den Hebel in Gang und ist danach weg,
+Rezept baut automatisch zusammen und ist idempotent (kein doppeltes Ergebnis), Tür mit `boarded` öffnet nur mit
+Fleischerhaken, `FEATHER_FALL_FACTOR` verschiebt die Schadensgrenze, dunkler Raum lädt ohne und mit Laterne.
+
 ## Musik und Soundeffekte (aktueller Auftrag)
 
 Das Spiel bekommt Hintergrundmusik und Effekte. **Ralf liefert die Klänge selbst** (Musik mit Suno, Effekte per eigener
@@ -571,6 +739,9 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 |---|---|---|---|---|---|
 | `coin` | Münze eingesammelt | weiches metallisches Klingeln | 3 | 0,2 bis 0,5 | 1 |
 | `key_pickup` | Schlüssel eingesammelt | Schlüsselbund, positiv | 2 | 0,5 bis 1,0 | 1 |
+| `item_pickup` | Gegenstand eingesammelt | kleines freundliches Klimpern oder Rascheln | 3 | 0,3 bis 0,6 | 1 |
+| `item_place` | Kurbel, Zahnrad usw. eingesetzt | Einrasten, Klack | 2 | 0,3 bis 0,6 | 2 |
+| `eat` | Essen gegessen (Leben zurück) | Biss, kauen, zufriedenes Brummen | 2 | 0,6 bis 1,2 | 2 |
 | `door_open` | Tür öffnet, Raumwechsel | langes Quietschen, Holztür | 3 | 0,6 bis 1,2 | 1 |
 | `door_locked` | Tür verschlossen | Klinke rütteln, dumpf | 2 | 0,3 bis 0,6 | 1 |
 | `door_unlock` | Schlüssel passt | Schlüssel im Schloss drehen, Klick | 2 | 0,5 bis 0,9 | 1 |
@@ -637,9 +808,10 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
-6. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
-7. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
-8. Danach: fünf Level, Playtests, Windows-Export.
+6. **Inventar, Gebäude-System und das Stadtschloss** (siehe Abschnitt "Inventar und Gebäude", Vorrang).
+7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
+8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
+9. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
 Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,

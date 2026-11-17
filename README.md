@@ -20,6 +20,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Klettern, Treppe | Pfeil hoch/runter / W S | Stick / Steuerkreuz |
 | Tür öffnen | E / Enter | X |
 | Karte | Tab | Back |
+| Inventar | I | Y |
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
 
@@ -40,6 +41,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 - Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
 - Rote Schlüssel öffnen die Tür zur Schatzkammer.
 - Automatische Karte (Tab): besuchte Räume, Verbindungen, „?“ für noch unbekannte Ausgänge.
+- Inventar (I): Leben, Münzen, Rüstung, Schlüssel und gefundene Gegenstände mit kurzem Text.
 
 ## Speichern
 

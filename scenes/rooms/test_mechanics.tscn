@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="10"]
 
 [node name="TestMechanics" type="Node2D"]
 script = ExtResource("1")
@@ -95,6 +96,9 @@ label = "Stomp"
 
 [node name="Coin1" parent="Items" instance=ExtResource("8")]
 position = Vector2(1140, 610)
+
+[node name="TestItem" parent="Items" instance=ExtResource("10")]
+position = Vector2(780, 616)
 
 [node name="Spawns" type="Node2D" parent="."]
 

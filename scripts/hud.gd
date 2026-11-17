@@ -2,6 +2,8 @@ extends CanvasLayer
 ## HUD: lives, coins, keys, room title, hints, messages, save indicator, screen fade.
 ## Built entirely in code so it doesn't need a separate scene.
 
+const KeyPickup := preload("res://scripts/key_pickup.gd")
+
 var _keys_box: HBoxContainer
 var _title: Label
 var _hint: Label
@@ -80,10 +82,15 @@ func _refresh_stats() -> void:
 	caption.text = "Keys:" if not GameState.keys.is_empty() else ""
 	_keys_box.add_child(caption)
 	for key in GameState.keys:
-		var swatch := ColorRect.new()
-		swatch.custom_minimum_size = Vector2(22, 22)
-		swatch.color = GameState.key_color(key)
-		_keys_box.add_child(swatch)
+		_keys_box.add_child(key_icon(GameState.key_color(key)))
+
+
+## Small key symbol as a Control (HUD and inventory).
+static func key_icon(color: Color) -> Control:
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(16, 24)
+	icon.draw.connect(func() -> void: KeyPickup.draw_key(icon, Vector2(5, 11), color, 0.75))
+	return icon
 
 
 # --- Messages ----------------------------------------------------------------

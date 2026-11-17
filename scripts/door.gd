@@ -9,7 +9,7 @@ extends Area2D
 @export_enum("door", "stairs_up", "stairs_down") var kind: String = "door"
 @export var target_room: String = ""
 @export var target_spawn: String = "start"
-## Empty = not locked. Otherwise the key color: red, blue, green, yellow.
+## Empty = not locked. Otherwise one of GameState.KEY_COLORS.
 @export var required_key: String = ""
 ## Caption above the door (greybox helper only).
 @export var label: String = ""
@@ -20,6 +20,8 @@ var _player_inside: bool = false
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 2
+	if required_key != "" and not GameState.is_key_color(required_key):
+		push_warning("%s: unknown key color '%s'" % [_door_id(), required_key])
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
