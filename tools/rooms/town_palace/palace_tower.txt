@@ -35,3 +35,4 @@ enemy TowerWalker1 walker at=27,13 direction=1
 text Hint at=24,3 text="Somewhere a lever rattles..."
 item ChickenLeg at=35,16 id=chicken_leg
 item EnergyCan at=32,16 id=energy_drink_can
+item CrestC at=29,13 id=crest_c

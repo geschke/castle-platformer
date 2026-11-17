@@ -1524,6 +1524,11 @@ func reachable(rooms: Dictionary, building: String, without: String = "") -> Arr
 				if f != without and not held.has(f):
 					held.append(f)
 					changed = true
+			for result in game_state.RECIPES:
+				if result != without and not held.has(result) \
+						and game_state.RECIPES[result].all(func(part: String) -> bool: return held.has(part)):
+					held.append(result)
+					changed = true
 			for e in room_exits(rooms[id]):
 				if rooms.has(e["target"]) and rooms[e["target"]].building == building and not seen.has(e["target"]) \
 						and (e["key"] == "" or held.has("key:" + e["key"])) and (e["item"] == "" or held.has(e["item"])):
@@ -1616,10 +1621,12 @@ func test_palace() -> void:
 				needed[n.required_item] = "%s/%s" % [id, n.name]
 	for item_id in needed:
 		var without_item := reachable(rooms, "town_palace", item_id)
-		var found := false
+		var lying := []
 		for id in without_item:
 			for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
-				found = found or pickup.item_id == item_id
+				lying.append(pickup.item_id)
+		var found: bool = lying.has(item_id) or (game_state.RECIPES.has(item_id)
+				and game_state.RECIPES[item_id].all(func(part: String) -> bool: return lying.has(part)))
 		check(found, "the %s for %s can be found before it is needed" % [item_id, needed[item_id]])
 	check(needed.has("crank") and needed.has("meat_hook"), "the palace uses the crank and the meat hook")
 	var counts := {}
@@ -1849,6 +1856,40 @@ func test_tools(player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+func test_recipes(player: CharacterBody2D) -> void:
+	print("== Assembling")
+	game_state.reset("beginner")
+	game_state.add_item("crest_a")
+	game_state.add_item("crest_b")
+	check(not game_state.has_item("crest") and game_state.has_item("crest_a"), "two of three parts stay parts")
+	game_state.add_item("crest_c")
+	check(game_state.has_item("crest") and not game_state.has_item("crest_a") and not game_state.has_item("crest_c"),
+			"the third part assembles the crest, the parts are gone")
+	await frames(2)
+	check(main.hud._toast.text == "You assembled the family crest!", "message: %s" % main.hud._toast.text)
+	game_state.add_item("crest_a")
+	game_state.add_item("crest_b")
+	game_state.add_item("crest_c")
+	check(Array(game_state.items).count("crest") == 1, "never a second crest")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset()
+	game_state.from_dict(d)
+	check(game_state.has_item("crest"), "the crest survives saving and loading")
+
+	print("== The vault door")
+	game_state.reset("beginner")
+	await main._transition("room_02", "from_vault", false, false)
+	var vault_door: Node = main.room.get_node("Doors/ToVault")
+	vault_door._try_open()
+	await frames(5)
+	check(main.room.room_id == "room_02" and not main._changing, "the vault stays shut without the crest")
+	for part in ["crest_a", "crest_b", "crest_c"]:
+		game_state.add_item(part)
+	vault_door._try_open()
+	await wait_idle()
+	check(main.room.room_id == "palace_vault" and game_state.has_item("crest"), "the crest opens the vault and is kept")
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2054,6 +2095,7 @@ func _run() -> void:
 	await test_food(player)
 	await test_curiosities(player)
 	await test_tools(player)
+	await test_recipes(player)
 
 	print()
 	print("== No engine or script errors during the run")

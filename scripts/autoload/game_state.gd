@@ -71,6 +71,13 @@ const ITEMS := {
 			"missing": "The mechanism is missing a gear.", "fit": "You fit the gear.", "consumed": true},
 	"meat_hook": {"title": "Meat Hook", "text": "For meat. And for everything that is nailed shut.", "kind": "tool",
 			"missing": "Stuck. Something hooked might pry it open.", "fit": "You pry it open with the meat hook."},
+	# Parts: assemble by themselves once all are found (RECIPES).
+	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
+	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},
+	"crest_c": {"title": "Crest Piece (Motto)", "text": "Says 'NON'. Not very encouraging.", "kind": "part"},
+	"crest": {"title": "Family Crest", "text": "Lion, tower, 'NON SINE LABORE'. Very pleased with itself.",
+			"kind": "tool", "missing": "A crest-shaped hollow. Something proud and round belongs here.",
+			"fit": "The crest fits. Something clicks."},
 	# Curiosities: no use at all, counted per building ("Curiosities 3/12").
 	"rubber_duck": {"title": "Rubber Duck", "text": "Squeaks. Nobody will explain this.", "kind": "curiosity"},
 	"moldy_sandwich": {"title": "Moldy Sandwich", "text": "Older than the castle's plumbing.", "kind": "curiosity"},
@@ -89,6 +96,12 @@ const ITEMS := {
 }
 
 var building: String = DEFAULT_BUILDING
+## Assembling: result id -> part ids. Once all parts are in the inventory they turn into the
+## result by themselves (no crafting menu).
+const RECIPES := {
+	"crest": ["crest_a", "crest_b", "crest_c"],
+}
+
 var current_room: String = BUILDINGS[DEFAULT_BUILDING]["start_room"]
 var current_room_title: String = ""
 ## Last safe position (player stood steadily on the ground). Used when saving,
@@ -320,7 +333,21 @@ func add_item(id: String) -> void:
 		return
 	if not items.has(id):
 		items.append(id)
+		_assemble()
 		stats_changed.emit()
+
+
+## Turns complete sets of parts into their result (only once per result).
+func _assemble() -> void:
+	for result in RECIPES:
+		if has_item(result):
+			continue
+		var parts: Array = RECIPES[result]
+		if parts.all(func(part: String) -> bool: return has_item(part)):
+			for part in parts:
+				items.erase(part)
+			items.append(result)
+			toast.emit("You assembled the %s!" % item_title(result).to_lower())
 
 
 func has_item(id: String) -> bool:

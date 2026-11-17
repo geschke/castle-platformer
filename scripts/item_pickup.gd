@@ -52,8 +52,9 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 		return
 	GameState.collect(_pickup_id())
-	GameState.add_item(item_id)
+	# Message first: assembling (add_item) may replace it with "You assembled ...".
 	GameState.toast.emit("You found the %s!" % GameState.item_title(item_id))
+	GameState.add_item(item_id)
 	queue_free()
 
 
@@ -102,6 +103,23 @@ static func draw_icon(canvas: CanvasItem, pos: Vector2, id: String, k: float) ->
 			canvas.draw_line(pos + Vector2(0, -12) * k, pos + Vector2(0, 2) * k, Color(0.70, 0.70, 0.75), 3.0 * k)
 			canvas.draw_arc(pos + Vector2(-5, 2) * k, 5.0 * k, 0.0, PI, 12, Color(0.70, 0.70, 0.75), 3.0 * k)
 			canvas.draw_circle(pos + Vector2(0, -12) * k, 3.0 * k, Color(0.70, 0.70, 0.75))
+			return
+		"crest_a", "crest_b", "crest_c", "crest":
+			var gold := Color(0.90, 0.75, 0.30)
+			var shield := PackedVector2Array([Vector2(-10, -11), Vector2(10, -11), Vector2(10, 1), Vector2(0, 12),
+					Vector2(-10, 1)])
+			for i in shield.size():
+				shield[i] = pos + shield[i] * k
+			if id == "crest":
+				canvas.draw_colored_polygon(shield, Color(0.55, 0.15, 0.20))
+				canvas.draw_polyline(shield + PackedVector2Array([shield[0]]), gold, 2.0 * k)
+				canvas.draw_circle(pos + Vector2(0, -2) * k, 4.0 * k, gold)
+				return
+			# One third of the shield, the rest as an outline.
+			canvas.draw_polyline(shield + PackedVector2Array([shield[0]]), Color(gold, 0.4), 1.5 * k)
+			var third := {"crest_a": Rect2(-10, -11, 7, 18), "crest_b": Rect2(-3, -11, 6, 22), "crest_c": Rect2(3, -11, 7, 18)}
+			var r: Rect2 = third[id]
+			canvas.draw_rect(Rect2(pos + r.position * k, r.size * k), gold)
 			return
 		"chicken_leg":
 			canvas.draw_line(pos + Vector2(2, -2) * k, pos + Vector2(11, 7) * k, Color(0.95, 0.92, 0.85), 4.0 * k)
