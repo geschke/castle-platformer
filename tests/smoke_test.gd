@@ -1912,6 +1912,32 @@ func test_darkness(_player: CharacterBody2D) -> void:
 	check(builder.HEADERS.has("dark"), "sketches can mark a room as dark")
 
 
+func test_feather(player: CharacterBody2D) -> void:
+	print("== Feather")
+	game_state.reset("beginner")
+	await main._transition("test_hazards", "from_upper", false, false)
+	check(player.fall_damage_height() == player.FALL_DAMAGE_HEIGHT, "without the feather the normal limit holds")
+	await place(player, Vector2(544, 360))  # 280 px above the floor: deeper than the normal limit
+	await frames(60)
+	await settle()
+	check(game_state.lives == 4, "a 280 px fall costs a life without the feather (%d)" % game_state.lives)
+	var waited := 0
+	while player.is_knocked_down() and waited < 200:
+		await physics_frame
+		waited += 1
+	await frames(40)
+	game_state.add_item("feather")
+	check(is_equal_approx(player.fall_damage_height(), player.FALL_DAMAGE_HEIGHT * player.FEATHER_FALL_FACTOR),
+			"the feather raises the limit")
+	await place(player, Vector2(544, 360))
+	await frames(60)
+	await settle()
+	check(game_state.lives == 4 and not player.is_knocked_down(), "with the feather the same fall is harmless")
+	await place(player, Vector2(384, 680))  # into the pit
+	await settle()
+	check(game_state.lives == 3, "the feather does not help against pits")
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2119,6 +2145,7 @@ func _run() -> void:
 	await test_tools(player)
 	await test_recipes(player)
 	await test_darkness(player)
+	await test_feather(player)
 
 	print()
 	print("== No engine or script errors during the run")

@@ -112,6 +112,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   nie ganz schwarz) ein und schaltet ein `PointLight2D` an Arnold (Verlaufstextur im Code, `LIGHT_OFFSET`). Radius
   `DARK_RADIUS_SMALL`, mit Laterne (`lantern`) `DARK_RADIUS_LANTERN`, aktualisiert bei `stats_changed`. HUD, Karte und
   Menü sind eigene Ebenen und bleiben hell. Stadtschloss: Keller und Weinkeller dunkel, Laterne in der Küchennische.
+- **Feder** (`feather`): `player.fall_damage_height()` = `FALL_DAMAGE_HEIGHT * FEATHER_FALL_FACTOR` (1,5), hilft nicht
+  gegen Gruben und Gegner. Stadtschloss: Balkon im Ballsaal.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -605,7 +607,12 @@ Räume sind große Szenen mit Kacheln (im `.tscn` Binärdaten), von Hand nicht s
    Sprungweite“ aus den Sprungkonstanten in `player.gd`. Ob ein Sprung wirklich schaffbar ist, merkt Ralf beim Spielen.
 6. Erst wenn das Stadtschloss sich gut anfühlt (Raumgröße, Sprungweiten, Gegnerdichte), kommen `castle` und `fortress`.
 
-### Teil 4: Gegenstände mit Funktion und Humor (nach Teil 3, jede Art ein eigener Commit)
+### Teil 4: Gegenstände mit Funktion und Humor (erledigt, 17.11.2026)
+
+Alle sechs Arten umgesetzt (je ein Commit), siehe Architektur. Entscheidungen von Ralf: Kurbel ist Pflicht (Hebel im
+Ballsaal), zwei Bonusräume (Abstellkammer hinter der vernagelten Tür, Tresorraum hinter der Wappentür). Das Stadtschloss
+hat damit 12 Räume und 12 Kuriositäten. Die sechs zusätzlichen Kuriositäten-Texte (USB-Kabel, Dose, Kaffeebecher,
+Besucherausweis, Salzstreuer, Zinnbecher) und die Texte der Werkzeuge und Wappenteile liest Ralf noch gegen.
 
 Ralf will Gegenstände, die **witzig und ein bisschen puzzlig** sind. Die Komik kommt aus den kurzen Texten (trocken,
 Englisch, ein Satz). Alles bleibt einfach: nichts wird in einem Menü gebastelt, nichts verbraucht Arbeit vom Spieler.

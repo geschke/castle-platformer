@@ -15,6 +15,7 @@ const JUMP_BUFFER_TIME := 0.12      # a jump pressed shortly before landing is r
 const JUMP_CUT_FACTOR := 0.5        # releasing the button early = smaller jump
 const SAFE_GROUND_TIME := 0.15      # standing still on the ground this long = "safe position"
 const FALL_DAMAGE_HEIGHT := 224.0   # falling further than this (7 tiles) costs a life
+const FEATHER_FALL_FACTOR := 1.5    # with the feather Arnold survives deeper falls (not pits or enemies)
 const HIT_INVULNERABLE_TIME := 1.5  # after an enemy hit: no further enemy hits for this long
 const ENTRY_GRACE_TIME := 1.0       # after entering a room / respawning: enemies can't hurt yet
 const KNOCKDOWN_GRACE_TIME := 0.5   # after getting up from a knockdown: enemies can't hurt yet
@@ -48,6 +49,11 @@ var _invulnerable: float = 0.0       # enemies only; hazards and falls still cou
 var _falling: float = 0.0            # > 0: falling now or a moment ago (stomping counts)
 var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
 var _knockdown_stays_down: bool = false  # game over: no getting up
+
+
+## Falls deeper than this cost a life; the feather raises the limit.
+func fall_damage_height() -> float:
+	return FALL_DAMAGE_HEIGHT * (FEATHER_FALL_FACTOR if GameState.has_item("feather") else 1.0)
 
 
 func is_climbing() -> bool:
@@ -251,7 +257,7 @@ func _process_normal(delta: float) -> void:
 
 	# Fall damage: measured from the highest point of the jump/fall to the landing spot.
 	if is_on_floor():
-		if _airborne and global_position.y - _fall_top > FALL_DAMAGE_HEIGHT:
+		if _airborne and global_position.y - _fall_top > fall_damage_height():
 			GameState.player_hurt.emit(false, "fall")
 		_airborne = false
 		_fall_top = global_position.y
