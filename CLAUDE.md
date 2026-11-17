@@ -456,8 +456,8 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 - **Gruppen:** `menu` (Titelbild, Eingangsszene und Menü, das Erkennungsstück des Spiels), `castle` (Standard für Räume),
   `courtyard` (Burghof und Außenräume), `relaxed` (ruhig, ohne Rhythmus), optional `tension` (z. B. Keller, Spinnenräume).
   Pro Gruppe ein bis drei Stücke von zwei bis drei Minuten.
-- **Game-Over-Stück** `gameover_01.ogg`: ein eigenes, **kurzes Stück (20 bis 45 s), das genau einmal bis zum Ende läuft**, ohne
-  Loop und ohne Playlist. Es soll so gut sein, dass man es gern hört (Vorbild: Great Giana Sisters). Es ersetzt den kurzen
+- **Game-Over-Stück** `gameover_01.ogg`: ein eigenes, **vollwertiges Stück (ruhig 2 bis 3 Minuten oder länger), das auf dem Game-Over-Screen in Dauerschleife
+  läuft**, solange der Spieler dort bleibt (kein Überblenden in andere Stücke, keine Playlist). Es soll so gut sein, dass man es gern hört (Vorbild: Great Giana Sisters). Es ersetzt den kurzen
   Effekt `game_over` (der bleibt nur als Ersatz, falls die Datei fehlt).
 - **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist in zufälliger Reihenfolge, ohne direkte Wiederholung,
   mit Überblendung (`MUSIC_CROSSFADE := 2.0` s). Bei nur einem Stück läuft es nach der Pause wieder von vorn.
@@ -516,9 +516,9 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`).
 4. **Game-Over-Szene:** Raumszene und Raummusik stoppen (Musik blendet in 0,5 s aus), dann ein Vollbild
    `assets/ui/game_over.png` (Ralf liefert es, bis dahin ein Platzhalter mit Text "GAME OVER"), das über ca. 1 s einblendet.
-   Danach spielt `gameover_01.ogg` einmal komplett. Eingabe (Leertaste oder Enter) führt erst nach 1,5 s zurück zum
-   Titelbild, damit niemand das Bild wegdrückt, bevor es gesehen wurde. Wer nichts drückt, hört das Stück bis zum
-   Ende und bleibt dann auf dem Bild stehen. Beim Verlassen blendet die Musik in 0,5 s aus.
+   Danach spielt `gameover_01.ogg` in Schleife (am Ende von vorn, ein kurzer Übergang ist okay). Raus kommt man mit
+   Leertaste, Enter oder Esc, erst nach 1,5 s, damit niemand das Bild wegdrückt, bevor es gesehen wurde. Wer nichts
+   drückt, bleibt auf dem Bild und hört weiter zu. Später können hier Credits laufen, dann bleibt die Musik dieselbe. Beim Verlassen blendet die Musik in 0,5 s aus.
 5. **Titelbild:** Vollbild `assets/ui/title.png` (Ralf liefert es, bis dahin Platzhalter) mit dem Menü darüber, dazu die
    Gruppe `menu`. Das Titelstück darf langsam einsetzen (Fade-in 1 s). Falls es schon ein Titelbild im Code gibt, nur die
    Musik und das Bild austauschbar machen, nicht neu bauen.
