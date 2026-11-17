@@ -1,0 +1,497 @@
+extends RefCounted
+## Builds a room scene from a text sketch (see tools/rooms/README.md for the format).
+## Used by tools/build_rooms.gd (command line) and by the smoke test.
+##
+## parse(text)  -> {"ok": bool, "error": String, ...sketch data}
+## build(sketch) -> Node2D room (not in the tree; pack it or free it)
+## save(sketch, path, replace) -> "built" / "skipped (exists)" / error text
+
+const COLS := 40
+const ROWS := 23
+const TILE := 32
+const ROOM_SIZE := Vector2(1280, 720)
+const TILESET := "res://assets/tiles/castle_tileset.tres"
+const BG_TILE := Vector2i(4, 0)      # background wall in the atlas (tools/build_tiles.gd BG_POS)
+const TERRAIN_STONE := 0
+const TERRAIN_WOOD := 1
+## Widest gap (tiles) a jump surely clears on the same height (player.gd: ~180 px).
+const MAX_JUMP_GAP := 5
+
+const LEGEND := {
+	".": "empty", "#": "stone", "=": "wood", "H": "ladder", "|": "rope",
+	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
+}
+const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
+const HEADERS := ["title", "building", "map_cell", "number", "all_enemies"]
+
+const SCENES := {
+	"door": "res://scenes/door.tscn",
+	"stairs": "res://scenes/stairs.tscn",
+	"key": "res://scenes/key_pickup.tscn",
+	"item": "res://scenes/item_pickup.tscn",
+	"armor": "res://scenes/armor_pickup.tscn",
+	"treasure": "res://scenes/treasure.tscn",
+	"coin": "res://scenes/coin.tscn",
+	"lever": "res://scenes/lever.tscn",
+	"gate": "res://scenes/gate.tscn",
+	"climbable": "res://scenes/climbable.tscn",
+	"hazard": "res://scenes/hazard.tscn",
+	"secret": "res://scenes/secret_wall.tscn",
+	"walker": "res://scenes/walker.tscn",
+	"flyer": "res://scenes/flyer.tscn",
+	"spider": "res://scenes/spider.tscn",
+}
+## Object type -> parent node in the room.
+const PARENTS := {
+	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
+	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies",
+}
+
+
+# --- Parsing -----------------------------------------------------------------
+
+## Reads a sketch. On failure "ok" is false and "error" names the line.
+func parse(text: String) -> Dictionary:
+	var sketch := {"ok": false, "error": "", "header": {}, "grid": [], "objects": [], "hints": []}
+	var lines := text.replace("\r", "").split("\n")
+	var n := 0
+	# Header
+	while n < lines.size():
+		var line := lines[n].strip_edges()
+		if line == "" or line.begins_with("//"):
+			n += 1
+			continue
+		var colon := line.find(":")
+		if colon < 0 or line.length() == COLS and _is_grid_line(line):
+			break
+		var key := line.substr(0, colon).strip_edges()
+		if not HEADERS.has(key):
+			return _fail(sketch, n, "unknown header '%s' (known: %s)" % [key, ", ".join(HEADERS)])
+		sketch["header"][key] = line.substr(colon + 1).strip_edges()
+		n += 1
+	for key in ["title", "building", "map_cell", "number"]:
+		if not sketch["header"].has(key):
+			return _fail(sketch, n, "missing header '%s'" % key)
+	# Grid
+	for r in ROWS:
+		if n >= lines.size():
+			return _fail(sketch, n, "the grid needs %d rows, found %d" % [ROWS, r])
+		var row := lines[n]
+		if row.length() != COLS:
+			return _fail(sketch, n, "grid row %d has %d characters, needs %d" % [r, row.length(), COLS])
+		for c in COLS:
+			if not LEGEND.has(row[c]):
+				return _fail(sketch, n, "unknown character '%s' in column %d" % [row[c], c])
+		sketch["grid"].append(row)
+		n += 1
+	# Objects
+	while n < lines.size():
+		var line := lines[n].strip_edges()
+		if line != "" and not line.begins_with("//"):
+			var tokens := _tokens(line)
+			if tokens.size() < 2:
+				return _fail(sketch, n, "an object needs a type and a name")
+			var obj := {"type": tokens[0], "name": tokens[1], "args": {}, "line": n + 1}
+			if obj["type"] == "enemy":
+				if tokens.size() < 3:
+					return _fail(sketch, n, "enemy needs a kind (walker, flyer, spider)")
+				obj["kind"] = tokens[2]
+				tokens.remove_at(2)
+			for t: String in tokens.slice(2):
+				var eq := t.find("=")
+				if eq < 0:
+					return _fail(sketch, n, "expected key=value, got '%s'" % t)
+				obj["args"][t.substr(0, eq)] = t.substr(eq + 1)
+			if not obj["args"].has("at"):
+				return _fail(sketch, n, "object '%s' needs at=column,row" % obj["name"])
+			sketch["objects"].append(obj)
+		n += 1
+	sketch["ok"] = true
+	sketch["hints"] = gap_hints(sketch["grid"])
+	return sketch
+
+
+func _is_grid_line(line: String) -> bool:
+	for ch in line:
+		if not LEGEND.has(ch):
+			return false
+	return true
+
+
+func _fail(sketch: Dictionary, line_index: int, message: String) -> Dictionary:
+	sketch["ok"] = false
+	sketch["error"] = "line %d: %s" % [line_index + 1, message]
+	return sketch
+
+
+## Splits on spaces, keeps "quoted text" together (quotes removed, \n = line break).
+func _tokens(line: String) -> Array[String]:
+	var out: Array[String] = []
+	var current := ""
+	var quoted := false
+	for ch in line:
+		if ch == "\"":
+			quoted = not quoted
+		elif ch == " " and not quoted:
+			if current != "":
+				out.append(current)
+			current = ""
+		else:
+			current += ch
+	if current != "":
+		out.append(current)
+	for i in out.size():
+		out[i] = out[i].replace("\\n", "\n")
+	return out
+
+
+## Hints (no errors): gaps between standable surfaces on the same row wider than a jump.
+func gap_hints(grid: Array) -> Array[String]:
+	var hints: Array[String] = []
+	for r in range(1, ROWS):
+		var last_end := -1
+		for c in COLS:
+			if _solid(grid, c, r) and not _solid(grid, c, r - 1):
+				if last_end >= 0 and c - last_end - 1 > MAX_JUMP_GAP:
+					var between := true
+					for k in range(last_end + 1, c):
+						between = between and not _solid(grid, k, r)
+					if between:
+						hints.append("row %d: gap of %d tiles between columns %d and %d" % [r, c - last_end - 1, last_end, c])
+				last_end = c
+	return hints
+
+
+func _solid(grid: Array, c: int, r: int) -> bool:
+	return r >= 0 and r < ROWS and c >= 0 and c < COLS and grid[r][c] in ["#", "=", "S"]
+
+
+# --- Building ----------------------------------------------------------------
+
+## Error of the last build() (empty = fine).
+var last_error := ""
+
+
+## Builds the room node tree. Returns null on an error (see last_error).
+func build(sketch: Dictionary, room_id: String) -> Node2D:
+	last_error = ""
+	var h: Dictionary = sketch["header"]
+	var grid: Array = sketch["grid"]
+	var room := Node2D.new()
+	room.name = room_id.to_pascal_case()
+	room.set_script(load("res://scripts/room.gd"))
+	room.room_id = room_id
+	room.room_title = h["title"]
+	room.building = h["building"]
+	room.room_number = int(h["number"])
+	var cell: PackedStringArray = str(h["map_cell"]).split(",")
+	room.map_cell = Vector2i(int(cell[0]), int(cell[1]))
+	if h.get("all_enemies", "false") == "true":
+		room.all_enemies = true
+
+	var tile_set: TileSet = load(TILESET)
+	var bg := TileMapLayer.new()
+	bg.name = "Background"
+	bg.tile_set = tile_set
+	_add(room, room, bg)
+	var tiles := TileMapLayer.new()
+	tiles.name = "Tiles"
+	tiles.tile_set = tile_set
+	_add(room, room, tiles)
+	var stone: Array[Vector2i] = []
+	var wood: Array[Vector2i] = []
+	var secret: Array[Vector2i] = []
+	for r in ROWS:
+		for c in COLS:
+			bg.set_cell(Vector2i(c, r), 0, BG_TILE)
+			match grid[r][c]:
+				"#":
+					stone.append(Vector2i(c, r))
+				"=":
+					wood.append(Vector2i(c, r))
+				"S":
+					secret.append(Vector2i(c, r))
+	# Secret walls count as stone while the neighbours pick their edges (so nothing gives the
+	# secret away), then their cells are cleared again: the SecretWall node draws them.
+	var stone_and_secret := stone.duplicate()
+	stone_and_secret.append_array(secret)
+	tiles.set_cells_terrain_connect(stone_and_secret, 0, TERRAIN_STONE)
+	tiles.set_cells_terrain_connect(wood, 0, TERRAIN_WOOD)
+	for s in secret:
+		tiles.erase_cell(s)
+
+	var groups := {}
+	for g in ["Secrets", "Hazards", "Climbables", "Mechanics", "Doors", "Items", "Enemies", "Spawns"]:
+		var holder := Node2D.new()
+		holder.name = g
+		_add(room, room, holder)
+		groups[g] = holder
+
+	var secret_rects := _rects(grid, "S")
+	for i in secret_rects.size():
+		var rect: Rect2i = secret_rects[i]
+		var wall := _instance("secret", "SecretWall%d" % (i + 1))
+		wall.position = Vector2(rect.position * TILE)
+		wall.size = Vector2(rect.size * TILE)
+		_add(room, groups["Secrets"], wall)
+	for ch in HAZARDS:
+		var rects := _rects(grid, ch)
+		for i in rects.size():
+			var rect: Rect2i = rects[i]
+			var hz := _instance("hazard", "%s%d" % [HAZARDS[ch].capitalize(), i + 1])
+			hz.kind = HAZARDS[ch]
+			var px := Rect2(Vector2(rect.position * TILE), Vector2(rect.size * TILE))
+			px.end.y = minf(px.end.y, ROOM_SIZE.y)
+			hz.position = px.position
+			hz.size = px.size
+			_add(room, groups["Hazards"], hz)
+	var climbables := {}  # Vector2i cell -> node
+	for kind in ["ladder", "rope"]:
+		var runs := _column_runs(grid, "H" if kind == "ladder" else "|")
+		for i in runs.size():
+			var run: Rect2i = runs[i]
+			var node := _instance("climbable", "%s%d" % [kind.capitalize(), i + 1])
+			node.kind = kind
+			node.position = Vector2(run.position.x * TILE + TILE / 2.0, run.position.y * TILE)
+			node.height = minf(float(run.end.y * TILE), ROOM_SIZE.y) - run.position.y * TILE
+			_add(room, groups["Climbables"], node)
+			for r in range(run.position.y, run.end.y):
+				climbables[Vector2i(run.position.x, r)] = node
+	var coin_n := 0
+	for r in ROWS:
+		for c in COLS:
+			if grid[r][c] == "c":
+				coin_n += 1
+				var coin := _instance("coin", "Coin%d" % coin_n)
+				coin.position = _center(c, r)
+				_add(room, groups["Items"], coin)
+
+	for obj in sketch["objects"]:
+		var err := _build_object(room, groups, climbables, obj)
+		if err != "":
+			last_error = "line %d (%s): %s" % [obj["line"], obj["name"], err]
+			room.free()
+			return null
+	return room
+
+
+func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj: Dictionary) -> String:
+	var args: Dictionary = obj["args"].duplicate()
+	var at_parts: PackedStringArray = str(args["at"]).split(",")
+	if at_parts.size() != 2:
+		return "at needs column,row"
+	var c := int(at_parts[0])
+	var r := int(at_parts[1])
+	if c < 0 or c >= COLS or r < 0 or r >= ROWS:
+		return "at=%d,%d is outside the room" % [c, r]
+	args.erase("at")
+	if _find(room, obj["name"]) != null:
+		return "the name is used twice in this room"
+	var node: Node
+	match obj["type"]:
+		"door", "stairs":
+			node = _instance(obj["type"], obj["name"])
+			node.position = _feet(c, r)
+			if obj["type"] == "stairs":
+				var dir: String = args.get("kind", "up")
+				if not dir in ["up", "down"]:
+					return "stairs kind must be up or down"
+				node.kind = "stairs_" + dir
+				args.erase("kind")
+			var target: PackedStringArray = str(args.get("target", "")).split("/")
+			if target.size() != 2:
+				return "target=room/spawn is missing"
+			node.target_room = target[0]
+			node.target_spawn = target[1]
+			args.erase("target")
+			if args.has("key"):
+				node.required_key = args["key"]
+				args.erase("key")
+		"key":
+			node = _instance("key", obj["name"])
+			node.position = _center(c, r)
+			node.key_color = args.get("color", "red")
+			args.erase("color")
+		"item":
+			node = _instance("item", obj["name"])
+			node.position = _center(c, r)
+			node.item_id = args.get("id", "")
+			args.erase("id")
+		"armor", "treasure":
+			node = _instance(obj["type"], obj["name"])
+			node.position = _center(c, r)
+		"lever":
+			node = _instance("lever", obj["name"])
+			node.position = _feet(c, r)
+		"gate":
+			node = _instance("gate", obj["name"])
+			node.position = Vector2(c * TILE, r * TILE)
+			node.size = _vec(args.get("size", "1,4")) * TILE
+			args.erase("size")
+		"enemy":
+			var kind: String = obj["kind"]
+			if not kind in ["walker", "flyer", "spider"]:
+				return "unknown enemy kind '%s'" % kind
+			node = _instance(kind, obj["name"])
+			match kind:
+				"walker":
+					node.position = _feet(c, r)
+				"flyer":
+					node.position = _center(c, r)
+					if args.has("travel"):
+						node.travel = _vec(args["travel"]) * TILE
+						args.erase("travel")
+				"spider":
+					node.position = Vector2(c * TILE + TILE / 2.0, r * TILE)
+		"spawn":
+			node = Marker2D.new()
+			node.name = obj["name"]
+			node.position = _feet(c, r)
+			_add(room, groups["Spawns"], node)
+			return _apply(node, args)
+		"ladder", "rope":
+			var climb: Node = climbables.get(Vector2i(c, r))
+			if climb == null or climb.kind != obj["type"]:
+				return "there is no %s at %d,%d" % [obj["type"], c, r]
+			climb.name = obj["name"]
+			for dir in ["up", "down"]:
+				if args.has(dir):
+					var target: PackedStringArray = str(args[dir]).split("/")
+					if target.size() != 2:
+						return "%s=room/spawn expected" % dir
+					climb.set("exit_%s_room" % dir, target[0])
+					climb.set("exit_%s_spawn" % dir, target[1])
+					args.erase(dir)
+			return _apply(climb, args)
+		"text":
+			var label := Label.new()
+			label.name = obj["name"]
+			label.position = Vector2(c * TILE, r * TILE)
+			label.text = args.get("text", "")
+			label.add_theme_font_size_override("font_size", int(args.get("size", "18")))
+			args.erase("text")
+			args.erase("size")
+			_add(room, room, label)
+			return _apply(label, args)
+		_:
+			return "unknown object type '%s'" % obj["type"]
+	_add(room, groups[PARENTS[obj["type"]]], node)
+	return _apply(node, args)
+
+
+## Sets the remaining key=value pairs as properties, converted to the property's type.
+func _apply(node: Node, args: Dictionary) -> String:
+	for key in args:
+		if not key in node:
+			return "%s has no property '%s'" % [node.name, key]
+		var value: String = args[key]
+		match typeof(node.get(key)):
+			TYPE_BOOL:
+				node.set(key, value == "true")
+			TYPE_INT:
+				node.set(key, int(value))
+			TYPE_FLOAT:
+				node.set(key, float(value))
+			TYPE_VECTOR2:
+				node.set(key, _vec(value))
+			_:
+				node.set(key, value)
+	return ""
+
+
+# --- Saving ------------------------------------------------------------------
+
+## Builds and saves a room. Never overwrites an existing file unless replace is true.
+func save(sketch: Dictionary, room_id: String, path: String, replace: bool) -> String:
+	if FileAccess.file_exists(path) and not replace:
+		return "skipped (exists)"
+	var room := build(sketch, room_id)
+	if room == null:
+		return "ERROR " + last_error
+	var packed := PackedScene.new()
+	var err := packed.pack(room)
+	room.free()
+	if err != OK:
+		return "ERROR packing: " + error_string(err)
+	err = ResourceSaver.save(packed, path)
+	if err != OK:
+		return "ERROR saving: " + error_string(err)
+	return "built"
+
+
+# --- Helpers -----------------------------------------------------------------
+
+func _instance(kind: String, node_name: String) -> Node:
+	var node: Node = (load(SCENES[kind]) as PackedScene).instantiate()
+	node.name = node_name
+	return node
+
+
+func _add(room: Node, parent: Node, child: Node) -> void:
+	parent.add_child(child)
+	child.owner = room
+
+
+func _find(room: Node, node_name: String) -> Node:
+	for holder in room.get_children():
+		if holder.name == node_name:
+			return holder
+		for child in holder.get_children():
+			if child.name == node_name:
+				return child
+	return null
+
+
+func _feet(c: int, r: int) -> Vector2:
+	return Vector2(c * TILE + TILE / 2.0, (r + 1) * TILE)
+
+
+func _center(c: int, r: int) -> Vector2:
+	return Vector2(c * TILE + TILE / 2.0, r * TILE + TILE / 2.0)
+
+
+func _vec(text: String) -> Vector2:
+	var p := text.split(",")
+	return Vector2(float(p[0]), float(p[1])) if p.size() == 2 else Vector2.ZERO
+
+
+## Rectangles of equal characters (greedy: extend right, then down).
+func _rects(grid: Array, ch: String) -> Array[Rect2i]:
+	var used := {}
+	var out: Array[Rect2i] = []
+	for r in ROWS:
+		for c in COLS:
+			if grid[r][c] != ch or used.has(Vector2i(c, r)):
+				continue
+			var w := 1
+			while c + w < COLS and grid[r][c + w] == ch and not used.has(Vector2i(c + w, r)):
+				w += 1
+			var h := 1
+			while r + h < ROWS:
+				var full := true
+				for k in w:
+					full = full and grid[r + h][c + k] == ch and not used.has(Vector2i(c + k, r + h))
+				if not full:
+					break
+				h += 1
+			for y in h:
+				for x in w:
+					used[Vector2i(c + x, r + y)] = true
+			out.append(Rect2i(c, r, w, h))
+	return out
+
+
+## Vertical runs of a character, one per column piece, sorted by column, then row.
+func _column_runs(grid: Array, ch: String) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for c in COLS:
+		var r := 0
+		while r < ROWS:
+			if grid[r][c] == ch:
+				var start := r
+				while r < ROWS and grid[r][c] == ch:
+					r += 1
+				out.append(Rect2i(c, start, 1, r - start))
+			else:
+				r += 1
+	return out

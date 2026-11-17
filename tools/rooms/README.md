@@ -1,0 +1,72 @@
+# Raumskizzen
+
+Textskizzen, aus denen `tools/build_rooms.gd` die Raumszenen baut:
+
+```
+godot --headless --path . -s tools/build_rooms.gd                     # baut alle fehlenden Räume
+godot --headless --path . -s tools/build_rooms.gd -- --replace room_02 # baut genau diesen einen Raum neu
+```
+
+**Das Werkzeug überschreibt nie eine vorhandene `.tscn`**, außer dem einen Raum hinter `--replace`.
+Nach dem Bauen ist die `.tscn` die Quelle der Wahrheit, im Godot-Editor nachbearbeiten. Wer danach
+`--replace` benutzt, verliert die Änderungen aus dem Editor.
+
+Ablage: `tools/rooms/<building>/<room_id>.txt`, der Dateiname ist die `room_id`, der Ordner das Gebäude.
+
+## Aufbau
+
+```
+title: Kitchen
+building: town_palace
+map_cell: -1,0
+number: 4
+########################################
+#......................................#
+...                                         (23 Zeilen à 40 Zeichen)
+########################################
+door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
+```
+
+Kopfzeilen: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (Testräume).
+Kommentarzeilen beginnen mit `//`.
+
+## Raster (ein Zeichen = eine Kachel, 32 px)
+
+| Zeichen | Bedeutung |
+|---|---|
+| `.` | leer |
+| `#` | Stein (Kollision) |
+| `=` | Holzplattform (Kollision) |
+| `H` | Leiter: jede senkrechte Folge wird eine Leiter, oben ist der Leiterkopf (von oben begehbar). Ein `H` in einer Bodenzeile ist der Schacht |
+| `|` | Seil. Unten lang genug lassen: gegriffen wird nur, solange die Füße über dem Seilende sind |
+| `~` `_` `x` | Wasser, Grube, Gitter (Gefahren; zusammenhängende Flächen werden ein Rechteck, unten am Raumrand abgeschnitten) |
+| `S` | Geheimwand (sieht aus wie Stein, man läuft hindurch) |
+| `c` | Münze |
+
+Die Bodenoberkante von Zeile 20 liegt bei y = 640. Ein Sprung schafft gut 3 Kacheln Höhe und
+etwa 5 Kacheln Weite; breitere Lücken meldet das Werkzeug als Hinweis (kein Fehler).
+
+## Objektzeilen
+
+`typ Name key=value ...`, Texte mit Leerzeichen in `"..."`, `\n` = Zeilenumbruch.
+`at=Spalte,Zeile` ist die Kachel, in der das Objekt steht (Füße unten in der Kachel,
+Gegenstände in der Kachelmitte).
+
+| Typ | Angaben |
+|---|---|
+| `door` | `target=raum/spawn`, optional `key=red`, `label="..."`, `dev_only=true` |
+| `stairs` | `kind=up`/`down`, sonst wie `door` |
+| `key` | `color=red` (Farben aus `GameState.KEY_COLORS`) |
+| `item` | `id=...` (aus `GameState.ITEMS`) |
+| `armor`, `treasure` | nur `at` (Rüstung optional `hits=5`) |
+| `lever` | optional `one_way=true` |
+| `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
+| `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |
+| `enemy Name flyer` | Kachelmitte, `travel=8,0` in Kacheln, `speed`, `wait`, `phase` |
+| `enemy Name spider` | Aufhängepunkt = Oberkante der Kachel, `drop` in px, `wait_top`, `wait_bottom` |
+| `spawn` | Füße |
+| `ladder`, `rope` | `at` = irgendeine Kachel der Leiter: gibt ihr den Namen, Leiter optional `up=raum/spawn`, `down=raum/spawn` |
+| `text` | Beschriftung, `at` = obere linke Ecke, `text="..."`, optional `size=18` |
+
+Weitere `key=value` werden als Eigenschaft des Knotens gesetzt (Typ wie im Skript).
+Fehler (unbekanntes Zeichen, falsche Zeilenlänge, unbekannte Eigenschaft ...) nennen die Zeile.

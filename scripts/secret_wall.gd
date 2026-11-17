@@ -15,6 +15,9 @@ extends Area2D
 		queue_redraw()
 
 const DISCOVERED_ALPHA := 0.3
+## Stone tile with stone on all four sides (atlas: mask 15 = all neighbours, tools/build_tiles.gd).
+const STONE_TILE := Vector2i(3, 3)
+const STONE_TILE_SIZE := 32.0
 
 var _shape: CollisionShape2D
 
@@ -59,5 +62,34 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
+	# In a tiled room it looks exactly like the stone around it, otherwise it would give
+	# itself away. Greybox rooms (no "Tiles" layer) keep the plain rectangle.
+	var texture := _stone_texture()
+	if texture != null:
+		var tile := Vector2(STONE_TILE_SIZE, STONE_TILE_SIZE)
+		var x := 0.0
+		while x < size.x:
+			var y := 0.0
+			while y < size.y:
+				var part := Vector2(minf(tile.x, size.x - x), minf(tile.y, size.y - y))
+				draw_texture_rect_region(texture, Rect2(Vector2(x, y), part),
+						Rect2(Vector2(STONE_TILE) * tile, part))
+				y += tile.y
+			x += tile.x
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), color)
 	draw_rect(Rect2(Vector2.ZERO, size), color.lightened(0.25), false, 2.0)
+
+
+## Atlas texture of the room's Tiles layer, null in greybox rooms.
+func _stone_texture() -> Texture2D:
+	var room := owner if owner != null else get_parent()
+	while room != null and room.get_node_or_null("Tiles") == null:
+		room = room.get_parent()
+	if room == null:
+		return null
+	var tiles := room.get_node("Tiles") as TileMapLayer
+	if tiles == null or tiles.tile_set == null or tiles.tile_set.get_source_count() == 0:
+		return null
+	var source := tiles.tile_set.get_source(tiles.tile_set.get_source_id(0)) as TileSetAtlasSource
+	return source.texture if source else null
