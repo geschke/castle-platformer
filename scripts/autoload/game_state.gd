@@ -52,7 +52,10 @@ const KEY_COLORS := {
 ## fixed place), food (gives a life back). Effects live where they act, e.g.
 ## `if GameState.has_item("crank")` in the lever.
 ## Optional fields:
-##   eat:  food only, message when eaten ("+1 life" is added)
+##   eat:      food only, message when eaten ("+1 life" is added)
+##   missing:  tool, message at the place that needs it while you don't have it
+##   fit:      tool, message when it is used there
+##   consumed: tool, it stays at that place (leaves the inventory); otherwise you keep it
 const ITEM_KINDS := ["curiosity", "part", "tool", "food"]
 const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
@@ -61,6 +64,13 @@ const ITEMS := {
 			"eat": "You eat the pie."},
 	"chicken_leg": {"title": "Chicken Leg", "text": "The rest of the chicken is not your business.",
 			"kind": "food", "eat": "You eat the chicken leg."},
+	# Tools: used at a fixed place (lever.gd, door.gd, gate.gd: required_item).
+	"crank": {"title": "Crank", "text": "A handle without a lever. Yet.", "kind": "tool",
+			"missing": "The lever has no handle.", "fit": "You fit the crank.", "consumed": true},
+	"gear": {"title": "Gear", "text": "Teeth, but no bite.", "kind": "tool",
+			"missing": "The mechanism is missing a gear.", "fit": "You fit the gear.", "consumed": true},
+	"meat_hook": {"title": "Meat Hook", "text": "For meat. And for everything that is nailed shut.", "kind": "tool",
+			"missing": "Stuck. Something hooked might pry it open.", "fit": "You pry it open with the meat hook."},
 	# Curiosities: no use at all, counted per building ("Curiosities 3/12").
 	"rubber_duck": {"title": "Rubber Duck", "text": "Squeaks. Nobody will explain this.", "kind": "curiosity"},
 	"moldy_sandwich": {"title": "Moldy Sandwich", "text": "Older than the castle's plumbing.", "kind": "curiosity"},
@@ -89,6 +99,8 @@ var keys: Array[String] = []
 ## Inventory: item ids from ITEMS, each at most once, in the order they were found.
 var items: Array[String] = []
 var unlocked_doors: Array[String] = []
+## Places where a tool was used: "<room_id>/<node name>" (crank fitted, door pried open ...).
+var fitted: Array[String] = []
 var collected_items: Array[String] = []
 var discovered_secrets: Array[String] = []
 ## Levers: "<room_id>/<node name>" -> on (true) / off. Missing = off.
@@ -134,6 +146,7 @@ func reset(new_mode: String = DEFAULT_MODE, new_building: String = DEFAULT_BUILD
 	keys = []
 	items = []
 	unlocked_doors = []
+	fitted = []
 	collected_items = []
 	discovered_secrets = []
 	switches = {}
@@ -314,6 +327,32 @@ func has_item(id: String) -> bool:
 	return items.has(id)
 
 
+## Uses a tool at a place (place_id = "<room_id>/<node name>"). A consumed tool leaves the
+## inventory. Returns false if the tool is not in the inventory.
+func use_item(id: String, place_id: String) -> bool:
+	if not has_item(id):
+		return false
+	if ITEMS[id].get("consumed", false):
+		items.erase(id)
+	if not fitted.has(place_id):
+		fitted.append(place_id)
+	stats_changed.emit()
+	return true
+
+
+func is_fitted(place_id: String) -> bool:
+	return fitted.has(place_id)
+
+
+## Message at a place that needs this tool while it is missing.
+func item_missing_text(id: String) -> String:
+	return str(ITEMS.get(id, {}).get("missing", "You need the %s." % item_title(id)))
+
+
+func item_fit_text(id: String) -> String:
+	return str(ITEMS.get(id, {}).get("fit", "You use the %s." % item_title(id)))
+
+
 ## Curiosities found in this game (the save game belongs to one building).
 func curiosities_found() -> int:
 	var n := 0
@@ -396,6 +435,7 @@ func to_dict() -> Dictionary:
 		"keys": keys,
 		"items": items,
 		"unlocked_doors": unlocked_doors,
+		"fitted": fitted,
 		"collected_items": collected_items,
 		"discovered_secrets": discovered_secrets,
 		"switches": switches,
@@ -448,6 +488,7 @@ func from_dict(d: Dictionary) -> void:
 		if is_item(id) and not items.has(id):
 			items.append(id)
 	unlocked_doors = _strings(d.get("unlocked_doors", []))
+	fitted = _strings(d.get("fitted", []))
 	collected_items = _strings(d.get("collected_items", []))
 	discovered_secrets = _strings(d.get("discovered_secrets", []))
 	var sw: Variant = d.get("switches", {})

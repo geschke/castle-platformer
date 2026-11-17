@@ -85,6 +85,24 @@ static func draw_icon(canvas: CanvasItem, pos: Vector2, id: String, k: float) ->
 			canvas.draw_rect(Rect2(pos + Vector2(10, -6) * k, Vector2(5, 3) * k), Color(0.95, 0.50, 0.15))
 			canvas.draw_circle(pos + Vector2(6, -7) * k, 1.3 * k, Color.BLACK)
 			return
+		"crank":
+			canvas.draw_line(pos + Vector2(-9, 8) * k, pos + Vector2(-9, -6) * k, Color(0.6, 0.6, 0.65), 4.0 * k)
+			canvas.draw_line(pos + Vector2(-9, -6) * k, pos + Vector2(8, -6) * k, Color(0.6, 0.6, 0.65), 4.0 * k)
+			canvas.draw_line(pos + Vector2(8, -6) * k, pos + Vector2(8, 4) * k, Color(0.55, 0.40, 0.25), 6.0 * k)
+			return
+		"gear":
+			for i in 8:
+				var a := TAU * i / 8.0
+				canvas.draw_line(pos + Vector2.from_angle(a) * 7.0 * k, pos + Vector2.from_angle(a) * 12.0 * k,
+						Color(0.65, 0.62, 0.55), 4.0 * k)
+			canvas.draw_circle(pos, 8.0 * k, Color(0.65, 0.62, 0.55))
+			canvas.draw_circle(pos, 3.0 * k, Color(0.15, 0.15, 0.18))
+			return
+		"meat_hook":
+			canvas.draw_line(pos + Vector2(0, -12) * k, pos + Vector2(0, 2) * k, Color(0.70, 0.70, 0.75), 3.0 * k)
+			canvas.draw_arc(pos + Vector2(-5, 2) * k, 5.0 * k, 0.0, PI, 12, Color(0.70, 0.70, 0.75), 3.0 * k)
+			canvas.draw_circle(pos + Vector2(0, -12) * k, 3.0 * k, Color(0.70, 0.70, 0.75))
+			return
 		"chicken_leg":
 			canvas.draw_line(pos + Vector2(2, -2) * k, pos + Vector2(11, 7) * k, Color(0.95, 0.92, 0.85), 4.0 * k)
 			canvas.draw_circle(pos + Vector2(12, 8) * k, 3.0 * k, Color(0.95, 0.92, 0.85))

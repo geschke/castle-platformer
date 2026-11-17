@@ -28,6 +28,7 @@ number: 10
 door ToCellar at=2,19 target=palace_cellar/from_wine_cellar label="Cellar"
 armor Armor at=26,12
 item Mug at=10,17 id=pewter_mug
+item Crank at=27,12 id=crank
 spawn from_cellar at=4,19
 enemy WineFlyer1 flyer at=32,12 travel=0,5 speed=60 wait=0.5
 enemy WineWalker1 walker at=30,19 direction=-1

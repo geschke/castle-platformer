@@ -97,6 +97,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`map_view.curiosity_total(building)`, zählt `item_pickup` mit Kuriosität), gefunden = `GameState.curiosities_found()`.
   Inventar gruppiert (erst Werkzeuge/Teile/Essen, dann „Curiosities 3/12“), Endansicht zeigt den Zähler.
   Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Raum.
+- **Werkzeuge** (`kind = tool`, in `ITEMS` mit `missing`, `fit`, optional `consumed`): `required_item` an Hebel
+  (ohne Werkzeug kein Griff, `is_broken()`), Tür (`boarded = true` zeichnet Bretter) und Gitter (ohne Hebel, E davor
+  hebelt es auf, Zustand unter der eigenen id in `switches`). `GameState.use_item(id, place_id)` merkt die Stelle in
+  `fitted` (Spielstand); ein `consumed`-Werkzeug (Kurbel, Zahnrad) verlässt das Inventar, der Haken bleibt.
+  Stadtschloss: Haken in der Küche (Nische hinter einem Gitter zum Aufhebeln, vernagelte Tür in der Galerie zur
+  Abstellkammer `palace_storeroom` #11), Kurbel im Weinkeller, der Hebel im Ballsaal braucht sie (Pflicht).
+  Die Erreichbarkeitsprüfung kennt Gegenstände: jedes Werkzeug ist auffindbar, ohne die Stelle zu passieren, die es braucht.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).

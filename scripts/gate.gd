@@ -12,6 +12,11 @@ extends StaticBody2D
 @export var lever: String = ""
 ## false: the lever closes this gate instead of opening it.
 @export var open_when_on: bool = true
+## A gate without a lever that is pried open with this tool (E in front of it). It then
+## stays open: its own id "<room_id>/<node name>" is switched on in GameState.switches.
+@export var required_item: String = ""
+
+const PRY_REACH := 40.0   # how far in front of the gate E works
 
 const MOVE_TIME := 0.5
 const BAR_SPACING := 10.0
@@ -19,6 +24,7 @@ const BAR_SPACING := 10.0
 var _shape: CollisionShape2D
 var _open_amount: float = 0.0   # 0 = closed, 1 = open (drawing)
 var _want_open: bool = false
+var _player_near: bool = false
 
 
 func _ready() -> void:
@@ -31,6 +37,8 @@ func _ready() -> void:
 	_open_amount = 1.0 if _want_open else 0.0  # entering a room: no animation
 	_shape.disabled = _want_open
 	GameState.switch_changed.connect(_on_switch_changed)
+	if required_item != "":
+		_add_pry_area()
 
 
 func is_open() -> bool:
@@ -45,7 +53,48 @@ func _lever_id() -> String:
 	if lever.contains("/"):
 		return lever
 	var room := get_tree().get_first_node_in_group("room")
-	return "%s/%s" % [room.room_id if room else "", lever]
+	# A gate to pry open has no lever: its own id carries the state.
+	return "%s/%s" % [room.room_id if room else "", lever if lever != "" else str(name)]
+
+
+## E in front of a gate that needs a tool.
+func _add_pry_area() -> void:
+	var area := Area2D.new()
+	area.collision_layer = 0
+	area.collision_mask = 2
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(size.x + 2.0 * PRY_REACH, size.y)
+	shape.shape = rect
+	shape.position = size / 2.0
+	area.add_child(shape)
+	add_child(area)
+	area.body_entered.connect(func(body: Node) -> void:
+		if body.is_in_group("player") and not _want_open:
+			_player_near = true
+			GameState.hint_changed.emit("E: Pry the gate open" if GameState.has_item(required_item) else "The gate is stuck"))
+	area.body_exited.connect(func(body: Node) -> void:
+		if body.is_in_group("player") and _player_near:
+			_player_near = false
+			GameState.hint_changed.emit(""))
+
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint() or not _player_near or _want_open:
+		return
+	if Input.is_action_just_pressed("interact"):
+		pry()
+
+
+## Tries to open the gate with its tool.
+func pry() -> void:
+	if not GameState.use_item(required_item, _lever_id()):
+		GameState.toast.emit(GameState.item_missing_text(required_item))
+		return
+	GameState.toast.emit(GameState.item_fit_text(required_item))
+	GameState.hint_changed.emit("")
+	_player_near = false
+	GameState.set_switch(_lever_id(), true)
 
 
 func _lever_says_open() -> bool:

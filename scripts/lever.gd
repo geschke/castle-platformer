@@ -5,6 +5,9 @@ extends Area2D
 
 ## true: can be pulled only once, then it stays on.
 @export var one_way: bool = false
+## A tool the lever needs first (e.g. "crank": the lever has no handle). It is used on the
+## first pull and remembered (GameState.fitted); a consumed tool leaves the inventory.
+@export var required_item: String = ""
 
 const HANDLE_LENGTH := 26.0
 const HANDLE_ANGLE := 35.0   # degrees from vertical: off = left, on = right
@@ -40,7 +43,18 @@ func is_on() -> bool:
 	return GameState.is_switch_on(lever_id())
 
 
+## The required tool is still missing at this lever.
+func is_broken() -> bool:
+	return required_item != "" and not GameState.is_fitted(lever_id())
+
+
 func pull() -> void:
+	if is_broken():
+		if not GameState.use_item(required_item, lever_id()):
+			GameState.toast.emit(GameState.item_missing_text(required_item))
+			return
+		GameState.toast.emit(GameState.item_fit_text(required_item))
+		queue_redraw()
 	if one_way and is_on():
 		GameState.toast.emit("The lever is stuck.")
 		return
@@ -55,7 +69,12 @@ func _target_angle() -> float:
 func _update_hint() -> void:
 	if not _player_inside:
 		return
-	GameState.hint_changed.emit("The lever is stuck" if one_way and is_on() else "E: Pull lever")
+	if is_broken() and not GameState.has_item(required_item):
+		GameState.hint_changed.emit(GameState.item_missing_text(required_item))
+	elif is_broken():
+		GameState.hint_changed.emit("E: Use the %s" % GameState.item_title(required_item).to_lower())
+	else:
+		GameState.hint_changed.emit("The lever is stuck" if one_way and is_on() else "E: Pull lever")
 
 
 func _on_body_entered(body: Node) -> void:
@@ -72,6 +91,12 @@ func _on_body_exited(body: Node) -> void:
 
 func _draw() -> void:
 	var pivot := Vector2(0, -10)
+	if is_broken():
+		# No handle: an empty socket.
+		draw_rect(Rect2(-12, -12, 24, 12), Color(0.40, 0.40, 0.45))
+		draw_rect(Rect2(-12, -12, 24, 12), Color(0.65, 0.65, 0.70), false, 2.0)
+		draw_circle(pivot, 4.0, Color(0.10, 0.10, 0.12))
+		return
 	var dir := Vector2.UP.rotated(deg_to_rad(_angle))
 	var tip := pivot + dir * HANDLE_LENGTH
 	draw_line(pivot, tip, Color(0.55, 0.40, 0.25), 4.0)

@@ -152,9 +152,11 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 		"door.gd":
 			var dw := 48.0 if node.kind == "door" else 64.0
 			sketch.append({"t": "door" if node.kind == "door" else "stairs",
-					"r": Rect2(p.x - dw / 2.0, p.y - 80.0, dw, 80.0), "id": own_id, "key": node.required_key})
+					"r": Rect2(p.x - dw / 2.0, p.y - 80.0, dw, 80.0), "id": own_id, "key": node.required_key,
+						"item": node.required_item})
 		"gate.gd":
-			sketch.append({"t": "gate", "r": Rect2(p, node.size), "lever": _lever_id(node.lever, room_id),
+			var gate_lever: String = node.lever if node.lever != "" else str(node.name)
+			sketch.append({"t": "gate", "r": Rect2(p, node.size), "lever": _lever_id(gate_lever, room_id),
 					"open_when_on": node.open_when_on})
 		"drawbridge.gd":
 			var x0: float = p.x - node.length if node.side == "left" else p.x
@@ -214,6 +216,8 @@ func item_color(item: Dictionary) -> Color:
 		"door", "stairs":
 			if item["key"] != "" and not GameState.is_door_unlocked(item["id"]):
 				return GameState.key_color(item["key"])
+			if item.get("item", "") != "" and not GameState.is_door_unlocked(item["id"]):
+				return COLOR_GATE
 			return COLOR_DOOR
 		"gate":
 			var open: bool = GameState.is_switch_on(item["lever"]) == item["open_when_on"]

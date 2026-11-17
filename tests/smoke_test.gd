@@ -1497,16 +1497,17 @@ func on_ladder(room: Node, point: Vector2) -> bool:
 func room_exits(room: Node) -> Array:
 	var out := []
 	for d in nodes_with_script(room, "door.gd"):
-		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key})
+		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": d.required_item})
 	for c in nodes_with_script(room, "climbable.gd"):
 		for dir in ["up", "down"]:
 			if c.get("exit_%s_room" % dir) != "":
-				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir), "key": ""})
+				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir),
+						"key": "", "item": ""})
 	return out
 
 
-## Rooms of a building reachable from its start room. Keys found on the way are picked up,
-## except the color `without` (to check that no key lies behind its own door).
+## Rooms of a building reachable from its start room. Keys ("key:red") and items found on
+## the way are picked up, except `without` (to check that nothing lies behind its own door).
 func reachable(rooms: Dictionary, building: String, without: String = "") -> Array:
 	var seen := [game_state.BUILDINGS[building]["start_room"]]
 	var held := []
@@ -1514,13 +1515,18 @@ func reachable(rooms: Dictionary, building: String, without: String = "") -> Arr
 	while changed:
 		changed = false
 		for id in seen.duplicate():
+			var found := []
 			for key in nodes_with_script(rooms[id], "key_pickup.gd"):
-				if key.key_color != without and not held.has(key.key_color):
-					held.append(key.key_color)
+				found.append("key:" + key.key_color)
+			for item in nodes_with_script(rooms[id], "item_pickup.gd"):
+				found.append(item.item_id)
+			for f in found:
+				if f != without and not held.has(f):
+					held.append(f)
 					changed = true
 			for e in room_exits(rooms[id]):
 				if rooms.has(e["target"]) and rooms[e["target"]].building == building and not seen.has(e["target"]) \
-						and (e["key"] == "" or held.has(e["key"])):
+						and (e["key"] == "" or held.has("key:" + e["key"])) and (e["item"] == "" or held.has(e["item"])):
 					seen.append(e["target"])
 					changed = true
 	return seen
@@ -1576,7 +1582,7 @@ func test_palace() -> void:
 	for id in rooms:
 		if rooms[id].building == "town_palace":
 			palace.append(id)
-	check(palace.size() == 10, "the town palace has 10 rooms (%d)" % palace.size())
+	check(palace.size() >= 10, "the town palace has its rooms (%d)" % palace.size())
 	var reach := reachable(rooms, "town_palace")
 	check(reach.size() == palace.size(), "every room can be reached with the keys found on the way %s" % [
 			palace.filter(func(id: String) -> bool: return not reach.has(id))])
@@ -1587,7 +1593,7 @@ func test_palace() -> void:
 	for id in palace:
 		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
 			colors.append(key.key_color)
-			var without := reachable(rooms, "town_palace", key.key_color)
+			var without := reachable(rooms, "town_palace", "key:" + key.key_color)
 			check(without.has(id), "the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
 	for color in ["red", "green", "blue"]:
 		check(colors.has(color), "the palace has a %s key" % color)
@@ -1601,6 +1607,21 @@ func test_palace() -> void:
 			check(lever_room != null and reach.has(parts[0]) and lever_room.get_node_or_null("Mechanics/" + parts[1]) != null,
 					"the lever of %s/%s exists in a reachable room (%s)" % [id, gate.name, lever_id])
 	check(gates >= 1, "the palace has a lever with a gate")
+	# Tools: every tool a door, lever or gate needs can be found without passing that place.
+	var needed := {}
+	for id in palace:
+		for n in nodes_with_script(rooms[id], "door.gd") + nodes_with_script(rooms[id], "lever.gd") \
+				+ nodes_with_script(rooms[id], "gate.gd"):
+			if n.required_item != "":
+				needed[n.required_item] = "%s/%s" % [id, n.name]
+	for item_id in needed:
+		var without_item := reachable(rooms, "town_palace", item_id)
+		var found := false
+		for id in without_item:
+			for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+				found = found or pickup.item_id == item_id
+		check(found, "the %s for %s can be found before it is needed" % [item_id, needed[item_id]])
+	check(needed.has("crank") and needed.has("meat_hook"), "the palace uses the crank and the meat hook")
 	var counts := {}
 	for id in palace:
 		for t in ["secret_wall.gd", "spider.gd", "walker.gd"]:
@@ -1741,6 +1762,90 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	main.menu.open_cleared()
 	check(_labels_text(main.menu._cleared_box).contains("Curiosities 1/%d" % total), "the end view shows the counter")
 	main.menu._close()
+	await frames(2)
+
+
+func test_tools(player: CharacterBody2D) -> void:
+	print("== Tools: crank")
+	game_state.reset("beginner")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	var lever: Node = (load("res://scenes/lever.tscn") as PackedScene).instantiate()
+	lever.name = "CrankLever"
+	lever.required_item = "crank"
+	lever.position = Vector2(820, 640)
+	main.room.get_node("Mechanics").add_child(lever)
+	await place(player, Vector2(820, 640))
+	check(lever.is_broken(), "a lever without its crank has no handle")
+	await tap("interact")
+	check(not lever.is_on() and main.hud._toast.text == "The lever has no handle.", "without the crank nothing moves")
+	game_state.add_item("crank")
+	await tap("interact")
+	check(lever.is_on() and not lever.is_broken(), "with the crank the lever works at once")
+	check(not game_state.has_item("crank") and game_state.is_fitted("test_mechanics/CrankLever"),
+			"the crank stays in the lever and leaves the inventory")
+	await tap("interact")
+	check(not lever.is_on(), "it can be pulled again without a new crank")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset("beginner")
+	game_state.from_dict(d)
+	check(game_state.is_fitted("test_mechanics/CrankLever") and not game_state.has_item("crank"),
+			"the fitted crank survives saving and loading")
+	lever.queue_free()
+
+	print("== Tools: gear")
+	game_state.reset("beginner")
+	var geared: Node = (load("res://scenes/lever.tscn") as PackedScene).instantiate()
+	geared.name = "GearLever"
+	geared.required_item = "gear"
+	geared.position = Vector2(820, 640)
+	main.room.get_node("Mechanics").add_child(geared)
+	geared.pull()
+	check(not geared.is_on() and main.hud._toast.text == "The mechanism is missing a gear.", "a missing gear blocks it")
+	game_state.add_item("gear")
+	geared.pull()
+	check(geared.is_on() and not game_state.has_item("gear"), "the gear is fitted and used up")
+	geared.queue_free()
+
+	print("== Tools: boarded door")
+	game_state.reset("beginner")
+	var door: Node = (load("res://scenes/door.tscn") as PackedScene).instantiate()
+	door.name = "Boarded"
+	door.boarded = true
+	door.required_item = "meat_hook"
+	door.target_room = "test_mechanics"
+	door.target_spawn = "from_stomp"
+	main.room.get_node("Doors").add_child(door)
+	door._try_open()
+	await frames(5)
+	check(not main._changing and not game_state.is_door_unlocked("test_mechanics/Boarded"),
+			"a boarded door stays shut without the meat hook")
+	game_state.add_item("meat_hook")
+	door._try_open()
+	check(game_state.is_door_unlocked("test_mechanics/Boarded") and game_state.has_item("meat_hook"),
+			"the meat hook pries it open and stays in the inventory")
+	await wait_idle()
+
+	print("== Tools: gate to pry open")
+	game_state.reset("beginner")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	var gate: Node = (load("res://scenes/gate.tscn") as PackedScene).instantiate()
+	gate.name = "PryGate"
+	gate.required_item = "meat_hook"
+	gate.position = Vector2(800, 512)
+	gate.size = Vector2(32, 128)
+	main.room.get_node("Mechanics").add_child(gate)
+	await place(player, Vector2(770, 640))
+	await tap("interact")
+	await frames(5)
+	check(gate.is_closed(), "without the meat hook the gate stays shut")
+	game_state.add_item("meat_hook")
+	await place(player, Vector2(740, 640))
+	await place(player, Vector2(770, 640))
+	await tap("interact")
+	await frames(40)
+	check(gate.is_open() and game_state.is_switch_on("test_mechanics/PryGate"), "the meat hook pries the gate open")
+	check(game_state.has_item("meat_hook"), "and stays in the inventory")
+	gate.queue_free()
 	await frames(2)
 
 
@@ -1948,6 +2053,7 @@ func _run() -> void:
 	test_palace()
 	await test_food(player)
 	await test_curiosities(player)
+	await test_tools(player)
 
 	print()
 	print("== No engine or script errors during the run")

@@ -11,6 +11,11 @@ extends Area2D
 @export var target_spawn: String = "start"
 ## Empty = not locked. Otherwise one of GameState.KEY_COLORS.
 @export var required_key: String = ""
+## Empty = no tool needed. Otherwise an item id (e.g. "meat_hook" for a boarded door).
+## Like a key it opens the door for good (unlock_door); a consumed tool is used up.
+@export var required_item: String = ""
+## Nailed shut with boards (look only; the tool is required_item).
+@export var boarded: bool = false
 ## Caption above the door (greybox helper only).
 @export var label: String = ""
 ## Only in debug builds (editor, smoke test): in release exports the door removes itself.
@@ -51,18 +56,32 @@ func _door_id() -> String:
 
 
 func _is_locked() -> bool:
-	return required_key != "" and not GameState.is_door_unlocked(_door_id())
+	return (required_key != "" or required_item != "") and not GameState.is_door_unlocked(_door_id())
+
+
+## What is still missing to open it: "" = nothing.
+func _missing_text() -> String:
+	if required_key != "" and not GameState.has_key(required_key):
+		return "Locked. You need %s." % GameState.key_phrase(required_key)
+	if required_item != "" and not GameState.has_item(required_item):
+		return GameState.item_missing_text(required_item)
+	return ""
 
 
 func _try_open() -> void:
 	if target_room == "":
 		return
 	if _is_locked():
-		if not GameState.has_key(required_key):
-			GameState.toast.emit("Locked. You need %s." % GameState.key_phrase(required_key))
+		var missing := _missing_text()
+		if missing != "":
+			GameState.toast.emit(missing)
 			return
 		GameState.unlock_door(_door_id())
-		GameState.toast.emit("Unlocked!")
+		if required_item != "":
+			GameState.use_item(required_item, _door_id())
+			GameState.toast.emit(GameState.item_fit_text(required_item))
+		else:
+			GameState.toast.emit("Unlocked!")
 		queue_redraw()
 	GameState.hint_changed.emit("")
 	GameState.room_change_requested.emit(target_room, target_spawn)
@@ -74,10 +93,12 @@ func _on_body_entered(body: Node) -> void:
 	_player_inside = true
 	var key_name := {"door": "E", "stairs_up": "Up", "stairs_down": "Down"}[kind] as String
 	if _is_locked():
-		if GameState.has_key(required_key):
-			GameState.hint_changed.emit("%s: Unlock" % key_name)
-		else:
+		if _missing_text() == "":
+			GameState.hint_changed.emit("%s: %s" % [key_name, "Pry open" if boarded else "Unlock"])
+		elif required_key != "" and not GameState.has_key(required_key):
 			GameState.hint_changed.emit("Locked – you need %s" % GameState.key_phrase(required_key))
+		else:
+			GameState.hint_changed.emit("Nailed shut" if boarded else "Locked")
 	else:
 		var verb := {"door": "Open door", "stairs_up": "Go upstairs", "stairs_down": "Go downstairs"}[kind] as String
 		GameState.hint_changed.emit("%s: %s" % [key_name, verb])
@@ -102,7 +123,16 @@ func _draw() -> void:
 		draw_rect(Rect2(-24, -80, 48, 80), body_color.lightened(0.35), false, 3.0)
 	else:
 		_draw_stairs(body_color, kind == "stairs_up")
-	if locked:
+	if locked and boarded:
+		var plank := Color(0.55, 0.40, 0.24)
+		for y in [-66.0, -40.0, -16.0]:
+			draw_line(Vector2(-28, y - 6), Vector2(28, y + 6), plank, 7.0)
+			draw_circle(Vector2(-22, y - 5), 1.5, Color(0.2, 0.2, 0.2))
+			draw_circle(Vector2(22, y + 5), 1.5, Color(0.2, 0.2, 0.2))
+	elif locked and required_item != "":
+		draw_circle(Vector2(0, -40), 9.0, Color(0.85, 0.75, 0.35))
+		draw_circle(Vector2(0, -40), 6.0, Color(0.10, 0.08, 0.12))
+	elif locked:
 		draw_circle(Vector2(12, -38), 5.0, Color(0.95, 0.85, 0.4))
 	if label != "":
 		draw_string(ThemeDB.fallback_font, Vector2(-60, -90), label,
