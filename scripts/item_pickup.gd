@@ -121,6 +121,12 @@ static func draw_icon(canvas: CanvasItem, pos: Vector2, id: String, k: float) ->
 			var r: Rect2 = third[id]
 			canvas.draw_rect(Rect2(pos + r.position * k, r.size * k), gold)
 			return
+		"lantern":
+			canvas.draw_circle(pos + Vector2(0, 2) * k, 12.0 * k, Color(1.0, 0.85, 0.4, 0.25))
+			canvas.draw_rect(Rect2(pos + Vector2(-6, -6) * k, Vector2(12, 14) * k), Color(1.0, 0.85, 0.45))
+			canvas.draw_rect(Rect2(pos + Vector2(-6, -6) * k, Vector2(12, 14) * k), Color(0.35, 0.30, 0.25), false, 2.0 * k)
+			canvas.draw_arc(pos + Vector2(0, -7) * k, 5.0 * k, PI, TAU, 10, Color(0.35, 0.30, 0.25), 2.0 * k)
+			return
 		"chicken_leg":
 			canvas.draw_line(pos + Vector2(2, -2) * k, pos + Vector2(11, 7) * k, Color(0.95, 0.92, 0.85), 4.0 * k)
 			canvas.draw_circle(pos + Vector2(12, 8) * k, 3.0 * k, Color(0.95, 0.92, 0.85))

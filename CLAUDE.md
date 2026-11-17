@@ -108,6 +108,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Teile da, verschwinden sie und das Ergebnis kommt ins Inventar („You assembled the family crest!“), nie doppelt.
   Stadtschloss: Wappenteile in Bibliothek, Ballsaal und Turm, das Wappen öffnet die Tresortür in der Bibliothek zum
   Tresorraum `palace_vault` (#12, Bonus: Münzen, Besucherausweis, Kuchen).
+- **Dunkle Räume** (`room.dark`, in der Skizze `dark: true`): `main.gd` blendet ein `CanvasModulate` (`DARK_COLOR`,
+  nie ganz schwarz) ein und schaltet ein `PointLight2D` an Arnold (Verlaufstextur im Code, `LIGHT_OFFSET`). Radius
+  `DARK_RADIUS_SMALL`, mit Laterne (`lantern`) `DARK_RADIUS_LANTERN`, aktualisiert bei `stats_changed`. HUD, Karte und
+  Menü sind eigene Ebenen und bleiben hell. Stadtschloss: Keller und Weinkeller dunkel, Laterne in der Küchennische.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).

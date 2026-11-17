@@ -27,7 +27,8 @@ number: 4
 door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
 ```
 
-Kopfzeilen: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (Testräume).
+Kopfzeilen: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (Testräume) und
+`dark: true` (dunkler Raum, Lichtkreis um Arnold, größer mit Laterne).
 Kommentarzeilen beginnen mit `//`.
 
 ## Raster (ein Zeichen = eine Kachel, 32 px)

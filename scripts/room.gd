@@ -28,6 +28,8 @@ extends Node2D
 ## The building this room belongs to (a key of GameState.BUILDINGS). The map only shows
 ## rooms of the building the player is in; every building has its own map coordinates.
 @export var building: String = "town_palace"
+## Dark room: only a circle of light around Arnold (bigger with the lantern), see main.gd.
+@export var dark: bool = false
 
 ## Every room is exactly one screen, always shown in full. There is no camera and no
 ## scrolling: (0, 0) is the top left corner of the screen.

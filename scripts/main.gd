@@ -4,6 +4,14 @@ extends Node
 ## Pause between taking the treasure and the end view (the message is read first).
 const CLEARED_VIEW_DELAY := 1.2
 
+## Dark rooms (room.dark): the world is dimmed, a circle of light follows Arnold.
+## Never pitch black, so a dark room stays fair without the lantern.
+const DARK_COLOR := Color(0.16, 0.15, 0.20)
+const DARK_RADIUS_SMALL := 120.0     # px, without the lantern
+const DARK_RADIUS_LANTERN := 280.0   # px, with the lantern
+const LIGHT_OFFSET := Vector2(0, -24)  # light on the body, not at the feet
+const LIGHT_TEXTURE_SIZE := 256
+
 const ROOM_DIR := "res://scenes/rooms/"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
@@ -15,17 +23,21 @@ var room: Node2D
 var player: CharacterBody2D
 
 var _changing: bool = false
+var _darkness: CanvasModulate
+var _light: PointLight2D
 
 
 func _ready() -> void:
 	player = PLAYER_SCENE.instantiate()
 	world.add_child(player)
+	_build_darkness()
 
 	GameState.room_change_requested.connect(_on_room_change_requested)
 	SaveManager.loaded.connect(_on_save_loaded)
 	menu.new_game_requested.connect(new_game)
 	GameState.player_hurt.connect(_on_player_hurt)
 	GameState.building_cleared.connect(_on_building_cleared)
+	GameState.stats_changed.connect(_update_darkness)  # the lantern widens the light
 
 	hud.set_black()
 	if SaveManager.load_latest():
@@ -65,6 +77,44 @@ func new_game(building: String, mode: String) -> void:
 	GameState.reset(mode, building)
 	SaveManager.game_running = true
 	await _transition(GameState.start_room(), GameState.start_spawn(), false, true)
+
+
+func _build_darkness() -> void:
+	_darkness = CanvasModulate.new()
+	_darkness.color = DARK_COLOR
+	_darkness.visible = false
+	world.add_child(_darkness)
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	gradient.add_point(0.6, Color(1, 1, 1, 0.85))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = LIGHT_TEXTURE_SIZE
+	texture.height = LIGHT_TEXTURE_SIZE
+	_light = PointLight2D.new()
+	_light.texture = texture
+	_light.position = LIGHT_OFFSET
+	_light.enabled = false
+	player.add_child(_light)
+
+
+## Light radius in the current room: 0 = the room is not dark.
+func light_radius() -> float:
+	if room == null or not room.dark:
+		return 0.0
+	return DARK_RADIUS_LANTERN if GameState.has_item("lantern") else DARK_RADIUS_SMALL
+
+
+func _update_darkness() -> void:
+	var radius := light_radius()
+	_darkness.visible = radius > 0.0
+	_light.enabled = radius > 0.0
+	if radius > 0.0:
+		_light.texture_scale = 2.0 * radius / LIGHT_TEXTURE_SIZE
 
 
 func _on_building_cleared() -> void:
@@ -182,4 +232,5 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 
 	hud.show_room_title(room.room_title)
 	hud.show_room_number(room.room_number, room_id)
+	_update_darkness()
 	GameState.hint_changed.emit("")

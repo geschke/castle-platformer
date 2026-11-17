@@ -1890,6 +1890,28 @@ func test_recipes(player: CharacterBody2D) -> void:
 	check(main.room.room_id == "palace_vault" and game_state.has_item("crest"), "the crest opens the vault and is kept")
 
 
+func test_darkness(_player: CharacterBody2D) -> void:
+	print("== Dark rooms")
+	game_state.reset("beginner")
+	await main._transition("room_01", "start", false, false)
+	check(main.light_radius() == 0.0 and not main._darkness.visible and not main._light.enabled,
+			"a normal room is not dark")
+	await main._transition("palace_cellar", "from_kitchen", false, false)
+	check(main.room.dark and main._darkness.visible and main._light.enabled, "the cellar is dark, Arnold has a light")
+	check(main.light_radius() == main.DARK_RADIUS_SMALL, "without the lantern the circle is small")
+	check(main._darkness.color.v > 0.05, "never pitch black (the room stays fair)")
+	game_state.add_item("lantern")
+	check(main.light_radius() == main.DARK_RADIUS_LANTERN and is_equal_approx(main._light.texture_scale,
+			2.0 * main.DARK_RADIUS_LANTERN / main.LIGHT_TEXTURE_SIZE), "the lantern widens the circle at once")
+	await main._transition("palace_wine_cellar", "from_cellar", false, false)
+	check(main._light.enabled and main.light_radius() == main.DARK_RADIUS_LANTERN, "the wine cellar is dark as well")
+	await main._transition("palace_cellar", "from_wine_cellar", false, false)
+	await main._transition("palace_kitchen", "from_cellar", false, false)
+	check(not main._darkness.visible and not main._light.enabled, "leaving a dark room brings the light back")
+	var builder: RefCounted = load("res://tools/room_builder.gd").new()
+	check(builder.HEADERS.has("dark"), "sketches can mark a room as dark")
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2096,6 +2118,7 @@ func _run() -> void:
 	await test_curiosities(player)
 	await test_tools(player)
 	await test_recipes(player)
+	await test_darkness(player)
 
 	print()
 	print("== No engine or script errors during the run")

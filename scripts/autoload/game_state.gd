@@ -71,6 +71,7 @@ const ITEMS := {
 			"missing": "The mechanism is missing a gear.", "fit": "You fit the gear.", "consumed": true},
 	"meat_hook": {"title": "Meat Hook", "text": "For meat. And for everything that is nailed shut.", "kind": "tool",
 			"missing": "Stuck. Something hooked might pry it open.", "fit": "You pry it open with the meat hook."},
+	"lantern": {"title": "Lantern", "text": "Makes dark rooms less dark. Physics.", "kind": "tool"},
 	# Parts: assemble by themselves once all are found (RECIPES).
 	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
 	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},

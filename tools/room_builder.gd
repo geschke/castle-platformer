@@ -22,7 +22,7 @@ const LEGEND := {
 	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
 }
 const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
-const HEADERS := ["title", "building", "map_cell", "number", "all_enemies"]
+const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark"]
 
 const SCENES := {
 	"door": "res://scenes/door.tscn",
@@ -188,6 +188,8 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 	room.map_cell = Vector2i(int(cell[0]), int(cell[1]))
 	if h.get("all_enemies", "false") == "true":
 		room.all_enemies = true
+	if h.get("dark", "false") == "true":
+		room.dark = true
 
 	var tile_set: TileSet = load(TILESET)
 	var bg := TileMapLayer.new()
