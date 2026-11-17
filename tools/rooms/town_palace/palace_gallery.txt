@@ -33,5 +33,6 @@ spawn from_hall at=22,19
 spawn from_ballroom at=4,19
 spawn from_study at=35,19
 spawn from_tower at=30,0
+item Sock at=12,16 id=single_sock
 enemy GalleryWalker1 walker at=15,13 direction=-1
 enemy GalleryFlyer1 flyer at=8,6 travel=14,0 speed=80

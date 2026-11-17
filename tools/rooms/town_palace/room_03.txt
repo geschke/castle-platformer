@@ -27,5 +27,6 @@ number: 3
 ########################################
 door ToTower at=2,19 target=palace_tower/from_treasury label="Tower"
 treasure Treasure at=20,16
+item Crown at=26,19 id=dented_crown
 spawn from_tower at=4,19
 enemy TreasurySpider spider at=20,1 drop=440 wait_top=2.0 wait_bottom=0.8

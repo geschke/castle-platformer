@@ -1715,6 +1715,35 @@ func test_food(player: CharacterBody2D) -> void:
 	check(game_state.ITEMS["pie"]["kind"] == "food" and game_state.ITEMS["pie"].has("eat"), "food has an eat text")
 
 
+func test_curiosities(player: CharacterBody2D) -> void:
+	print("== Curiosities")
+	var map: CanvasLayer = main.get_node("Map")
+	var total: int = map.curiosity_total("town_palace")
+	check(total >= 10, "the town palace has at least 10 curiosities (%d)" % total)
+	check(map.curiosity_total("test") == 1, "the test rooms have one (the test item)")
+	game_state.reset("beginner")
+	await main._transition("room_02", "from_room_01", false, false)
+	check(game_state.curiosities_found() == 0, "a new game has found none")
+	var duck: Node = main.room.get_node("Items/Duck")
+	player.global_position = duck.position + Vector2(0, 16)
+	await frames(10)
+	check(game_state.has_item("rubber_duck") and game_state.curiosities_found() == 1, "picking up the duck counts")
+	check(main.hud._toast.text == "You found the Rubber Duck!", "message: %s" % main.hud._toast.text)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset()
+	game_state.from_dict(d)
+	check(game_state.curiosities_found() == 1, "the count survives saving and loading")
+	main.menu.open_inventory()
+	var shown := _labels_text(main.menu._inventory_box)
+	check(shown.contains("Curiosities 1/%d" % total) and shown.contains("Squeaks."),
+			"the inventory shows the counter and the duck")
+	main.menu._close()
+	main.menu.open_cleared()
+	check(_labels_text(main.menu._cleared_box).contains("Curiosities 1/%d" % total), "the end view shows the counter")
+	main.menu._close()
+	await frames(2)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -1918,6 +1947,7 @@ func _run() -> void:
 	await test_buildings(player)
 	test_palace()
 	await test_food(player)
+	await test_curiosities(player)
 
 	print()
 	print("== No engine or script errors during the run")

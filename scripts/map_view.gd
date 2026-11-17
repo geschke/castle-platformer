@@ -104,6 +104,7 @@ func read_room(room_id: String) -> Dictionary:
 			"number": room.room_number,
 			"exits": [],
 			"sketch": [],
+			"curiosities": 0,
 		}
 		_scan(room, room, room_id, info)
 		room.free()
@@ -135,6 +136,9 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 		return
 	var p := _pos_in_room(node, root)
 	var own_id := "%s/%s" % [room_id, node.name]
+	if script.resource_path.get_file() == "item_pickup.gd" \
+			and GameState.ITEMS.get(node.item_id, {}).get("kind") == "curiosity":
+		info["curiosities"] += 1
 	match script.resource_path.get_file():
 		"block.gd":
 			sketch.append({"t": "wall", "r": Rect2(p, node.size)})
@@ -240,6 +244,17 @@ func room_counts() -> Dictionary:
 			var b: String = read_room(file.get_basename()).get("building", "")
 			counts[b] = counts.get(b, 0) + 1
 	return counts
+
+
+## Number of curiosities lying in all rooms of a building.
+func curiosity_total(building: String) -> int:
+	var total := 0
+	for file in ResourceLoader.list_directory(ROOM_DIR):
+		if file.get_extension() == "tscn":
+			var info := read_room(file.get_basename())
+			if info.get("building", "") == building:
+				total += int(info["curiosities"])
+	return total
 
 
 ## Everything the map shows for the building of the current room.

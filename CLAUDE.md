@@ -93,6 +93,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`GameState.gain_life()`, Obergrenze `max_lives()` = Startleben des Modus), erst dann gilt es als eingesammelt.
   Bei vollen Leben „Not hungry right now.“, es bleibt liegen. Bei unendlich Leben normales Sammelstück.
   Stadtschloss: Kuchen im Keller, Hähnchenkeule im Turm.
+- **Kuriositäten** (`kind = curiosity`): reine Sammelstücke. Gesamtzahl pro Gebäude aus den Raumszenen
+  (`map_view.curiosity_total(building)`, zählt `item_pickup` mit Kuriosität), gefunden = `GameState.curiosities_found()`.
+  Inventar gruppiert (erst Werkzeuge/Teile/Essen, dann „Curiosities 3/12“), Endansicht zeigt den Zähler.
+  Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Raum.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).

@@ -61,6 +61,21 @@ const ITEMS := {
 			"eat": "You eat the pie."},
 	"chicken_leg": {"title": "Chicken Leg", "text": "The rest of the chicken is not your business.",
 			"kind": "food", "eat": "You eat the chicken leg."},
+	# Curiosities: no use at all, counted per building ("Curiosities 3/12").
+	"rubber_duck": {"title": "Rubber Duck", "text": "Squeaks. Nobody will explain this.", "kind": "curiosity"},
+	"moldy_sandwich": {"title": "Moldy Sandwich", "text": "Older than the castle's plumbing.", "kind": "curiosity"},
+	"dented_crown": {"title": "Dented Crown", "text": "Somebody sat on it. Somebody heavy.", "kind": "curiosity"},
+	"left_gauntlet": {"title": "Left Gauntlet", "text": "Where is the right one? Not my problem.", "kind": "curiosity"},
+	"stern_portrait": {"title": "Stern Portrait", "text": "Its eyes follow you. Rude.", "kind": "curiosity"},
+	"single_sock": {"title": "Single Sock", "text": "Royal, probably.", "kind": "curiosity"},
+	"usb_cable": {"title": "USB Cable", "text": "Nobody here has anything to plug it into.", "kind": "curiosity"},
+	"energy_drink_can": {"title": "Energy Drink Can", "text": "Empty. Somebody needed wings. Didn't help.",
+			"kind": "curiosity"},
+	"coffee_cup": {"title": "Coffee Cup", "text": "Still lukewarm. That's the scary part.", "kind": "curiosity"},
+	"visitor_badge": {"title": "Visitor Badge", "text": "Visitor. Escorted at all times. Clearly not.",
+			"kind": "curiosity"},
+	"salt_shaker": {"title": "Salt Shaker", "text": "For seasoning. Or for slugs.", "kind": "curiosity"},
+	"pewter_mug": {"title": "Pewter Mug", "text": "Smells faintly of last century.", "kind": "curiosity"},
 }
 
 var building: String = DEFAULT_BUILDING
@@ -297,6 +312,15 @@ func add_item(id: String) -> void:
 
 func has_item(id: String) -> bool:
 	return items.has(id)
+
+
+## Curiosities found in this game (the save game belongs to one building).
+func curiosities_found() -> int:
+	var n := 0
+	for id in items:
+		if ITEMS[id]["kind"] == "curiosity":
+			n += 1
+	return n
 
 
 func item_title(id: String) -> String:

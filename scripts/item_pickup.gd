@@ -79,6 +79,12 @@ static func draw_icon(canvas: CanvasItem, pos: Vector2, id: String, k: float) ->
 			canvas.draw_line(pos + Vector2(-5, -6) * k, pos + Vector2(-2, -3) * k, Color(0.6, 0.35, 0.15), 2.0 * k)
 			canvas.draw_line(pos + Vector2(3, -6) * k, pos + Vector2(6, -3) * k, Color(0.6, 0.35, 0.15), 2.0 * k)
 			return
+		"rubber_duck":
+			canvas.draw_circle(pos + Vector2(-2, 4) * k, 9.0 * k, Color(0.98, 0.85, 0.20))
+			canvas.draw_circle(pos + Vector2(5, -5) * k, 6.0 * k, Color(0.98, 0.85, 0.20))
+			canvas.draw_rect(Rect2(pos + Vector2(10, -6) * k, Vector2(5, 3) * k), Color(0.95, 0.50, 0.15))
+			canvas.draw_circle(pos + Vector2(6, -7) * k, 1.3 * k, Color.BLACK)
+			return
 		"chicken_leg":
 			canvas.draw_line(pos + Vector2(2, -2) * k, pos + Vector2(11, 7) * k, Color(0.95, 0.92, 0.85), 4.0 * k)
 			canvas.draw_circle(pos + Vector2(12, 8) * k, 3.0 * k, Color(0.95, 0.92, 0.85))

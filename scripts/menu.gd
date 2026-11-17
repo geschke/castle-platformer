@@ -204,7 +204,8 @@ func open_cleared() -> void:
 	_locked = true
 	_clear(_cleared_box)
 	_add_title(_cleared_box, "You cleared %s" % GameState.building_title())
-	for line in ["Coins: %d" % GameState.coins, "Time: %s" % GameState.format_play_time(GameState.play_time)]:
+	for line in ["Coins: %d" % GameState.coins, _curiosity_line(),
+			"Time: %s" % GameState.format_play_time(GameState.play_time)]:
 		var label := Label.new()
 		label.text = line
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -322,31 +323,31 @@ func _show_inventory() -> void:
 		keys_row.add_child(_inventory_label(key, 18))
 	_inventory_box.add_child(keys_row)
 
+	# Things (tools, parts, food) first, then the curiosities with their counter.
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 8)
-	if GameState.items.is_empty():
-		list.add_child(_inventory_label("Nothing else in your pockets yet.", 16))
+	var things: Array[String] = []
+	var curiosities: Array[String] = []
 	for id in GameState.items:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		var icon := Control.new()
-		icon.custom_minimum_size = Vector2(28, 32)
-		icon.draw.connect(func() -> void: ItemPickup.draw_icon(icon, Vector2(14, 16), id, 1.0))
-		row.add_child(icon)
-		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", 0)
-		texts.add_child(_inventory_label(GameState.item_title(id), 18))
-		var text := _inventory_label(str(GameState.ITEMS[id]["text"]), 14)
-		text.modulate = Color(0.8, 0.8, 0.8)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size.x = INVENTORY_WIDTH - 60.0
-		texts.add_child(text)
-		row.add_child(texts)
-		list.add_child(row)
+		if GameState.ITEMS[id]["kind"] == "curiosity":
+			curiosities.append(id)
+		else:
+			things.append(id)
+	if things.is_empty() and curiosities.is_empty():
+		list.add_child(_inventory_label("Nothing else in your pockets yet.", 16))
+	for id in things:
+		list.add_child(_item_row(id))
+	if not curiosities.is_empty():
+		var header := _inventory_label(_curiosity_line(), 18)
+		header.modulate = Color(0.85, 0.7, 1.0)
+		list.add_child(header)
+	for id in curiosities:
+		list.add_child(_item_row(id))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# Estimate (labels out of the tree don't know their wrapped height yet).
-	var list_height := minf(maxf(GameState.items.size(), 1) * INVENTORY_ROW_HEIGHT, INVENTORY_LIST_HEIGHT)
+	var rows := maxi(GameState.items.size() + (1 if not curiosities.is_empty() else 0), 1)
+	var list_height := minf(rows * INVENTORY_ROW_HEIGHT, INVENTORY_LIST_HEIGHT)
 	scroll.custom_minimum_size = Vector2(INVENTORY_WIDTH, list_height)
 	scroll.add_child(list)
 	_inventory_box.add_child(scroll)
@@ -355,6 +356,32 @@ func _show_inventory() -> void:
 			_close if _inventory_direct else _show_main)
 	_show_only(_inventory_box)
 	back.grab_focus()
+
+
+## "Curiosities 3/12" for the current building.
+func _curiosity_line() -> String:
+	var total: int = get_parent().get_node("Map").curiosity_total(GameState.building)
+	return "Curiosities %d/%d" % [GameState.curiosities_found(), total]
+
+
+## One inventory line: icon, title and text.
+func _item_row(id: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(28, 32)
+	icon.draw.connect(func() -> void: ItemPickup.draw_icon(icon, Vector2(14, 16), id, 1.0))
+	row.add_child(icon)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 0)
+	texts.add_child(_inventory_label(GameState.item_title(id), 18))
+	var text := _inventory_label(str(GameState.ITEMS[id]["text"]), 14)
+	text.modulate = Color(0.8, 0.8, 0.8)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = INVENTORY_WIDTH - 60.0
+	texts.add_child(text)
+	row.add_child(texts)
+	return row
 
 
 func _inventory_label(text: String, font_size: int) -> Label:
