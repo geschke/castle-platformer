@@ -87,7 +87,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Aufheben über `item_pickup.gd`/`scenes/item_pickup.tscn` (Ursprung Mitte, `item_id`, wie Schlüssel über `collected_items`).
   Eine Wirkung steht dort, wo sie wirkt (`has_item()`). Ansicht in `menu.gd` (`_show_inventory`), auf `I` oder aus dem
   Pausenmenü; mit `I` geöffnet pausiert sie das Spiel wie die Karte. Zeichenfunktionen `draw_key()` (key_pickup.gd) und
-  `draw_pouch()` (item_pickup.gd) nutzen Raum, HUD und Inventar gemeinsam. `test_item` liegt in `test_mechanics`.
+  `draw_icon()` (item_pickup.gd, eigenes Symbol pro Gegenstand, sonst Säckchen) nutzen Raum, HUD und Inventar
+  gemeinsam. `test_item` liegt in `test_mechanics`.
+- **Essen** (`kind = food`, `eat`-Text in `ITEMS`): `item_pickup.gd` isst sofort, wenn ein Leben fehlt
+  (`GameState.gain_life()`, Obergrenze `max_lives()` = Startleben des Modus), erst dann gilt es als eingesammelt.
+  Bei vollen Leben „Not hungry right now.“, es bleibt liegen. Bei unendlich Leben normales Sammelstück.
+  Stadtschloss: Kuchen im Keller, Hähnchenkeule im Turm.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).

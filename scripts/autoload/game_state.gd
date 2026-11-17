@@ -47,13 +47,20 @@ const KEY_COLORS := {
 	"yellow": Color(0.93, 0.82, 0.28),
 }
 
-## Inventory items: id -> {title, text, kind}. Texts in English, one dry sentence.
+## Inventory items: id -> {title, text, kind, ...}. Texts in English, one dry sentence.
 ## kind: curiosity (collectible only), part (assembles into something), tool (used at a
 ## fixed place), food (gives a life back). Effects live where they act, e.g.
 ## `if GameState.has_item("crank")` in the lever.
+## Optional fields:
+##   eat:  food only, message when eaten ("+1 life" is added)
 const ITEM_KINDS := ["curiosity", "part", "tool", "food"]
 const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
+	# Food: eaten on the spot when a life is missing, otherwise it stays where it is.
+	"pie": {"title": "Pie", "text": "Still warm. Don't ask from what.", "kind": "food",
+			"eat": "You eat the pie."},
+	"chicken_leg": {"title": "Chicken Leg", "text": "The rest of the chicken is not your business.",
+			"kind": "food", "eat": "You eat the chicken leg."},
 }
 
 var building: String = DEFAULT_BUILDING
@@ -174,6 +181,20 @@ func lose_life() -> bool:
 	if lives == 0:
 		game_over = true
 	return game_over
+
+
+## Starting lives of the mode: the most you can have (-1 = infinite).
+func max_lives() -> int:
+	return MODES[mode]["lives"]
+
+
+## Gives a life back (food). False when lives are infinite or already full.
+func gain_life() -> bool:
+	if has_infinite_lives() or lives >= max_lives():
+		return false
+	lives += 1
+	stats_changed.emit()
+	return true
 
 
 ## [min, max] occupied enemy slots per room in the current mode.

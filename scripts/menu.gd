@@ -331,7 +331,7 @@ func _show_inventory() -> void:
 		row.add_theme_constant_override("separation", 10)
 		var icon := Control.new()
 		icon.custom_minimum_size = Vector2(28, 32)
-		icon.draw.connect(func() -> void: ItemPickup.draw_pouch(icon, Vector2(14, 16), id, 1.0))
+		icon.draw.connect(func() -> void: ItemPickup.draw_icon(icon, Vector2(14, 16), id, 1.0))
 		row.add_child(icon)
 		var texts := VBoxContainer.new()
 		texts.add_theme_constant_override("separation", 0)

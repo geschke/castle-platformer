@@ -1672,6 +1672,49 @@ func test_palace() -> void:
 	check(not builder.gap_hints(sketch["grid"]).is_empty(), "wide gaps give a hint")
 
 
+## Puts an item pickup into the current room at x (on the floor of test_mechanics).
+func spawn_pickup(node_name: String, item_id: String, x: float) -> Node:
+	var pickup: Node = (load("res://scenes/item_pickup.tscn") as PackedScene).instantiate()
+	pickup.name = node_name
+	pickup.item_id = item_id
+	pickup.position = Vector2(x, 616)
+	main.room.get_node("Items").add_child(pickup)
+	return pickup
+
+
+func test_food(player: CharacterBody2D) -> void:
+	print("== Food")
+	game_state.reset("beginner")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	check(game_state.max_lives() == 5 and not game_state.gain_life(), "full lives: no life to gain")
+	game_state.lives = 3
+	spawn_pickup("Pie1", "pie", 900)
+	await place(player, Vector2(780, 640))
+	await place(player, Vector2(900, 640))
+	check(game_state.lives == 4, "eating a pie gives a life back (%d)" % game_state.lives)
+	check(game_state.is_collected("test_mechanics/Pie1") and not game_state.has_item("pie"),
+			"eaten food counts as collected and is not in the inventory")
+	check(main.hud._toast.text == "You eat the pie. +1 life", "message: %s" % main.hud._toast.text)
+	game_state.lives = 5
+	var full: Node = spawn_pickup("Pie2", "pie", 820)
+	await place(player, Vector2(820, 640))
+	check(game_state.lives == 5 and not game_state.is_collected("test_mechanics/Pie2")
+			and is_instance_valid(full) and not full.is_queued_for_deletion(),
+			"with full lives the food stays where it is")
+	check(main.hud._toast.text == "Not hungry right now.", "message: %s" % main.hud._toast.text)
+	game_state.lives = 4
+	await place(player, Vector2(760, 640))
+	await place(player, Vector2(820, 640))
+	check(game_state.lives == 5 and game_state.is_collected("test_mechanics/Pie2"), "coming back hungry, Arnold eats it")
+	game_state.reset("relaxed")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	spawn_pickup("Leg1", "chicken_leg", 900)
+	await place(player, Vector2(900, 640))
+	check(game_state.has_item("chicken_leg") and game_state.is_collected("test_mechanics/Leg1"),
+			"with infinite lives food is a normal item")
+	check(game_state.ITEMS["pie"]["kind"] == "food" and game_state.ITEMS["pie"].has("eat"), "food has an eat text")
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -1874,6 +1917,7 @@ func _run() -> void:
 	await test_inventory(player)
 	await test_buildings(player)
 	test_palace()
+	await test_food(player)
 
 	print()
 	print("== No engine or script errors during the run")

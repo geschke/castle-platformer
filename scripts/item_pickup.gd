@@ -1,7 +1,10 @@
 extends Area2D
 ## Inventory item lying in a room. Origin = center.
 ## Collected like a key: once taken it never reappears (also after saving and loading).
-## Placeholder look: a small pouch, outline colored by the item kind.
+## Food is eaten on the spot when a life is missing (+1 life) and only then counts as
+## collected; with full lives it stays here. With infinite lives it is a normal item.
+## Placeholder look: a drawn symbol per item (draw_icon), otherwise a pouch whose outline
+## is colored by the item kind.
 
 ## One of the ids in GameState.ITEMS.
 @export var item_id: String = "test_item"
@@ -39,6 +42,15 @@ func _pickup_id() -> String:
 func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player") or is_queued_for_deletion():
 		return
+	var data: Dictionary = GameState.ITEMS.get(item_id, {})
+	if data.get("kind") == "food" and not GameState.has_infinite_lives():
+		if not GameState.gain_life():
+			GameState.toast.emit("Not hungry right now.")
+			return
+		GameState.collect(_pickup_id())
+		GameState.toast.emit("%s +1 life" % data.get("eat", "Delicious."))
+		queue_free()
+		return
 	GameState.collect(_pickup_id())
 	GameState.add_item(item_id)
 	GameState.toast.emit("You found the %s!" % GameState.item_title(item_id))
@@ -47,7 +59,7 @@ func _on_body_entered(body: Node) -> void:
 
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	draw_pouch(self, Vector2(0, sin(t * BOB_SPEED) * BOB_HEIGHT), item_id, 1.0)
+	draw_icon(self, Vector2(0, sin(t * BOB_SPEED) * BOB_HEIGHT), item_id, 1.0)
 	# Sparkle
 	var a := 0.5 + 0.5 * sin(t * 4.0)
 	var s := Vector2(10, -14)
@@ -56,7 +68,26 @@ func _draw() -> void:
 	draw_line(s + Vector2(0, -4), s + Vector2(0, 4), c, 1.5)
 
 
-## The pouch symbol, also used by the inventory (center at pos, k = scale).
+## The item's symbol, also used by the inventory (center at pos, k = scale).
+## Items without an own symbol are drawn as a pouch.
+static func draw_icon(canvas: CanvasItem, pos: Vector2, id: String, k: float) -> void:
+	match id:
+		"pie":
+			canvas.draw_rect(Rect2(pos + Vector2(-11, 0) * k, Vector2(22, 7) * k), Color(0.75, 0.50, 0.25))
+			canvas.draw_circle(pos + Vector2(0, 1) * k, 11.0 * k, Color(0.90, 0.68, 0.35))
+			canvas.draw_rect(Rect2(pos + Vector2(-12, 1) * k, Vector2(24, 8) * k), Color(0.70, 0.45, 0.22))
+			canvas.draw_line(pos + Vector2(-5, -6) * k, pos + Vector2(-2, -3) * k, Color(0.6, 0.35, 0.15), 2.0 * k)
+			canvas.draw_line(pos + Vector2(3, -6) * k, pos + Vector2(6, -3) * k, Color(0.6, 0.35, 0.15), 2.0 * k)
+			return
+		"chicken_leg":
+			canvas.draw_line(pos + Vector2(2, -2) * k, pos + Vector2(11, 7) * k, Color(0.95, 0.92, 0.85), 4.0 * k)
+			canvas.draw_circle(pos + Vector2(12, 8) * k, 3.0 * k, Color(0.95, 0.92, 0.85))
+			canvas.draw_circle(pos + Vector2(-3, -4) * k, 9.0 * k, Color(0.72, 0.42, 0.18))
+			return
+	draw_pouch(canvas, pos, id, k)
+
+
+## The pouch symbol: default look of an item.
 static func draw_pouch(canvas: CanvasItem, pos: Vector2, id: String, k: float) -> void:
 	var kind: String = GameState.ITEMS.get(id, {}).get("kind", "curiosity")
 	var outline: Color = KIND_COLORS.get(kind, Color.WHITE)

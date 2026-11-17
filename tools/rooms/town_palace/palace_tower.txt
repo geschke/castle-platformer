@@ -33,3 +33,4 @@ spawn from_treasury at=4,19
 enemy TowerSpider spider at=11,1 drop=560 wait_top=1.8 wait_bottom=0.8
 enemy TowerWalker1 walker at=27,13 direction=1
 text Hint at=24,3 text="Somewhere a lever rattles..."
+item ChickenLeg at=35,16 id=chicken_leg
