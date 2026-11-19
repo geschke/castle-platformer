@@ -4,3 +4,10 @@
 
 # Temporary save-game files
 *.tmp
+
+# Raw photos (own, large) stay out of the repo; textures are made with tools/art/
+assets/tiles/photos/*
+!assets/tiles/photos/.gdignore
+
+# Python caches (tools/art)
+__pycache__/

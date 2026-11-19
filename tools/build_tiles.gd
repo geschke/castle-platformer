@@ -1,202 +1,194 @@
 @warning_ignore_start("integer_division")
 extends SceneTree
-## Builds the tile atlas from the source images.
+## Builds the tile edge atlas and the three TileSets (one per tone: light, mid, dark).
 ##
-##   godot --headless --path . -s tools/build_tiles.gd
+##   godot --headless --path . -s tools/build_tiles.gd               -> assets/tiles/atlas.png
+##   godot --headless --path . --import                              -> Godot imports the new PNG
+##   godot --headless --path . -s tools/build_tiles.gd -- --tileset  -> castle_tileset_<tone>.tres
 ##
-## Source images live in assets/tiles/src/ (any size, square, SEAMLESS):
-##   stone.png       masonry for walls, floors, ceilings
-##   background.png  background wall (no collision, gets darkened)
-##   wood.png        wooden planks for platforms
-## If a source image is missing, a placeholder is generated and stored there. So just drop
-## your own photos in under the same name and run the script again.
+## The atlas holds only the SHAPE of every tile: its irregular outline, rim light, dark joint
+## and inner shading band. The surface itself (stone, wood, background) is NOT baked in:
+## assets/tiles/tile_fill.gdshader lays the large seamless texture assets/tiles/src/<kind>_<tone>.png
+## over the tiles in world coordinates. That way neighbouring tiles always fit together and
+## the texture only repeats every 20 x 14 tiles. The look follows tools/art/preview_edges.py.
 ##
-## Output: assets/tiles/atlas.png (32 px tiles).
-##
-## With `-- --tileset` assets/tiles/castle_tileset.tres is rebuilt as well.
-## Only needed when the layout below changes (run `godot --headless --path . --import`
-## first so the PNGs are imported).
-##
-## Atlas layout (in tiles):
-##   columns 0-3, rows 0-3: stone, 16 variants. Index = top*1 + right*2 + bottom*4 + left*8,
-##                          a bit is set when that side also borders stone.
-##   column 4, row 0:       background wall
-##   columns 4-7, row 1:    wood: single, left end, middle, right end
+## Atlas layout (32 px tiles):
+##   rows 0..3: stone. column = terrain mask (top*1 + right*2 + bottom*4 + left*8, a bit is set
+##              when that side borders stone too), row = variant (other outline profiles)
+##   row 4:     wood. column = type * VARIANTS + variant, type 0 = single, 1 = left end
+##              (connects right), 2 = middle, 3 = right end (connects left)
+##   row 5:     column 0 = background (no shape, plain surface)
+## Pixel encoding: R = brightness factor / 2 (0.5 = unchanged), G = extra light added,
+## A = coverage (outside the outline the background shows through). The collision is always
+## the full square; only the look is irregular.
 
 const TILE := 32
 const DIR := "res://assets/tiles/"
 const SRC_DIR := "res://assets/tiles/src/"
-const ATLAS_SIZE := Vector2i(8, 4)
+const SHADER := "res://assets/tiles/tile_fill.gdshader"
+const TONES := ["light", "mid", "dark"]
+const VARIANTS := 4
+const ATLAS_SIZE := Vector2i(16, 6)
+const WOOD_ROW := 4
+const BG_POS := Vector2i(0, 5)
+const SEED := 5
 
-const BG_POS := Vector2i(4, 0)
-const WOOD_ROW := 1
-const WOOD_FIRST_COL := 4
+## Outline: depth = BASE + AMP * profile^1.3 px into the tile (profile 0..1).
+const STONE_BASE := 1.0
+const STONE_AMP_TOP := 3.0   # walking surfaces stay calm
+const STONE_AMP := 5.5       # sides and bottom
+const WOOD_BASE := 1.0
+const WOOD_AMP_TOP := 1.0    # planks are straighter
+const WOOD_AMP := 2.0
+## Shading (light from top left), as in tools/art/edge_render.py.
+const LIGHT := 0.30          # brightness change at lit/shaded edges
+const LIGHT_ADD := 12.0 / 255.0
+const LIGHT_WIDTH := 2.0     # px
+const AO := 0.22             # darker band inside the outline
+const AO_WIDTH := 5.0        # px
+const JOINT := 0.55          # dark joint right at the outline
+const JOINT_WIDTH := 1.3     # px
+const PROFILES := 6          # outline profiles per side kind
+## Background surface: about 25 % darker and a touch cooler than the texture, so Arnold's
+## dark trousers stand out (the texture files stay as they are). Color.WHITE = unchanged.
+const BG_TINT := Color(0.70, 0.74, 0.84)
 
 
 func _initialize() -> void:
-	DirAccess.make_dir_recursive_absolute(SRC_DIR)
-	var stone := _source("stone.png", _make_bricks(Color("6d6672"), Color("2b2730"), 0.10))
-	var background := _source("background.png", _make_bricks(Color("4a4a5c"), Color("1e1e28"), 0.06))
-	var wood := _source("wood.png", _make_wood())
-
-	_atlas(stone, background, wood, TILE).save_png(DIR + "atlas.png")
-	print("Atlas written: atlas.png")
-
 	if "--tileset" in OS.get_cmdline_user_args():
-		_build_tileset()
+		_build_tilesets()
+	else:
+		_build_atlas().save_png(DIR + "atlas.png")
+		print("Atlas written: atlas.png (now run `godot --headless --path . --import`, then `-- --tileset`)")
 	quit()
 
 
-# --- Source images -----------------------------------------------------------
+# --- Outline profiles --------------------------------------------------------
 
-func _source(file: String, placeholder: Image) -> Image:
-	var path := SRC_DIR + file
-	if FileAccess.file_exists(path):
-		return Image.load_from_file(path)
-	placeholder.save_png(path)
-	print("Placeholder generated: ", path)
-	return placeholder
-
-
-func _noise(seed_value: int, frequency: float) -> Image:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = frequency
-	noise.fractal_octaves = 4
-	return noise.get_seamless_image(64, 64)
+## A periodic outline profile over one tile edge (32 values, 0..1). All profiles start and end
+## near the same value, so any two tiles fit together at their border.
+func _profile(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var amps: Array[float] = []
+	for k in 5:
+		amps.append(rng.randf_range(-1.0, 1.0) / (k + 1))
+	var out := PackedFloat32Array()
+	for x in TILE:
+		var v := 0.4
+		for k in 5:
+			v += 0.45 * amps[k] * sin(PI * (k + 1) * (x + 0.5) / TILE)
+		out.append(clampf(v, 0.0, 1.0))
+	return out
 
 
-## Masonry, 64x64, seamless: two rows of bricks, the second offset by half a brick.
-func _make_bricks(base: Color, mortar: Color, variation: float) -> Image:
-	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-	var grain := _noise(7, 0.08)
-	for y in 64:
-		var row := y / 32
-		for x in 64:
-			var bx := (x + row * 32) % 64  # position inside the brick
-			var by := y % 32
-			var n := grain.get_pixel(x, y).r - 0.5
-			if by < 3 or bx < 3:
-				img.set_pixel(x, y, mortar.lightened(n * 0.2))
-				continue
-			# Each brick gets its own slightly different brightness.
-			var brick_id := row * 7 + int((x + row * 32) / 64.0)
-			var tint := (fmod(brick_id * 0.618, 1.0) - 0.5) * variation * 2.0
-			var c := base.lightened(tint + n * 0.25) if tint + n * 0.25 > 0.0 \
-				else base.darkened(-(tint + n * 0.25))
-			# Brick edges slightly lighter (top/left) or darker (bottom/right).
-			if by < 6 or bx < 6:
-				c = c.lightened(0.08)
-			elif by > 28 or bx > 60:
-				c = c.darkened(0.15)
-			img.set_pixel(x, y, c)
-	return img
-
-
-## Wooden planks, 64x64, seamless: two boards stacked, with grain.
-func _make_wood() -> Image:
-	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-	var grain := _noise(3, 0.05)
-	var base := Color("7a5233")
-	for y in 64:
-		for x in 64:
-			var by := y % 32
-			var n := grain.get_pixel(x, y).r
-			var stripe := sin(y * 0.9 + n * 9.0) * 0.5 + 0.5
-			var c := base.darkened(stripe * 0.25).lightened((n - 0.5) * 0.2)
-			if by < 2:
-				c = Color("2b1d17")
-			elif by < 5:
-				c = c.lightened(0.15)
-			elif by > 29:
-				c = c.darkened(0.3)
-			img.set_pixel(x, y, c)
-	return img
+func _depths(profile: PackedFloat32Array, base: float, amp: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for v in profile:
+		out.append(base + amp * pow(v, 1.3))
+	return out
 
 
 # --- Atlas -------------------------------------------------------------------
 
-func _atlas(stone: Image, background: Image, wood: Image, size: int) -> Image:
-	var atlas := Image.create_empty(ATLAS_SIZE.x * size, ATLAS_SIZE.y * size, false, Image.FORMAT_RGBA8)
-	var stone_tile := _scaled(stone, size)
-	var edge := maxi(1, size / 10)  # width of the edge shading
+func _build_atlas() -> Image:
+	var atlas := Image.create_empty(ATLAS_SIZE.x * TILE, ATLAS_SIZE.y * TILE, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	var pool := []  # outline profiles
+	for i in PROFILES:
+		pool.append(_profile(rng))
+	var pick := func() -> PackedFloat32Array: return pool[rng.randi() % PROFILES]
 
-	for mask in 16:
-		var tile := stone_tile.duplicate() as Image
-		_shade_edges(tile, mask, edge)
-		_put(atlas, tile, Vector2i(mask % 4, mask / 4))
-
-	var bg := _scaled(background, size)
-	_adjust(bg, 0.55)
-	_put(atlas, bg, BG_POS)
-
-	# Wood: tile 1 = connects right, 2 = connects both sides, 3 = connects left.
-	var wood_tile := _scaled(wood, size)
-	for i in 4:
-		var tile := wood_tile.duplicate() as Image
-		var open_left := i == 2 or i == 3
-		var open_right := i == 1 or i == 2
-		if not open_left:
-			_darken_rect(tile, Rect2i(0, 0, edge, size), 0.45)
-		if not open_right:
-			_darken_rect(tile, Rect2i(size - edge, 0, edge, size), 0.45)
-		_put(atlas, tile, Vector2i(WOOD_FIRST_COL + i, WOOD_ROW))
+	for variant in VARIANTS:
+		for mask in 16:
+			var sides := {}
+			if mask & 1 == 0:
+				sides["top"] = _depths(pick.call(), STONE_BASE, STONE_AMP_TOP)
+			if mask & 2 == 0:
+				sides["right"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+			if mask & 4 == 0:
+				sides["bottom"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+			if mask & 8 == 0:
+				sides["left"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+			_put(atlas, _shape_tile(sides), Vector2i(mask, variant))
+		for type in 4:
+			var sides := {
+				"top": _depths(pick.call(), WOOD_BASE, WOOD_AMP_TOP),
+				"bottom": _depths(pick.call(), WOOD_BASE, WOOD_AMP),
+			}
+			if type == 0 or type == 1:
+				sides["left"] = _depths(pick.call(), WOOD_BASE, WOOD_AMP)
+			if type == 0 or type == 3:
+				sides["right"] = _depths(pick.call(), WOOD_BASE, WOOD_AMP)
+			_put(atlas, _shape_tile(sides), Vector2i(type * VARIANTS + variant, WOOD_ROW))
+	_put(atlas, _shape_tile({}), BG_POS)
 	return atlas
 
 
-func _scaled(src: Image, size: int) -> Image:
-	var img := src.duplicate() as Image
-	img.convert(Image.FORMAT_RGBA8)
-	img.resize(size, size, Image.INTERPOLATE_LANCZOS)
+## One tile's shape. sides: "top"/"right"/"bottom"/"left" -> outline depth per pixel along
+## that edge (only the sides that border air).
+func _shape_tile(sides: Dictionary) -> Image:
+	var img := Image.create_empty(TILE, TILE, false, Image.FORMAT_RGBA8)
+	# light direction per side: top lit most, left a bit, bottom/right in shadow
+	var light_sign := {"top": 1.0, "left": 0.5, "bottom": -1.0, "right": -0.5}
+	for y in TILE:
+		for x in TILE:
+			var px := x + 0.5
+			var py := y + 0.5
+			var edge := INF   # distance to the nearest outline
+			var light := 0.0
+			for side in sides:
+				var depth: PackedFloat32Array = sides[side]
+				var d: float
+				match side:
+					"top":
+						d = py - depth[x]
+					"bottom":
+						d = TILE - py - depth[x]
+					"left":
+						d = px - depth[y]
+					_:
+						d = TILE - px - depth[y]
+				edge = minf(edge, d)
+				light += light_sign[side] * clampf(1.0 - d / LIGHT_WIDTH, 0.0, 1.0)
+			light = clampf(light, -1.0, 1.0)
+			var alpha := clampf(edge + 0.5, 0.0, 1.0)
+			var inner := clampf(1.0 - edge / AO_WIDTH, 0.0, 1.0)
+			var joint := clampf(1.0 - edge / JOINT_WIDTH, 0.0, 1.0)
+			var shade := (1.0 + LIGHT * light) * (1.0 - AO * inner) * (1.0 - JOINT * joint)
+			img.set_pixel(x, y, Color(shade / 2.0, LIGHT_ADD * maxf(light, 0.0), 0.0, alpha))
 	return img
 
 
 func _put(atlas: Image, tile: Image, cell: Vector2i) -> void:
-	var size := tile.get_width()
-	atlas.blit_rect(tile, Rect2i(0, 0, size, size), cell * size)
+	atlas.blit_rect(tile, Rect2i(0, 0, TILE, TILE), cell * TILE)
 
 
-## Exposed sides get an edge: light on top (walking surface), dark at the bottom and sides.
-func _shade_edges(tile: Image, mask: int, edge: int) -> void:
-	var size := tile.get_width()
-	var open_top := mask & 1 == 0
-	var open_right := mask & 2 == 0
-	var open_bottom := mask & 4 == 0
-	var open_left := mask & 8 == 0
-	if open_top:
-		_lighten_rect(tile, Rect2i(0, 0, size, edge * 2), 0.25)
-		tile.fill_rect(Rect2i(0, 0, size, maxi(1, edge / 2)), Color("0e0c12"))  # outline
-	if open_bottom:
-		_darken_rect(tile, Rect2i(0, size - edge * 2, size, edge * 2), 0.4)
-	if open_left:
-		_darken_rect(tile, Rect2i(0, 0, edge, size), 0.35)
-	if open_right:
-		_darken_rect(tile, Rect2i(size - edge, 0, edge, size), 0.35)
+# --- TileSets ----------------------------------------------------------------
+
+func _build_tilesets() -> void:
+	var atlas: Texture2D = load(DIR + "atlas.png")
+	var shader: Shader = load(SHADER)
+	if atlas == null or shader == null:
+		push_error("atlas.png or the shader is not imported yet: run `godot --headless --path . --import` first")
+		return
+	for tone in TONES:
+		var materials := {}
+		for kind in ["stone", "wood", "background"]:
+			var fill: Texture2D = load(SRC_DIR + "%s_%s.png" % [kind, tone])
+			if fill == null:
+				push_error("missing texture %s_%s.png (not imported?)" % [kind, tone])
+				return
+			var mat := ShaderMaterial.new()
+			mat.shader = shader
+			mat.set_shader_parameter("fill", fill)
+			if kind == "background":
+				mat.set_shader_parameter("tint", BG_TINT)
+			materials[kind] = mat
+		var err := ResourceSaver.save(_tileset(atlas, materials), DIR + "castle_tileset_%s.tres" % tone)
+		print("TileSet written: castle_tileset_%s.tres (%s)" % [tone, error_string(err)])
 
 
-func _lighten_rect(img: Image, r: Rect2i, amount: float) -> void:
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			img.set_pixel(x, y, img.get_pixel(x, y).lightened(amount))
-
-
-func _darken_rect(img: Image, r: Rect2i, amount: float) -> void:
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			img.set_pixel(x, y, img.get_pixel(x, y).darkened(amount))
-
-
-## Darken and shift slightly towards blue so the background recedes.
-func _adjust(img: Image, brightness: float) -> void:
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			img.set_pixel(x, y, Color(c.r * brightness * 0.9, c.g * brightness * 0.95, c.b * brightness, 1.0))
-
-
-# --- TileSet -----------------------------------------------------------------
-
-func _build_tileset() -> void:
+func _tileset(atlas: Texture2D, materials: Dictionary) -> TileSet:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TILE, TILE)
 	ts.add_physics_layer()
@@ -212,7 +204,7 @@ func _build_tileset() -> void:
 	ts.set_terrain_color(0, 1, Color(0.7, 0.45, 0.25))
 
 	var src := TileSetAtlasSource.new()
-	src.texture = load(DIR + "atlas.png")
+	src.texture = atlas
 	src.texture_region_size = Vector2i(TILE, TILE)
 	ts.add_source(src, 0)  # add first, otherwise the tiles don't know about physics and terrains
 
@@ -222,33 +214,31 @@ func _build_tileset() -> void:
 		TileSet.CELL_NEIGHBOR_TOP_SIDE, TileSet.CELL_NEIGHBOR_RIGHT_SIDE,
 		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE, TileSet.CELL_NEIGHBOR_LEFT_SIDE,
 	]
-
-	for mask in 16:
-		var td := _create(src, Vector2i(mask % 4, mask / 4), square)
-		td.terrain_set = 0
-		td.terrain = 0
-		for bit in 4:
-			if mask & (1 << bit):
-				td.set_terrain_peering_bit(sides[bit], 0)
-
-	_create(src, BG_POS, PackedVector2Array())
-
-	for i in 4:
-		var td := _create(src, Vector2i(WOOD_FIRST_COL + i, WOOD_ROW), square)
-		td.terrain_set = 0
-		td.terrain = 1
-		if i == 2 or i == 3:
-			td.set_terrain_peering_bit(TileSet.CELL_NEIGHBOR_LEFT_SIDE, 1)
-		if i == 1 or i == 2:
-			td.set_terrain_peering_bit(TileSet.CELL_NEIGHBOR_RIGHT_SIDE, 1)
-
-	var err := ResourceSaver.save(ts, DIR + "castle_tileset.tres")
-	print("TileSet written: ", error_string(err))
+	for variant in VARIANTS:
+		for mask in 16:
+			# Several tiles with the same terrain bits: set_cells_terrain_connect picks one at random.
+			var td := _create(src, Vector2i(mask, variant), square, materials["stone"])
+			td.terrain_set = 0
+			td.terrain = 0
+			for bit in 4:
+				if mask & (1 << bit):
+					td.set_terrain_peering_bit(sides[bit], 0)
+		for type in 4:
+			var td := _create(src, Vector2i(type * VARIANTS + variant, WOOD_ROW), square, materials["wood"])
+			td.terrain_set = 0
+			td.terrain = 1
+			if type == 2 or type == 3:
+				td.set_terrain_peering_bit(TileSet.CELL_NEIGHBOR_LEFT_SIDE, 1)
+			if type == 1 or type == 2:
+				td.set_terrain_peering_bit(TileSet.CELL_NEIGHBOR_RIGHT_SIDE, 1)
+	_create(src, BG_POS, PackedVector2Array(), materials["background"])
+	return ts
 
 
-func _create(src: TileSetAtlasSource, coords: Vector2i, collision: PackedVector2Array) -> TileData:
+func _create(src: TileSetAtlasSource, coords: Vector2i, collision: PackedVector2Array, mat: Material) -> TileData:
 	src.create_tile(coords)
 	var td := src.get_tile_data(coords, 0)
+	td.material = mat
 	if not collision.is_empty():
 		td.add_collision_polygon(0)
 		td.set_collision_polygon_points(0, 0, collision)

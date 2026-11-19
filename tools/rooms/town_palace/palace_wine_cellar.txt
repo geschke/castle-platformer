@@ -2,6 +2,7 @@ title: Wine Cellar
 building: town_palace
 map_cell: 0,1
 number: 10
+tone: dark
 dark: true
 ########################################
 #......................................#

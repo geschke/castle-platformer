@@ -30,6 +30,9 @@ extends Node2D
 @export var building: String = "town_palace"
 ## Dark room: only a circle of light around Arnold (bigger with the lantern), see main.gd.
 @export var dark: bool = false
+## Wall tone: light (upper floors), mid (ground floor), dark (cellars). Picks the TileSet
+## castle_tileset_<tone>.tres for all tile layers when the room is entered.
+@export_enum("light", "mid", "dark") var tone: String = "light"
 
 ## Every room is exactly one screen, always shown in full. There is no camera and no
 ## scrolling: (0, 0) is the top left corner of the screen.
@@ -38,12 +41,31 @@ const ROOM_SIZE := Vector2(1280, 720)
 const MIN_ENEMY_DISTANCE := 256.0
 const COIN_SCENE := preload("res://scenes/coin.tscn")
 const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
+const TILESET_PATH := "res://assets/tiles/castle_tileset_%s.tres"
+const TileShadow := preload("res://scripts/tile_shadow.gd")
 
 
 func _enter_tree() -> void:
 	# _enter_tree runs before the children's _ready(), so doors, keys and
 	# secret passages can reliably find their room.
 	add_to_group("room")
+
+
+func _ready() -> void:
+	var tiles := get_node_or_null("Tiles") as TileMapLayer
+	if tiles == null:
+		return  # greybox room
+	# The tone decides the TileSet (same atlas layout, other textures), so changing the tone
+	# in the inspector is enough.
+	var tile_set: TileSet = load(TILESET_PATH % tone)
+	for layer in find_children("*", "TileMapLayer", true, false):
+		layer.tile_set = tile_set
+		layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var shadow := TileShadow.new()
+	shadow.name = "Shadow"
+	add_child(shadow)
+	move_child(shadow, tiles.get_index())  # between the background and the tiles
+	shadow.build(tiles, get_node_or_null("Secrets"))
 
 
 func get_spawn_position(spawn_name: String) -> Vector2:

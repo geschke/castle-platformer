@@ -10,8 +10,9 @@ const COLS := 40
 const ROWS := 23
 const TILE := 32
 const ROOM_SIZE := Vector2(1280, 720)
-const TILESET := "res://assets/tiles/castle_tileset.tres"
-const BG_TILE := Vector2i(4, 0)      # background wall in the atlas (tools/build_tiles.gd BG_POS)
+const TILESET := "res://assets/tiles/castle_tileset_%s.tres"   # per tone
+const TONES := ["light", "mid", "dark"]
+const BG_TILE := Vector2i(0, 5)      # background in the atlas (tools/build_tiles.gd BG_POS)
 const TERRAIN_STONE := 0
 const TERRAIN_WOOD := 1
 ## Widest gap (tiles) a jump surely clears on the same height (player.gd: ~180 px).
@@ -22,7 +23,7 @@ const LEGEND := {
 	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
 }
 const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
-const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark"]
+const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "tone"]
 
 const SCENES := {
 	"door": "res://scenes/door.tscn",
@@ -190,15 +191,23 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		room.all_enemies = true
 	if h.get("dark", "false") == "true":
 		room.dark = true
+	var tone: String = h.get("tone", "light")
+	if not tone in TONES:
+		last_error = "tone must be light, mid or dark (not '%s')" % tone
+		room.free()
+		return null
+	room.tone = tone
 
-	var tile_set: TileSet = load(TILESET)
+	var tile_set: TileSet = load(TILESET % tone)
 	var bg := TileMapLayer.new()
 	bg.name = "Background"
 	bg.tile_set = tile_set
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_add(room, room, bg)
 	var tiles := TileMapLayer.new()
 	tiles.name = "Tiles"
 	tiles.tile_set = tile_set
+	tiles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_add(room, room, tiles)
 	var stone: Array[Vector2i] = []
 	var wood: Array[Vector2i] = []
@@ -213,13 +222,15 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 					wood.append(Vector2i(c, r))
 				"S":
 					secret.append(Vector2i(c, r))
-	# Secret walls count as stone while the neighbours pick their edges (so nothing gives the
-	# secret away), then their cells are cleared again: the SecretWall node draws them.
+	# Secret walls count as stone while the tiles pick their edges (so nothing gives the
+	# secret away). Their tiles then move from "Tiles" (collision) into the wall's own layer.
 	var stone_and_secret := stone.duplicate()
 	stone_and_secret.append_array(secret)
 	tiles.set_cells_terrain_connect(stone_and_secret, 0, TERRAIN_STONE)
 	tiles.set_cells_terrain_connect(wood, 0, TERRAIN_WOOD)
+	var secret_tiles := {}
 	for s in secret:
+		secret_tiles[s] = tiles.get_cell_atlas_coords(s)
 		tiles.erase_cell(s)
 
 	var groups := {}
@@ -236,6 +247,15 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		wall.position = Vector2(rect.position * TILE)
 		wall.size = Vector2(rect.size * TILE)
 		_add(room, groups["Secrets"], wall)
+		var look := TileMapLayer.new()
+		look.name = "Look"
+		look.tile_set = tile_set
+		look.collision_enabled = false
+		look.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		for y in rect.size.y:
+			for x in rect.size.x:
+				look.set_cell(Vector2i(x, y), 0, secret_tiles[rect.position + Vector2i(x, y)])
+		_add(room, wall, look)
 	for ch in HAZARDS:
 		var rects := _rects(grid, ch)
 		for i in rects.size():

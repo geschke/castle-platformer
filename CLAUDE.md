@@ -58,6 +58,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leiter und Seil: Einzelbilder über die reine Funktion `frame_for(kind, distance, moving)`, Anker
   (Füße bzw. Griffpunkt am Seil) auf der Figur. Liest `facing`, `climb_kind()`, `is_on_floor()`, `ROPE_HANG`.
   Größe und Tempi als Konstanten oben im Skript. Mipmaps für `assets/characters/` sind an.
+  Alle Bilder der Figur liegen in einer `CanvasGroup` „Rim“ mit `assets/characters/rim_light.gdshader`: eine helle,
+  schwache Randkante um die ganze Silhouette (wie Gegenlicht), damit die dunkle Hose vor dunklen Wänden lesbar bleibt
+  (`RIM_COLOR` Alpha = Stärke, `RIM_WIDTH`, Entscheidung Ralf 19.11.2026 nach Vergleich mehrerer Varianten).
+  **Offen, später nochmal ansehen** (Ralf 19.11.2026: „noch nicht wirklich gut, bleibt erstmal so“): Arnolds dunkle
+  Hose hebt sich vom Hintergrund zu wenig ab. Randkante plus abgedunkelter Hintergrund (`BG_TINT`) sind eine
+  Zwischenlösung. Ideen für später: anderer, wärmerer oder hellerer Hintergrund (andere Fotos), Kontrast über die Farbe
+  statt über Abdunkeln und Kontur.
   Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
 - **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
   ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür.
@@ -195,25 +202,38 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (dort rechts Tür „Stomp“).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
-  Gemeinsames TileSet: `assets/tiles/castle_tileset.tres`. Alle Räume des Stadtschlosses sind gekachelt,
+  **Tonstufen:** `room.tone` (`light`/`mid`/`dark`, Skizze `tone:`) wählt `assets/tiles/castle_tileset_<tone>.tres`;
+  `room._ready()` setzt es auf alle `TileMapLayer` des Raums (Tonstufe im Inspector ändern genügt fürs Spiel).
+  Stadtschloss nach Stockwerk: `map_cell.y < 0` hell, `0` mittel, `> 0` dunkel (prüft der Smoke-Test).
+  `room._ready()` legt außerdem eine Schattenebene `Shadow` (`tile_shadow.gd`, nur zur Laufzeit) zwischen
+  Hintergrund und Kacheln. Alle Räume des Stadtschlosses sind gekachelt,
   nur die Testräume nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
 - **Raumgenerator:** `godot --headless --path . -s tools/build_rooms.gd` baut aus Textskizzen
   `tools/rooms/<building>/<room_id>.txt` die `.tscn` (Logik in `tools/room_builder.gd`, Format in
   `tools/rooms/README.md`). Überschreibt nie, außer `-- --replace <room_id>` für genau einen Raum. Danach ist die
   `.tscn` die Quelle der Wahrheit (Editor). Geheimwände sind beim Kachel-Setzen Stein (die Nachbarn bekommen keine
-  verräterischen Kanten), danach wird ihre Zelle geleert und der `SecretWall`-Knoten zeichnet sie.
+  verräterischen Kanten), danach wandern ihre Kacheln aus `Tiles` in eine eigene Ebene `Look` unter dem
+  `SecretWall`-Knoten (ohne Kollision).
 - **Stadtschloss** (10 Räume, Nummern 01 bis 10): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
   Schlüssel), Schatzkammer `room_03` (Schatz auf einem Podest, Spinne), `palace_kitchen`, `palace_cellar` (Wasser, zwei
   Seile, Insel, Spinne, roter Schlüssel), `palace_wine_cellar` (Rüstung), `palace_gallery` (rote und grüne Tür, Leiter
   in den Turm), `palace_study` (blauer Schlüssel), `palace_ballroom` (Hebel, einmalig), `palace_tower` (Gitter am Hebel
   im Ballsaal, Grube mit Seil, blaue Tür zur Schatzkammer). Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
-- Tiles entstehen mit `godot --headless --path . -s tools/build_tiles.gd` aus den nahtlosen
-  Quellbildern in `assets/tiles/src/` (dort `.gdignore`, Godot importiert sie nicht). Ergebnis:
-  `assets/tiles/atlas.png` (32-px-Kacheln). Das TileSet nur neu bauen (`-- --tileset`), wenn sich das
-  Atlas-Layout ändert.
-- `SecretWall` zeichnet in gekachelten Räumen die Stein-Kachel aus dem Atlas (sieht aus wie die Wand), in Greybox-Räumen
-  ein Rechteck.
+- **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
+  (zerklüfteter Umriss mit periodischen Profilen, Lichtkante oben links, dunkle Fuge, Innenband; fester Seed, 4 Varianten
+  pro Terrain-Fall, Holz gerader). Die Fläche kommt aus den großen nahtlosen Texturen `assets/tiles/src/<stone|wood|
+  background>_<tone>.png`: `assets/tiles/tile_fill.gdshader` legt sie in Welt-Koordinaten unter die Form (keine
+  Kachelfugen, Wiederholung erst nach 20 x 14 Kacheln). Abweichung von Ralfs Vorgabe (zufällige 32-px-Ausschnitte im
+  Atlas): die Ausschnitte ergaben ein sichtbares Raster. Pro Tonstufe ein TileSet mit eigenen Materialien.
+  Der Hintergrund wird im Material um `BG_TINT` (ca. 25 % dunkler, leicht kühl) abgedunkelt, damit Arnold sich abhebt;
+  die Texturdateien bleiben unverändert.
+  Ablauf: `godot --headless --path . -s tools/build_tiles.gd`, dann `godot --headless --path . --import`, dann
+  `... -s tools/build_tiles.gd -- --tileset`, danach die Räume mit dem Generator neu bauen (`--replace`), wenn sich das
+  Atlas-Layout ändert. Referenz für den Look: `python tools/art/preview_edges.py <Ordner>`.
+- **Schatten** (`tile_shadow.gd`): eine Maske mit einem Pixel pro Kachel (inkl. Geheimwände), linear gestreckt,
+  `OFFSET` nach rechts unten, `STRENGTH`. Nicht im Atlas (ließ sich nicht sauber in 32 px abbilden).
+- `SecretWall` zeigt in gekachelten Räumen ihre Ebene `Look` (sieht aus wie die Wand), in Greybox-Räumen ein Rechteck.
 
 ## Speichern (Entscheidungen von Ralf)
 
@@ -670,6 +690,20 @@ einmal, und neue Mechanik nur, wenn sie wirklich fehlt:
   es verwendet, bleibt offen, es sind Kuriositäten.
 - **Normale Burgdinge** zum Mischen mit dem Absurden: Kerzenstumpf, Löffel, Eimer, Schlüsselbrett, Zinnbecher, leere
   Mäusefalle, Pergamentrolle. Absurd bleiben Gummiente, `salt_shaker` (Salzstreuer) und die einzelne Socke.
+- **Posthorn** (`posthorn`, Ralfs Signature-Instrument, Gag, Entscheidung von Ralf 18.11.2026): **genau eines** im ganzen
+  Spiel, liegt irgendwo völlig unpassend herum (Staub, Ecke eines Kellers, auf einem Regal). Kuriosität mit eigenem Text
+  („Somebody left a horn here. Naturally, you take it.“). Es ist ein Werkzeug mit der Benutzen-Taste und hat eine Wirkung,
+  die klein bleibt: Arnold bläst, eine Sprechblase „Ta-ta-ta-taaa!“ erscheint, und alle Gegner im Raum erschrecken kurz
+  (Läufer drehen um, Flieger drehen ab, die Spinne zieht sich ein Stück hoch, ca. 2 Sekunden, kein Schaden und kein
+  Besiegen). Danach kurze Abklingzeit, damit es keine Dauer-Waffe wird. In einem Gewölbekeller darf es ein Echo geben
+  (zweiter, leiserer Klang). Optional später ein Zettel des Vorgängers: „Day 9. Heard a horn. Nobody came.“ Das ist
+  kein Muss.
+  - **Grafik:** Sprite ist fertig: `assets/items/posthorn_64.png` (Inventar, Aufheben), `posthorn_32.png` (HUD) und
+    `posthorn_256.png` (große Ansicht), transparent, ein ganz normales gewundenes Messing-Posthorn. Für `draw_icon()`
+    das Sprite verwenden oder ein ähnliches Symbol zeichnen. Neu erzeugen mit `tools/art/draw_posthorn.py`. **Nicht** das Logo oder die Bildmarke der
+    Österreichischen Post oder einer anderen Post nachzeichnen (geschützt), die Fotos von Ralf (Anschlusskasten,
+    Briefumschlag, Postsäule) sind nur Anregung. Keine Fotos oder Markenzeichen ins Repo.
+  - **Klang:** `posthorn` (siehe SFX-Tabelle), Ralf liefert ihn nach, am liebsten selbst gespielt.
 - **Keine religiösen Symbole** (Kreuz u. ä.), Entscheidung von Ralf.
 
 **Nicht jetzt:** Waffe (ändert das Kampfsystem, eigene Entscheidung), Kleidung zum Zusammenbauen, Kartenhälften. Das
@@ -679,6 +713,61 @@ Tests: Essen wird nur bei fehlenden Leben gegessen, bleibt sonst liegen und zäh
 Kuriositäten zählen richtig und überstehen Speichern und Laden, Kurbel setzt den Hebel in Gang und ist danach weg,
 Rezept baut automatisch zusammen und ist idempotent (kein doppeltes Ergebnis), Tür mit `boarded` öffnet nur mit
 Fleischerhaken, `FEATHER_FALL_FACTOR` verschiebt die Schadensgrenze, dunkler Raum lädt ohne und mit Laterne.
+
+## Treppen im Raum und kurze Leitern (Auftrag, Entscheidung von Ralf 18.11.2026)
+
+Ralf will **Treppen innerhalb eines Raums**: Arnold läuft eine Treppe hinauf zu einer Ebene in der Raummitte, ohne zu
+springen. Dazu eine Gestaltungsregel für Leitern. Gebaut wird eine **Rampe** (sichtbar Stufen, Kollision eine glatte
+Schräge), so wie in den meisten Plattformern. Sinnvoll **vor oder zwischen Teil 2 und 3** des Auftrags "Inventar und
+Gebäude", weil die Raumentwürfe des Stadtschlosses damit planen. Je Teil ein eigener Commit.
+
+### Warum so
+
+Eine sehr lange Leiter durch einen ganzen Raum ist langweilig. Besser: erst eine Treppe hinauf bis zu einer Ebene in
+der Mitte, von dort eine kurze Leiter noch ein Stück höher. Treppen zwischen Räumen (`stairs.gd`) bleiben technisch, wie
+sie sind (Raumwechsel). Gestalterisch sind sie nur noch für echte Ortswechsel gedacht (Wendeltreppe in den Turm,
+Kellertreppe), nicht mehr als Ersatz für eine Tür oder für eine lange Strecke.
+
+### Teil 1: Rampe und Figur
+
+1. `scenes/ramp.tscn` mit `ramp.gd` (`StaticBody2D`, Kollisionsebene 1 wie die Welt). Exporte: `steps` (Anzahl Stufen),
+   `step_width` (px, Standard 64), `step_height` (px, Standard 32, das ergibt etwa 27 Grad und fühlt sich wie eine
+   Treppe an), `direction` (aufwärts nach rechts oder links). Ursprung = untere Ecke am tiefen Ende. Aus den Werten
+   baut `_ready()` das Kollisionspolygon (glatte Schräge von der unteren zur oberen Ecke, darunter geschlossen) und
+   zeichnet als Platzhalter eine Treppe in Steinfarbe (`_draw`, Stufen sichtbar). Steilere Rampe mit `step_width = 32`
+   (45 Grad) ist erlaubt. Das hohe Ende liegt **bündig** an der Oberkante der angrenzenden Plattform (Polygon reicht 1 px
+   in sie hinein, damit keine Lücke entsteht), das tiefe Ende bündig am Boden.
+2. `player.gd`: `floor_max_angle` auf ca. 50 Grad, `floor_snap_length` (ca. 16 px, wirkt nicht beim Sprung),
+   `floor_stop_on_slope = true` (Arnold rutscht nicht), `floor_constant_speed = true` (gleiches Tempo bergauf und bergab).
+   Bergab muss als **Laufen** gelten: kein `land`-Squash, keine Fallhöhe, kein Fallschaden, keine Stufen-Landeanimation.
+   Die sichere Position darf auf der Rampe gespeichert werden. Springen von der Rampe geht normal.
+3. Konstanten oben in der Datei, Namen wie im Rest (`RAMP_*` nur wenn nötig).
+4. Testraum `scenes/rooms/test_ramp.tscn` (Gebäude `test`): Rampen in beide Richtungen, 2:1 und 1:1, eine Ebene in der
+   Mitte mit kurzer Leiter zu einer zweiten Ebene (das Muster aus Ralfs Beschreibung), ein Läufer auf der Rampe.
+5. Smoke-Test: Arnold läuft die Rampe hinauf und erreicht die Ebene, läuft hinab ohne `land`, ohne Fallschaden und
+   ohne dass `velocity.y` auffällig steigt, bleibt nach 1 s Stehen auf der Rampe an derselben Stelle (kein Rutschen),
+   springt von der Rampe ab.
+
+### Teil 2: Läufer auf der Rampe
+
+`walker.gd`: gleiche `floor`-Einstellungen. Der Kantenstrahl `_ground_ahead()` muss an einer Schräge den Boden
+finden (Strahl höher ansetzen und lang genug, damit er auch bergab trifft). Der Läufer läuft eine Rampe hinauf und
+hinab und dreht erst an Wänden und echten Kanten um, nicht mitten auf der Schräge. Test: Läufer auf der Rampe dreht
+nicht, bis er das Ende erreicht. Flieger und Spinne sind nicht betroffen.
+
+### Teil 3: Raumgenerator und Kachelraum
+
+Wenn der Generator (`tools/build_rooms.gd`) schon existiert: Im Textraster steht `/` für eine Kachel Rampe nach
+rechts oben und `\` nach links oben (45 Grad, aufeinanderfolgende Zeichen bilden **eine** `Ramp`-Instanz). Flachere
+Rampen (2:1) über eine Objektzeile, z. B. `ramp Stairs1 x=320 y=640 steps=4 direction=right`. In Kachelräumen bleibt
+die Rampe zunächst die gezeichnete Platzhalter-Treppe, eine Treppenkachel im Atlas kommt, wenn es echte Grafik gibt.
+
+### Teil 4: Kurze Leitern (Regel, kein Zwang)
+
+Eine einzelne Leiter oder ein Seil ist **höchstens `MAX_CLIMB_LENGTH := 320.0` px** lang (10 Kacheln, etwa ein halber
+Raum). Längere Wege werden mit Ebenen gebaut: Rampe zu einer Ebene in der Mitte, dann eine zweite, ggf. versetzte
+Leiter. Der Smoke-Test **warnt** (kein Fehlschlag) für echte Räume, wenn ein `Climbable` länger ist (Testräume
+ausgenommen), ebenso der Generator beim Bau. Die Länge steht an der Höhe der Kollisionsform des `Climbable`.
 
 ## Musik und Soundeffekte (aktueller Auftrag)
 
@@ -813,6 +902,7 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | `item_pickup` | Gegenstand eingesammelt | kleines freundliches Klimpern oder Rascheln | 3 | 0,3 bis 0,6 | 1 |
 | `item_place` | Kurbel, Zahnrad usw. eingesetzt | Einrasten, Klack | 2 | 0,3 bis 0,6 | 2 |
 | `eat` | Essen gegessen (Leben zurück) | Biss, kauen, zufriedenes Brummen | 2 | 0,6 bis 1,2 | 2 |
+| `posthorn` | Posthorn benutzt | kurze Posthorn-Fanfare, drei Töne (Signature-Gag, ggf. von Ralf selbst gespielt) | 2 | 0,8 bis 1,5 | 1 |
 | `door_open` | Tür öffnet, Raumwechsel | langes Quietschen, Holztür | 3 | 0,6 bis 1,2 | 1 |
 | `door_locked` | Tür verschlossen | Klinke rütteln, dumpf | 2 | 0,3 bis 0,6 | 1 |
 | `door_unlock` | Schlüssel passt | Schlüssel im Schloss drehen, Klick | 2 | 0,5 bis 0,9 | 1 |
@@ -864,6 +954,96 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 - Aus freien Bibliotheken nur **CC0** oder **CC BY** nehmen (Freesound-Filter, Kenney, OpenGameArt: Lizenz jeder Datei
   prüfen), nie NC. Quelle, Autor und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
 
+## Mauer-Kacheln aus Ralfs Fotos (Auftrag, Entscheidung von Ralf 18.11.2026)
+
+Ralf hat den Look abgenommen. Die Texturen sind fertig und liegen im Projekt, der Kachelbau (`tools/build_tiles.gd`)
+muss darauf umgestellt werden. Die Vorschau, die Ralf gesehen und freigegeben hat, erzeugt
+`python tools/art/preview_edges.py <Ausgabeordner>` (Szene mit Boden, Wand, Plattformen). Der Kachelbau soll
+genau diesen Look treffen. Diese Vorschau ist die Referenz, nicht das Ziel von Code-Kopien: `tools/art/` ist
+Python und nur für die Grafik, das Spiel braucht es nicht.
+
+**Vorhanden (nicht neu erzeugen, nicht verändern):**
+
+- `assets/tiles/src/stone_light.png`, `stone_mid.png`, `stone_dark.png`: je 640x448, nahtlos kachelbar,
+  gleiche Mauer in drei Helligkeiten.
+- `assets/tiles/src/background_light.png`, `background_mid.png`, `background_dark.png`: ruhiger, dunkler
+  Hintergrund (glatter grauer Putz/Fels), gleiche drei Tonstufen, 640x448, nahtlos. Ralf hat ihn abgenommen.
+- Die alten Platzhalter `stone.png`, `background.png` werden dadurch ersetzt (Quellen für den Atlasbau
+  umstellen, Platzhalter-Dateien können danach weg). `wood.png` wird ebenfalls ersetzt: Ralf hat die Holztexturen geliefert und abgenommen (siehe unten).
+- `tools/art/`: Skripte, mit denen die Texturen entstanden sind (README dort). Rohfotos liegen nicht im Repo
+  (`assets/tiles/photos/` ist ignoriert).
+- Lizenzzeilen in `assets/LICENSE-ASSETS.md` sind eingetragen (MIT wie der Code).
+
+**Teil 1: Drei Tonstufen**
+
+- `light`: obere Räume. `mid`: mittlere Räume. `dark`: untere Räume und Keller.
+- Pro Stufe ein eigener Atlas und ein eigenes TileSet (`castle_tileset_light.tres` usw.) aus derselben
+  Bauvorschrift, nur mit anderer Quelltextur. Keine Kopien der Logik.
+- Raum-Skizze und Raum-Export bekommen im Kopf eine Zeile `tone: light|mid|dark` (Vorgabe `light`).
+  `tools/room_builder.gd` setzt dann das passende TileSet auf den Layer `Tiles`. Bestehende Räume bleiben `light`,
+  bis Ralf es ändert. Das Stadtschloss: Obergeschoss hell, Erdgeschoss mittel, Keller dunkel.
+- Der Layer `Background` nimmt dieselbe Tonstufe: `background_<tone>` zusammen mit `stone_<tone>`, also pro Stufe
+  ein Atlas mit Stein-Kacheln, Hintergrund-Kacheln (Holz wie bisher).
+- Holz-Terrain nimmt dieselbe Tonstufe mit `wood_<tone>`.
+
+**Teil 2: Füllung (Mauerfläche)**
+
+- Die Fläche jeder Stein-Kachel wird aus der großen Textur geschnitten (32x32-Ausschnitte), nicht aus einer
+  Kachel wiederholt. Mehrere Füllvarianten (mindestens 8 verschiedene Ausschnitte) gegen Wiederholung, zufällig
+  aber fest (Seed), damit ein Neubau denselben Atlas ergibt.
+- Die Füllung muss an Kachelrändern nahtlos in die Nachbarkachel übergehen. Deshalb nur Ausschnitte nehmen, die
+  innerhalb der nahtlosen Textur liegen, und für benachbarte Füllkacheln beliebig kombinierbar sein
+  (innere Kacheln ohne sichtbare Kante, Kante entsteht nur an Rändern zu Luft).
+
+**Teil 2a: Holz**
+
+- `assets/tiles/src/wood_light.png`, `wood_mid.png`, `wood_dark.png`: waagerechte, verwitterte Planken (aus Ralfs
+  Türfotos), 640x448, nahtlos, gleiche Tonstufen wie der Stein. Füllung wie bei Teil 2 (zufällige 32x32-Ausschnitte,
+  fester Seed).
+- Kanten bei Holz: **gerader** als beim Stein, nur Oberkante/Unterkante leicht (höchstens 1 bis 2 px) und seitlich
+  höchstens 2 px Zerklüftung, gleiche Lichtregeln (Rand oben links, dunkler Kantenstreifen, weicher Schatten). Die
+  Vorschau mit `amp=2.0, amp_top=1.0` zeigt den Look, den Ralf gesehen hat (Holzplattformen vor dem neuen
+  Hintergrund).
+
+**Teil 2b: Hintergrund-Kacheln**
+
+- Gleiche Füllung wie bei Teil 2 (zufällige 32x32-Ausschnitte der großen Textur, fester Seed, mehrere Varianten),
+  aber **ohne** Kanten, Umriss, Licht oder Schatten. Der Hintergrund ist bewusst ruhig, damit Plattformen und
+  Arnold davor lesbar bleiben. Die Textur nicht noch aufhellen oder kontrastreicher machen.
+
+**Teil 3: Kanten (unregelmäßiger Umriss)**
+
+Kacheln, die an Luft grenzen, bekommen einen leicht zerklüfteten Umriss wie in der Vorschau:
+
+- Oberkante: Zerklüftung höchstens ca. 3 px, ruhiger. Seiten und Unterkante: bis ca. 5 bis 6 px.
+- Der sichtbare Umriss bleibt **innerhalb der 32x32-Zelle**, nichts ragt über den Zellrand. Die Kollision bleibt
+  das volle Quadrat, keine Änderung an Physik, Terrain oder Kollisionsformen.
+- Der Umriss muss an Kachelgrenzen stetig sein: pro Kante ein eindimensionales, periodisches Profil (Periode
+  32 px), Varianten beginnen und enden auf demselben Wert. Dann passen beliebige Nachbarn zusammen.
+  Mehrere Profilvarianten pro Kante, zufällig aber mit festem Seed.
+- Licht von links oben: heller Rand (nicht zu hell, kein Schneekappen-Effekt) an Ober- und Linkskanten, dunkler
+  schmaler Kantenstreifen direkt am Rand, innen ein weiches dunkleres Band (Ambient Occlusion, ca. 5 px).
+- Weicher Schatten hinter Plattformen und Wänden (Hintergrund wird leicht abgedunkelt). Der Schatten ist
+  Zusatz, nicht Teil des Atlas, wenn er sich nicht sauber in 32 px abbilden lässt. Dann einfach weglassen und
+  Ralf Bescheid geben, nicht verbiegen.
+- Ecken (innen und außen) sinnvoll lösen. Die 16 Terrain-Fälle des Atlas bleiben.
+
+**Abnahme**
+
+- Der bestehende Weg zum Atlasbau (`tools/build_tiles.gd`) läuft ohne Fehler, ein Testraum mit Boden, Wand und Plattform
+  in allen drei Stufen sieht der Vorschau ähnlich. Screenshot an Ralf.
+- Tests grün, keine Änderung an Kollision. Neue Dateien nur unter `assets/tiles/` und `tools/`.
+- Nichts committen, Ralf prüft per `git diff`.
+
+### Gegenstands-Sprites (Auftrag, 18.11.2026)
+
+Für alle Gegenstände liegen fertige Sprites in `assets/items/<id>_64.png` (Inventar, Aufheben im Raum) und `<id>_32.png` (HUD), transparent.
+Ids: pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b, crest_c, rubber_duck, moldy_sandwich, dented_crown,
+left_gauntlet, stern_portrait, single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker, pewter_mug, posthorn.
+- `ItemPickup.draw_icon()` lädt `res://assets/items/<id>_64.png` (einmal cachen) und zeichnet es auf die Icon-Fläche (Inventarzeile ca. 28×32, im Raum mit Wippen), ohne Weichzeichnen (Filter nearest). Gibt es die Datei nicht (z. B. `test_item`, Schlüssel, Münzen), bleibt der bisher gezeichnete Platzhalter.
+- `posthorn` in `GameState.ITEMS` aufnehmen (Titel und Text aus dem Posthorn-Eintrag unten).
+- Neu erzeugen: `python tools/art/draw_items.py assets/items [id ...]`. Änderungen an einzelnen Sprites macht Ralf mit mir (Cloud-Claude) aus.
+
 ## Nächste Schritte
 
 Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbauen**, siehe Abschnitt oben.
@@ -879,10 +1059,14 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
-6. **Inventar, Gebäude-System und das Stadtschloss** (siehe Abschnitt "Inventar und Gebäude", Vorrang).
+6. **Inventar, Gebäude-System und das Stadtschloss** (siehe Abschnitt "Inventar und Gebäude", Vorrang). Rampen und kurze Leitern (Abschnitt "Treppen im Raum") am
+   besten vor oder zwischen Teil 2 und 3, weil die Raumentwürfe damit planen.
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
 9. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
+
+Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
+der Figur“), bleibt erstmal so.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
 Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,

@@ -70,6 +70,15 @@ const STAR_ORBIT := Vector2(4, 1) # half width / half height of the orbit (8 x 2
 const STAR_SPEED := 5.0           # radians per second
 const STAR_COLOR := Color(1.0, 0.85, 0.2)
 
+# --- Readability ---
+## Light rim around the whole silhouette (assets/characters/rim_light.gdshader): keeps the dark
+## trousers visible in front of dark walls. Alpha = strength, 0 = off. Width in screen pixels.
+const RIM_COLOR := Color(0.92, 0.88, 0.75, 0.30)
+const RIM_WIDTH := 1.0
+const RIM_SHADER := preload("res://assets/characters/rim_light.gdshader")
+## The rim is drawn into a buffer around the figure; this margin (source pixels) must cover it.
+const RIM_MARGIN := 400.0
+
 # --- Armor (placeholder until a real armor overlay exists) ---
 ## Steel tint while Arnold wears armor (Color.WHITE = off).
 const ARMOR_TINT := Color(0.70, 0.78, 1.0)
@@ -127,6 +136,7 @@ var _flash: float = 0.0
 var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
 var _sprite: Sprite2D
+var _group: CanvasGroup        # holds puppet and climb pictures, draws the rim around them
 var _rig: Node2D               # rotates the puppet around the feet (knockdown)
 var _parts: Node2D
 var _stars: Node2D
@@ -242,9 +252,19 @@ static func land_body_sy(fall_height: float, damage_height: float) -> float:
 func _ready() -> void:
 	# Shrinking by a factor of ~19 flickers without mipmaps. Children inherit the filter.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_group = CanvasGroup.new()
+	_group.name = "Rim"
+	_group.fit_margin = RIM_MARGIN
+	_group.clear_margin = RIM_MARGIN
+	var rim := ShaderMaterial.new()
+	rim.shader = RIM_SHADER
+	rim.set_shader_parameter("rim_color", RIM_COLOR)
+	rim.set_shader_parameter("width", RIM_WIDTH)
+	_group.material = rim
+	add_child(_group)
 	_sprite = Sprite2D.new()
 	_sprite.centered = false
-	add_child(_sprite)
+	_group.add_child(_sprite)
 	_build_puppet()
 	_last_pos = get_parent().global_position
 	_air_top = _last_pos.y
@@ -254,7 +274,7 @@ func _ready() -> void:
 func _build_puppet() -> void:
 	_rig = Node2D.new()
 	_rig.name = "Rig"  # origin = feet: the knockdown rotates around them
-	add_child(_rig)
+	_group.add_child(_rig)
 	_parts = Node2D.new()
 	_parts.name = "Parts"
 	_parts.position = -ANCHORS["side"]  # feet of the source pictures on the player's origin

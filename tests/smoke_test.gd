@@ -1598,6 +1598,17 @@ func test_palace() -> void:
 				crowded.append("%s/%s" % [id, m.name])
 	check(crowded.is_empty(), "from every entrance at least one enemy slot can be rolled %s" % [crowded])
 
+	print("== Town palace: wall tones by floor")
+	var tones_ok := true
+	for id in rooms:
+		if rooms[id].building == "town_palace":
+			var y: int = rooms[id].map_cell.y
+			var want := "light" if y < 0 else ("mid" if y == 0 else "dark")
+			if rooms[id].tone != want:
+				tones_ok = false
+				print("        %s is %s, expected %s" % [id, rooms[id].tone, want])
+	check(tones_ok, "upper floors light, ground floor mid, cellars dark")
+
 	print("== Town palace: reachability")
 	var palace := []
 	for id in rooms:
@@ -1684,6 +1695,11 @@ func test_palace() -> void:
 				"stone and wood become tiles")
 		check(tiles.get_cell_source_id(Vector2i(4, 18)) == -1 and room.get_node_or_null("Secrets/SecretWall1") != null
 				and room.get_node("Secrets/SecretWall1").size == Vector2(32, 64), "a secret wall is a node, not a tile")
+		var look: TileMapLayer = room.get_node_or_null("Secrets/SecretWall1/Look")
+		check(look != null and look.get_used_cells().size() == 2 and not look.collision_enabled,
+				"the secret wall carries its own stone tiles without collision")
+		check(room.tone == "light" and tiles.tile_set.resource_path.ends_with("castle_tileset_light.tres"),
+				"without a tone line the room is light")
 		var door: Node = room.get_node("Doors/ToX")
 		check(door.position == Vector2(976, 640) and door.target_room == "room_01" and door.required_key == "red"
 				and door.label == "Test door", "a door gets position, target, key and label")
@@ -1707,6 +1723,15 @@ func test_palace() -> void:
 			"the saved scene loads with its tiles and doors")
 	loaded.free()
 	DirAccess.remove_absolute(path)
+	var dark_sketch: Dictionary = builder.parse(text.replace("number: 99\n", "number: 99\ntone: dark\n"))
+	var dark_room: Node = builder.build(dark_sketch, "builder_test")
+	check(dark_room != null and dark_room.tone == "dark"
+			and dark_room.get_node("Tiles").tile_set.resource_path.ends_with("castle_tileset_dark.tres"),
+			"tone: dark picks the dark TileSet")
+	if dark_room != null:
+		dark_room.free()
+	check(builder.build(builder.parse(text.replace("number: 99\n", "number: 99\ntone: pink\n")), "x") == null,
+			"an unknown tone is an error")
 	var bad: Dictionary = builder.parse(text.replace(rows[0] + "\n", rows[0] + "#\n"))
 	check(not bad["ok"] and bad["error"].contains("line 5"), "a wrong row length names the line (%s)" % bad["error"])
 	bad = builder.parse(text.replace("ladder Shaft", "ladder Shaft wrong"))
@@ -1992,6 +2017,11 @@ func _run() -> void:
 	check(game_state.has_position, "safe position was set")
 	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
 	check(tiles != null and tiles.get_used_cells().size() > 200, "entrance hall is built from tiles")
+	check(main.room.tone == "mid" and tiles.tile_set.resource_path.ends_with("castle_tileset_mid.tres"),
+			"the entrance hall uses the mid tone")
+	check(main.room.get_node_or_null("Shadow") != null
+			and main.room.get_node("Shadow").get_index() == tiles.get_index() - 1,
+			"a soft shadow lies between background and tiles")
 
 	print("== Every room fits on one screen (no scrolling)")
 	check(player.get_node_or_null("Camera2D") == null, "no camera follows the player")
