@@ -68,6 +68,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
 - **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
   ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür.
+- **Rampe** (Treppe im Raum, `ramp.gd`, `scenes/ramp.tscn`, StaticBody2D Ebene 1, Ursprung = untere Ecke am tiefen Ende):
+  `steps`, `step_width` (64 = ca. 27 Grad, 32 = 45 Grad), `step_height`, `direction` (`right` = steigt nach rechts).
+  Kollision ist eine glatte Schräge (`polygon()`, ragt `EDGE_OVERLAP` 1 px in Boden und Plattform), gezeichnet werden
+  feinere Stufen (`DRAWN_STEPS_PER_STEP`). Arnold (`player._ready()`): `FLOOR_MAX_ANGLE_DEG` 50, `FLOOR_SNAP` 16 px,
+  `floor_stop_on_slope`, `floor_constant_speed`: bergab bleibt er am Boden (keine Landung, kein Fallschaden), auf der
+  Rampe rutscht er nicht. Die Bodenhaftung zieht ihn auch über kleine Stufen bis 16 px hinunter. Karte: pro Stufe ein Wandstück.
 - **Leiter und Seil** sind `scenes/climbable.tscn` (`climbable.gd`, Gruppe `climbable`, `kind` = `ladder`/`rope`).
   Die Bereiche melden sich bei der Figur, die Regeln zum Greifen stehen in `player.gd` (Zustand `CLIMB`).
   Leiter am Raumrand: `exit_up_room/_spawn` bzw. `exit_down_room/_spawn`. Der Ziel-Spawn muss im
@@ -195,8 +201,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Eine Tür mit `dev_only = true` gibt es nur im Debug-Build (im Release entfernt sie sich, die Karte lässt sie weg).
   Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein
   eigenes Spiel, auch die Testräume erreicht man nur über die Gebäude-Wahl.
-- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp` und `test_mechanics`
-  (Greybox, Gebäude `test`, Nummern 90 bis 95), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
+- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp`, `test_mechanics` und
+  `test_ramp` (Greybox, Gebäude `test`, Nummern 90 bis 96; `test_ramp` über die Tür „Ramp“ links in `test_climb_upper`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
   Start in `test_climb_upper` (#91, Spawn `start`). Von dort
   Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
   „Stomp“) und die Leiter hinunter nach `test_climb` (#90), dort Tür „Enemies“
@@ -729,7 +735,11 @@ der Mitte, von dort eine kurze Leiter noch ein Stück höher. Treppen zwischen R
 sie sind (Raumwechsel). Gestalterisch sind sie nur noch für echte Ortswechsel gedacht (Wendeltreppe in den Turm,
 Kellertreppe), nicht mehr als Ersatz für eine Tür oder für eine lange Strecke.
 
-### Teil 1: Rampe und Figur
+### Teil 1: Rampe und Figur (erledigt, 19.11.2026)
+
+Umgesetzt wie beschrieben, siehe Architektur („Rampe“). Gezeichnet werden doppelt so feine Stufen wie die Schräge, damit
+die Füße nie weit in eine Stufe zu sinken scheinen. Der Draufspring-Test „schräg auf die Seite eines Läufers“ musste
+angepasst werden: Er setzte Arnold 12 px über den Boden, die neue Bodenhaftung zog ihn sofort hinunter.
 
 1. `scenes/ramp.tscn` mit `ramp.gd` (`StaticBody2D`, Kollisionsebene 1 wie die Welt). Exporte: `steps` (Anzahl Stufen),
    `step_width` (px, Standard 64), `step_height` (px, Standard 32, das ergibt etwa 27 Grad und fühlt sich wie eine

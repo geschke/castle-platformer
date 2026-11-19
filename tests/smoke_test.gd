@@ -588,7 +588,13 @@ func test_stomp(player: CharacterBody2D) -> void:
 	var w_pos := floor_walker.global_position
 	# The hard case: diagonally from the side, touching the walker low at its edge.
 	Input.action_press("move_right")
-	var bounce: float = await drop_onto(player, w_pos + Vector2(-40, -12), 1)
+	# A real fall: first in the air (otherwise the floor snap of the ramps pulls him down the
+	# 12 px at once), then low at the walker's side, falling.
+	await drop_onto(player, w_pos + Vector2(-30, -80), 2)
+	player.global_position = w_pos + Vector2(-30, -12)
+	player.velocity.y = 200.0
+	await physics_frame
+	var bounce: float = player.velocity.y
 	var guard := 0
 	while not floor_walker.is_defeated() and guard < 40:
 		await physics_frame
@@ -1989,6 +1995,72 @@ func test_feather(player: CharacterBody2D) -> void:
 	check(game_state.lives == 3, "the feather does not help against pits")
 
 
+## Holds a direction for up to max_frames; reports whether Arnold ever left the ground and the
+## largest downward speed. Stops early once x passes stop_x.
+func walk(player: CharacterBody2D, action: String, max_frames: int, stop_x: float) -> Dictionary:
+	var dir := 1.0 if action == "move_right" else -1.0
+	var airborne := false
+	var max_vy := 0.0
+	Input.action_press(action)
+	for i in max_frames:
+		await physics_frame
+		airborne = airborne or not player.is_on_floor()
+		max_vy = maxf(max_vy, player.velocity.y)
+		if (player.global_position.x - stop_x) * dir > 0.0:
+			break
+	Input.action_release(action)
+	await frames(10)
+	return {"airborne": airborne, "max_vy": max_vy}
+
+
+func test_ramps(player: CharacterBody2D) -> void:
+	print("== Ramps (stairs inside a room)")
+	game_state.reset("beginner")
+	await main._transition("test_ramp", "from_upper", false, false)
+	var gentle: Node = main.room.get_node("Ramps/RampGentle")
+	check(gentle.width() == 256.0 and gentle.height() == 128.0, "a 4-step ramp of 64 x 32 is 256 x 128 px")
+	var up: Dictionary = await walk(player, "move_right", 200, 480.0)
+	check(player.global_position.x > 470.0 and absf(player.global_position.y - 512.0) < 1.0 and player.is_on_floor(),
+			"Arnold walks up the gentle ramp onto the level (%s)" % player.global_position)
+	check(not up["airborne"], "going up he never leaves the ground")
+	var lives: int = game_state.lives
+	var down: Dictionary = await walk(player, "move_left", 200, 170.0)
+	check(absf(player.global_position.y - 640.0) < 1.0 and player.is_on_floor(), "and back down to the floor")
+	check(not down["airborne"] and down["max_vy"] < 200.0,
+			"going down counts as walking: always on the ground, no falling speed (%.0f)" % down["max_vy"])
+	check(game_state.lives == lives and player.get_node("Visual").jump_kind == "", "no fall damage, no landing squash")
+
+	print("== Standing and jumping on a ramp")
+	await place(player, Vector2(320, 576))  # middle of the gentle ramp
+	await frames(20)
+	var here := player.global_position
+	await frames(60)
+	check(player.is_on_floor() and player.global_position.distance_to(here) < 1.0,
+			"standing on the ramp: no sliding (%.2f px)" % player.global_position.distance_to(here))
+	var y0 := player.global_position.y
+	Input.action_press("jump")
+	await frames(12)
+	Input.action_release("jump")
+	check(player.global_position.y < y0 - 30.0, "jumping off the ramp works")
+	await frames(60)
+
+	print("== Steep ramp (1:1)")
+	await place(player, Vector2(1200, 640))
+	var steep: Dictionary = await walk(player, "move_left", 200, 1000.0)
+	check(player.global_position.x < 1010.0 and absf(player.global_position.y - 512.0) < 1.0,
+			"Arnold walks up the 45-degree ramp (%s)" % player.global_position)
+	check(not steep["airborne"], "also without leaving the ground")
+	steep = await walk(player, "move_right", 200, 1170.0)
+	check(not steep["airborne"] and absf(player.global_position.y - 640.0) < 1.0, "and down again")
+
+	print("== Ramps on the map")
+	var walls := 0
+	for item in main.get_node("Map").read_room("test_ramp")["sketch"]:
+		if item["t"] == "wall":
+			walls += 1
+	check(walls >= 12, "ramp steps are drawn on the map (%d wall pieces)" % walls)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2202,6 +2274,7 @@ func _run() -> void:
 	await test_recipes(player)
 	await test_darkness(player)
 	await test_feather(player)
+	await test_ramps(player)
 
 	print()
 	print("== No engine or script errors during the run")

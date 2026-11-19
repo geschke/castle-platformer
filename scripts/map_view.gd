@@ -142,6 +142,13 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 	match script.resource_path.get_file():
 		"block.gd":
 			sketch.append({"t": "wall", "r": Rect2(p, node.size)})
+		"ramp.gd":
+			# Drawn as one wall strip per step.
+			var d: float = 1.0 if node.direction == "right" else -1.0
+			for i in node.steps:
+				var x: float = p.x + i * node.step_width * d
+				sketch.append({"t": "wall", "r": Rect2(minf(x, x + node.step_width * d),
+						p.y - (i + 1) * node.step_height, node.step_width, node.step_height)})
 		"secret_wall.gd":
 			sketch.append({"t": "secret", "r": Rect2(p, node.size), "id": own_id})
 		"hazard.gd":

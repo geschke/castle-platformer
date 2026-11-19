@@ -1,0 +1,86 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ramp.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="5"]
+
+[node name="TestRamp" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_ramp"
+room_title = "Test: Ramps"
+room_number = 96
+all_enemies = true
+map_cell = Vector2i(-1, 1)
+building = "test"
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1280, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="LevelLeft" parent="Solids" instance=ExtResource("2")]
+position = Vector2(448, 512)
+size = Vector2(320, 24)
+
+[node name="UpperA" parent="Solids" instance=ExtResource("2")]
+position = Vector2(480, 352)
+size = Vector2(96, 24)
+
+[node name="UpperB" parent="Solids" instance=ExtResource("2")]
+position = Vector2(608, 352)
+size = Vector2(160, 24)
+
+[node name="LevelRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(864, 512)
+size = Vector2(160, 24)
+
+[node name="Ramps" type="Node2D" parent="."]
+
+[node name="RampGentle" parent="Ramps" instance=ExtResource("3")]
+position = Vector2(192, 640)
+
+[node name="RampSteep" parent="Ramps" instance=ExtResource("3")]
+position = Vector2(1152, 640)
+step_width = 32.0
+direction = "left"
+
+[node name="Climbables" type="Node2D" parent="."]
+
+[node name="ShortLadder" parent="Climbables" instance=ExtResource("4")]
+position = Vector2(592, 352)
+height = 160.0
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToUpper" parent="Doors" instance=ExtResource("5")]
+position = Vector2(80, 640)
+target_room = "test_climb_upper"
+target_spawn = "from_ramp"
+label = "Upper Floor"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_upper" type="Marker2D" parent="Spawns"]
+position = Vector2(140, 640)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 80.0
+offset_right = 760.0
+offset_bottom = 140.0
+theme_override_font_sizes/font_size = 16
+text = "Ramps: walk up and down without jumping. Left 2:1 (about 27 degrees), right 1:1 (45 degrees).
+From the level in the middle a short ladder leads higher up (the pattern for long climbs)."

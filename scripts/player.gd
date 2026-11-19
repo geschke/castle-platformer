@@ -29,6 +29,9 @@ const ROPE_REGRAB_TIME := 0.25      # no grabbing right after letting go, otherw
 const ROPE_JUMP := Vector2(220, -380)  # jump off a rope to the side
 const ROPE_HANG := 65.0             # hands to feet while hanging: rope pictures 1231 px * 64/1215 (player_visual.gd)
 const LADDER_STEP_OFF := 16.0       # at the top of a ladder: walk this far sideways to let go
+# Ramps (stairs inside a room, ramp.gd): walking up and down a slope counts as walking.
+const FLOOR_MAX_ANGLE_DEG := 50.0   # steeper than this is a wall (1:1 stairs = 45 degrees)
+const FLOOR_SNAP := 16.0            # px: stick to the slope going down (not while jumping)
 
 enum State { NORMAL, CLIMB }
 
@@ -49,6 +52,13 @@ var _invulnerable: float = 0.0       # enemies only; hazards and falls still cou
 var _falling: float = 0.0            # > 0: falling now or a moment ago (stomping counts)
 var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
 var _knockdown_stays_down: bool = false  # game over: no getting up
+
+
+func _ready() -> void:
+	floor_max_angle = deg_to_rad(FLOOR_MAX_ANGLE_DEG)
+	floor_snap_length = FLOOR_SNAP
+	floor_stop_on_slope = true     # standing on a ramp: no sliding down
+	floor_constant_speed = true    # same speed up and down
 
 
 ## Falls deeper than this cost a life; the feather raises the limit.
