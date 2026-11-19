@@ -1,0 +1,399 @@
+"""Draws the item sprites (own drawings in code, no photos, no AI model).
+
+Usage: python draw_items.py OUT_DIR [ITEM_ID ...]   ->  <id>_64.png and <id>_32.png per item (transparent PNGs)
+All items share one look: dark outline, three-tone shading, light from the top left.
+Requires: numpy, opencv-python.
+"""
+import os
+import sys
+
+import cv2
+import numpy as np
+
+U = 64            # sprite size in drawing units
+SS = 16           # supersampling factor
+N = U * SS
+
+
+def mat(rgb):
+    """Material from an RGB base colour (0..255): base, dark, light and outline in BGR."""
+    base = np.array(rgb[::-1], np.float32)
+    return {"base": base, "dark": base * 0.66, "light": np.minimum(base * 1.22 + 22, 255), "out": base * 0.26}
+
+
+GOLD, STEEL, PEWTER = mat((232, 190, 70)), mat((170, 176, 188)), mat((140, 146, 156))
+WOOD, BROWN, CREAM = mat((150, 98, 56)), mat((196, 128, 58)), mat((238, 230, 214))
+RED, GREEN, YELLOW = mat((176, 48, 52)), mat((92, 140, 70)), mat((250, 214, 52))
+WHITE, BLUE, DARK = mat((244, 244, 240)), mat((60, 120, 200)), mat((52, 46, 44))
+
+
+class Art:
+    def __init__(self):
+        self.img = np.zeros((N, N, 4), np.float32)
+
+    # ---- masks (hard edged, in drawing units) ----
+    @staticmethod
+    def _pt(p):
+        return (int(round(p[0] * SS)), int(round(p[1] * SS)))
+
+    def poly(self, pts):
+        m = np.zeros((N, N), np.uint8)
+        cv2.fillPoly(m, [np.array([self._pt(p) for p in pts], np.int32)], 255)
+        return m
+
+    def circle(self, c, r):
+        m = np.zeros((N, N), np.uint8)
+        cv2.circle(m, self._pt(c), int(r * SS), 255, -1)
+        return m
+
+    def ellipse(self, c, axes, ang=0):
+        m = np.zeros((N, N), np.uint8)
+        cv2.ellipse(m, self._pt(c), (int(axes[0] * SS), int(axes[1] * SS)), ang, 0, 360, 255, -1)
+        return m
+
+    def rrect(self, x, y, w, h, r=2):
+        m = np.zeros((N, N), np.uint8)
+        r = min(r, w / 2, h / 2)
+        cv2.rectangle(m, self._pt((x + r, y)), self._pt((x + w - r, y + h)), 255, -1)
+        cv2.rectangle(m, self._pt((x, y + r)), self._pt((x + w, y + h - r)), 255, -1)
+        for cx, cy in ((x + r, y + r), (x + w - r, y + r), (x + r, y + h - r), (x + w - r, y + h - r)):
+            cv2.circle(m, self._pt((cx, cy)), int(r * SS), 255, -1)
+        return m
+
+    def strip(self, pts, widths, round_ends=True):
+        """Tube along pts with a width (or list of widths) in units."""
+        pts = np.array(pts, float)
+        w = np.broadcast_to(np.array(widths, float), (len(pts),))
+        m = np.zeros((N, N), np.uint8)
+        for i in range(len(pts) - 1):
+            d = pts[i + 1] - pts[i]
+            n = np.hypot(*d)
+            if n < 1e-6:
+                continue
+            nv = np.array([-d[1] / n, d[0] / n])
+            quad = [pts[i] + nv * w[i] / 2, pts[i + 1] + nv * w[i + 1] / 2,
+                    pts[i + 1] - nv * w[i + 1] / 2, pts[i] - nv * w[i] / 2]
+            cv2.fillConvexPoly(m, np.array([self._pt(q) for q in quad], np.int32), 255)
+        if round_ends:
+            for p, wi in ((pts[0], w[0]), (pts[-1], w[-1])):
+                cv2.circle(m, self._pt(p), int(wi / 2 * SS), 255, -1)
+        return m
+
+    @staticmethod
+    def arc(c, r, a0, a1, n=24):
+        t = np.radians(np.linspace(a0, a1, n))
+        return np.stack([c[0] + r * np.cos(t), c[1] + r * np.sin(t)], 1)
+
+    # ---- painting ----
+    def _blend(self, m, col, alpha=1.0):
+        a = (m.astype(np.float32) / 255.0 * alpha)[..., None]
+        self.img[..., :3] = self.img[..., :3] * (1 - a) + np.array(col, np.float32) * a
+        self.img[..., 3:] = np.maximum(self.img[..., 3:], a * 255)
+
+    def add(self, m, material, outline=True, bevel=True):
+        o = int(0.85 * SS)
+        if outline:
+            big = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * o + 1, 2 * o + 1)))
+            self._blend(big, material["out"])
+        self._blend(m, material["base"])
+        if bevel:
+            d = int(1.5 * SS)
+            sh = np.roll(np.roll(m, -d, 0), -d, 1)
+            self._blend(cv2.bitwise_and(m, cv2.bitwise_not(sh)), material["dark"], 0.9)
+            hi = np.roll(np.roll(m, d, 0), d, 1)
+            band = cv2.bitwise_and(m, cv2.bitwise_not(hi))
+            band = cv2.erode(band, np.ones((3, 3), np.uint8), iterations=int(0.2 * SS))
+            self._blend(band, material["light"], 0.85)
+
+    def paint(self, m, material_or_color, alpha=1.0, clip=None):
+        col = material_or_color["base"] if isinstance(material_or_color, dict) else material_or_color[::-1]
+        if clip is not None:
+            m = cv2.bitwise_and(m, clip)
+        self._blend(m, col, alpha)
+
+    def result(self):
+        return cv2.GaussianBlur(self.img, (0, 0), 1.0)
+
+
+# ---------------------------------------------------------------- items
+def pie(a):
+    a.add(a.rrect(8, 34, 48, 14, 6), mat((176, 110, 52)))
+    top = a.ellipse((32, 33), (25, 13))
+    a.add(top, mat((226, 168, 84)))
+    inner = a.ellipse((32, 33), (19, 9))
+    a.paint(inner, mat((166, 90, 44)))
+    for x in (-10, -3, 4, 11):
+        a.paint(a.strip([(32 + x - 6, 28), (32 + x + 6, 38)], 1.6, False), mat((236, 190, 110)), clip=inner)
+        a.paint(a.strip([(32 + x + 6, 28), (32 + x - 6, 38)], 1.6, False), mat((236, 190, 110)), clip=inner)
+
+
+def chicken_leg(a):
+    a.add(a.strip([(37, 38), (49, 51)], 5), CREAM)
+    a.add(a.circle((51, 54), 3.6), CREAM)
+    a.add(a.circle((55, 49), 3.6), CREAM)
+    a.add(a.ellipse((25, 27), (18, 14), -38), mat((196, 112, 48)))
+    a.paint(a.ellipse((20, 22), (9, 5), -38), mat((226, 150, 80)), 0.7)
+
+
+def crank(a):
+    a.add(a.strip([(12, 54), (12, 18), (42, 18)], 7), STEEL)
+    a.add(a.strip([(46, 14), (46, 46)], 10), WOOD)
+    a.add(a.circle((12, 54), 4.5), STEEL)
+
+
+def gear(a):
+    pts = []
+    for i in range(8):
+        c = i * np.pi / 4
+        for da, r in ((-0.21, 20), (-0.14, 28), (0.14, 28), (0.21, 20)):
+            pts.append((32 + r * np.cos(c + da), 32 + r * np.sin(c + da)))
+    a.add(a.poly(pts), mat((176, 164, 136)))
+    a.add(a.circle((32, 32), 20), mat((176, 164, 136)), outline=False)
+    a.paint(a.circle((32, 32), 8.5), mat((36, 32, 36)))
+    a.paint(a.circle((32, 32), 6), mat((20, 18, 22)))
+
+
+def meat_hook(a):
+    t = np.radians(np.linspace(-10, 235, 30))
+    curve = np.stack([25 + 9 * np.cos(t), 40 + 9 * np.sin(t)], 1)
+    pts = np.vstack([[(32, 16)], [(32, 30)], curve])
+    w = np.concatenate([[5, 5], np.linspace(5, 1.4, len(curve))])
+    a.add(a.strip(pts, w, True), STEEL)
+    ring = cv2.subtract(a.circle((32, 11), 6.5), a.circle((32, 11), 3.3))
+    a.add(ring, STEEL)
+
+
+def lantern(a):
+    glow = a.circle((32, 34), 29)
+    a.paint(glow, (255, 220, 120), 0.10)
+    a.add(a.strip(a.arc((32, 14), 11, 200, 340), 3), STEEL)
+    a.add(a.poly([(19, 19), (45, 19), (40, 11), (24, 11)]), mat((120, 120, 128)))
+    body = a.rrect(19, 19, 26, 28, 3)
+    a.add(body, mat((255, 214, 110)))
+    a.paint(a.ellipse((32, 34), (7, 9)), mat((255, 248, 200)), 0.85)
+    for x in (19, 31, 43):
+        a.paint(a.strip([(x + 1, 19), (x + 1, 47)], 2.2, False), mat((70, 64, 60)))
+    a.add(a.rrect(17, 46, 30, 7, 2), mat((120, 120, 128)))
+
+
+def feather(a):
+    t = np.linspace(0, 1, 40)
+    cx, cy = 14 + 38 * t + 6 * np.sin(np.pi * t), 54 - 44 * t
+    prof = 11 * np.sin(np.pi * np.clip(t * 1.05, 0, 1) ** 0.85) * (0.4 + 0.6 * t)
+    dx, dy = np.gradient(cx), np.gradient(cy)
+    n = np.hypot(dx, dy)
+    nx, ny = -dy / n, dx / n
+    left = np.stack([cx + nx * prof, cy + ny * prof], 1)
+    right = np.stack([cx - nx * prof, cy - ny * prof], 1)
+    a.add(a.poly(np.vstack([left, right[::-1]])), mat((226, 232, 240)))
+    a.paint(a.strip(np.stack([cx, cy], 1), 1.8, False), mat((150, 156, 168)))
+    a.paint(a.strip([(8, 60), (16, 52)], 2.4), mat((150, 156, 168)))
+
+
+SHIELD = [(14, 10), (50, 10), (50, 32), (32, 56), (14, 32)]
+
+
+def _crest_symbols(a, clip_x=None, dark=None):
+    def keep(m):
+        if clip_x is None:
+            return m
+        c = np.zeros((N, N), np.uint8)
+        c[:, int(clip_x[0] * SS):int(clip_x[1] * SS)] = 255
+        return cv2.bitwise_and(m, c)
+    dark = dark or mat((120, 40, 40))
+    # lion head (left), tower (middle), motto bars (right)
+    a.paint(keep(a.circle((21, 24), 6.5)), dark)
+    a.paint(keep(a.circle((17, 19), 2.4)), dark)
+    a.paint(keep(a.circle((25, 19), 2.4)), dark)
+    a.paint(keep(a.rrect(29, 24, 7, 16, 0.5)), dark)
+    for x in (28.5, 31.2, 34.0):
+        a.paint(keep(a.rrect(x, 20, 2.5, 5, 0.3)), dark)
+    for y in (22, 28, 34):
+        a.paint(keep(a.rrect(39, y, 8, 2.6, 0.6)), dark)
+
+
+def crest(a):
+    shield = a.poly(SHIELD)
+    a.add(shield, mat((176, 40, 56)))
+    border = cv2.subtract(shield, cv2.erode(shield, np.ones((3, 3), np.uint8), iterations=int(2.2 * SS)))
+    a.paint(border, GOLD)
+    a.paint(cv2.erode(shield, np.ones((3, 3), np.uint8), iterations=int(2.2 * SS)), mat((176, 40, 56)))
+    _crest_symbols(a, dark=GOLD)
+
+
+def _crest_part(a, x0, x1):
+    shield = a.poly(SHIELD)
+    ghost = cv2.subtract(cv2.dilate(shield, np.ones((3, 3), np.uint8), iterations=int(0.7 * SS)), shield)
+    a.paint(ghost, mat((232, 190, 70)), 0.45)
+    c = np.zeros((N, N), np.uint8)
+    c[:, int(x0 * SS):int(x1 * SS)] = 255
+    part = cv2.bitwise_and(shield, c)
+    a.add(part, GOLD)
+    _crest_symbols(a, (x0, x1))
+
+
+def crest_a(a):
+    _crest_part(a, 0, 26.5)
+
+
+def crest_b(a):
+    _crest_part(a, 26.5, 37.5)
+
+
+def crest_c(a):
+    _crest_part(a, 37.5, 64)
+
+
+def rubber_duck(a):
+    a.add(a.poly([(48, 36), (58, 28), (54, 42)]), YELLOW)
+    a.add(a.ellipse((29, 41), (21, 14)), YELLOW)
+    a.add(a.circle((39, 22), 10), YELLOW)
+    a.add(a.ellipse((52, 25), (7, 3.2)), mat((240, 130, 40)))
+    a.paint(a.circle((41, 19.5), 1.9), mat((20, 20, 20)))
+    a.paint(a.ellipse((26, 42), (10, 6), -20), mat((238, 190, 36)))
+
+
+def moldy_sandwich(a):
+    bread = mat((214, 164, 98))
+    a.add(a.rrect(8, 38, 48, 11, 4), bread)
+    a.add(a.rrect(6, 33, 52, 6, 3), mat((120, 150, 96)))
+    a.add(a.rrect(9, 29, 46, 5, 1), mat((236, 190, 70)))
+    top = a.rrect(8, 14, 48, 16, 8)
+    a.add(top, bread)
+    for c, r in (((20, 21), 3.2), ((34, 18), 2.6), ((44, 24), 3.6), ((28, 26), 2.2), ((16, 43), 2.4), ((46, 43), 2.8)):
+        a.paint(a.circle(c, r), mat((98, 140, 124)), 0.9)
+        a.paint(a.circle((c[0] - 0.8, c[1] - 0.8), r * 0.5), mat((190, 220, 205)), 0.8)
+
+
+def dented_crown(a):
+    a.add(a.poly([(11, 40), (11, 17), (22, 28), (30, 11), (42, 27), (53, 21), (53, 40)]), GOLD)
+    a.add(a.rrect(11, 38, 42, 9, 2), mat((220, 176, 60)))
+    a.paint(a.ellipse((44, 27), (7, 5), 20), mat((120, 84, 30)), 0.5)
+    for x, col in ((19, (200, 40, 50)), (32, (50, 110, 210)), (45, (60, 170, 90))):
+        a.add(a.circle((x, 42.5), 2.5), mat(col), outline=False)
+
+
+def left_gauntlet(a):
+    s = mat((168, 174, 186))
+    a.add(a.rrect(17, 44, 28, 13, 3), mat((140, 146, 158)))
+    a.add(a.rrect(17, 26, 28, 20, 4), s)
+    for x, top in ((17, 10), (24.5, 7), (32, 8), (39.5, 13)):
+        a.add(a.rrect(x, top, 6.2, 24, 3), s)
+    a.add(a.strip([(43, 40), (52, 33), (54, 26)], 7), s)
+    for y in (22, 28, 34):
+        a.paint(a.strip([(19, y + 14), (43, y + 14)], 1.2, False), mat((100, 106, 118)), 0.5)
+
+
+def stern_portrait(a):
+    a.add(a.rrect(9, 6, 46, 52, 3), mat((176, 126, 60)))
+    inner = a.rrect(15, 12, 34, 40, 1)
+    a.add(inner, mat((40, 34, 32)), bevel=False)
+    a.paint(a.poly([(17, 52), (21, 42), (43, 42), (47, 52)]), mat((70, 58, 54)))
+    a.paint(a.poly([(25, 42), (39, 42), (32, 49)]), mat((236, 236, 230)))
+    a.paint(a.ellipse((32, 31), (8.5, 10.5)), mat((228, 188, 160)))
+    a.paint(a.poly([(22, 26), (32, 17), (42, 26), (42, 22), (32, 14), (22, 22)]), mat((60, 50, 48)))
+    for sx in (-1, 1):
+        a.paint(a.strip([(32 + sx * 2.5, 27), (32 + sx * 7.5, 25)], 1.6, False), mat((50, 40, 36)))
+        a.paint(a.circle((32 + sx * 4.5, 29.5), 1.3), mat((40, 30, 30)))
+    a.paint(a.strip([(28, 37), (36, 37)], 1.5, False), mat((120, 70, 64)))
+
+
+def single_sock(a):
+    sock = a.poly([(23, 6), (41, 6), (41, 34), (56, 41), (58, 55), (30, 55), (23, 45)])
+    a.add(sock, mat((240, 236, 226)))
+    for y in (11, 19):
+        a.paint(a.rrect(18, y, 30, 5, 0), RED, clip=sock)
+    a.paint(a.circle((53, 50), 7), mat((196, 140, 80)), clip=sock)
+    a.paint(a.circle((27, 47), 5), mat((196, 140, 80)), clip=sock)
+
+
+def _smooth(pts, rounds=4):
+    p = np.array(pts, float)
+    for _ in range(rounds):                      # Chaikin corner cutting
+        q = 0.75 * p[:-1] + 0.25 * p[1:]
+        r = 0.25 * p[:-1] + 0.75 * p[1:]
+        p = np.vstack([p[:1], np.stack([q, r], 1).reshape(-1, 2), p[-1:]])
+    return p
+
+
+def usb_cable(a):
+    pts = [(10, 47), (20, 53), (34, 51), (46, 42), (45, 28), (33, 21), (22, 28), (26, 40), (39, 44), (49, 36)]
+    a.add(a.strip(_smooth(pts), 3.2), mat((54, 56, 66)))
+    a.add(a.rrect(48, 30, 12, 9, 1.5), STEEL)
+    a.paint(a.rrect(51, 32, 7, 5, 0.5), mat((40, 40, 48)))
+    a.add(a.rrect(3, 42, 9, 7, 1.5), mat((88, 90, 100)))
+
+
+def energy_drink_can(a):
+    body = a.rrect(19, 11, 26, 42, 3)
+    a.add(body, mat((52, 112, 196)))
+    a.paint(a.rrect(19, 18, 26, 4, 0), mat((190, 196, 206)), clip=body)
+    a.paint(a.rrect(19, 42, 26, 4, 0), mat((190, 196, 206)), clip=body)
+    a.paint(a.poly([(35, 24), (26, 34), (32, 34), (28, 44), (40, 31), (34, 31), (38, 24)]), YELLOW)
+    a.add(a.ellipse((32, 11.5), (13, 3.6)), mat((200, 206, 214)))
+    a.paint(a.ellipse((32, 11.5), (5, 1.6)), mat((120, 126, 136)))
+
+
+def coffee_cup(a):
+    a.add(a.ellipse((30, 53), (23, 5)), WHITE)
+    a.add(a.strip(a.arc((46, 34), 7.5, -80, 90), 4.4), WHITE)
+    a.add(a.poly([(13, 21), (47, 21), (42, 51), (18, 51)]), WHITE)
+    a.add(a.ellipse((30, 21), (17, 4.6)), mat((236, 232, 224)))
+    a.paint(a.ellipse((30, 21.5), (14, 3.4)), mat((88, 52, 34)))
+    for dx in (-6, 5):
+        a.paint(a.strip([(30 + dx, 15), (28 + dx, 11), (32 + dx, 7), (30 + dx, 3)], 1.4), (220, 224, 230), 0.5)
+
+
+def visitor_badge(a):
+    a.paint(a.strip([(18, 2), (32, 14), (46, 2)], 3.4, False), RED)
+    a.add(a.rrect(28, 11, 8, 7, 2), STEEL)
+    card = a.rrect(13, 16, 38, 44, 4)
+    a.add(card, WHITE)
+    a.paint(a.rrect(13, 16, 38, 11, 0), RED, clip=card)
+    a.paint(a.rrect(18, 31, 13, 15, 1), mat((190, 198, 210)))
+    a.paint(a.circle((24.5, 36), 3.4), mat((110, 118, 132)))
+    a.paint(a.ellipse((24.5, 46), (6, 4.2)), mat((110, 118, 132)), clip=a.rrect(18, 31, 13, 15, 1))
+    for y in (33, 38, 43):
+        a.paint(a.rrect(34, y, 12, 2.4, 0.8), mat((90, 90, 96)))
+    a.paint(a.rrect(18, 50, 28, 3, 1), mat((150, 150, 156)))
+
+
+def salt_shaker(a):
+    body = a.rrect(19, 21, 26, 34, 7)
+    a.add(body, mat((206, 226, 236)))
+    a.paint(a.rrect(19, 36, 26, 19, 7), WHITE, clip=body)
+    a.paint(a.rrect(25, 24, 5, 24, 2), mat((250, 254, 255)), 0.6)
+    a.add(a.rrect(21, 9, 22, 13, 4), mat((176, 182, 194)))
+    for x, y in ((27, 15), (32, 13), (37, 15), (32, 17.5)):
+        a.paint(a.circle((x, y), 1.1), mat((40, 40, 46)))
+
+
+def pewter_mug(a):
+    a.add(a.strip(a.arc((47, 33), 8.5, -80, 95), 5.2), PEWTER)
+    a.add(a.poly([(13, 15), (45, 15), (42, 53), (16, 53)]), PEWTER)
+    a.add(a.rrect(11, 12, 36, 7, 3), mat((176, 182, 192)))
+    a.paint(a.rrect(15, 44, 28, 3, 1), mat((98, 104, 114)), 0.8)
+    a.paint(a.rrect(15, 25, 28, 2, 1), mat((98, 104, 114)), 0.6)
+
+
+ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
+                                 crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
+                                 single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
+                                 pewter_mug)}
+
+
+def main(out_dir, ids):
+    os.makedirs(out_dir, exist_ok=True)
+    for name in ids or ITEMS:
+        a = Art()
+        ITEMS[name](a)
+        img = a.result()
+        for size in (64, 32):
+            small = cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
+            cv2.imwrite(os.path.join(out_dir, f'{name}_{size}.png'), np.clip(small, 0, 255).astype(np.uint8))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2:])

@@ -1214,6 +1214,16 @@ func test_inventory(player: CharacterBody2D) -> void:
 			icons += 1
 	check(icons == game_state.KEY_COLORS.size(), "the HUD shows one key symbol per key (%d)" % icons)
 
+	print("== Item pictures")
+	var ItemPickup: Script = load("res://scripts/item_pickup.gd")
+	var missing := []
+	for id in game_state.ITEMS:
+		if id != "test_item" and (ItemPickup.sprite(id, 32) == null or ItemPickup.sprite(id, 64) == null):
+			missing.append(id)
+	check(missing.is_empty(), "every item has a 32 and a 64 px picture %s" % [missing])
+	check(ItemPickup.sprite("test_item", 32) == null, "the test item has none (drawn as a pouch)")
+	check(game_state.ITEMS.has("posthorn"), "the posthorn is an item")
+
 	print("== Items: data and save game")
 	check(game_state.items.is_empty() and not game_state.has_item("test_item"), "a new game has no items")
 	for id in game_state.ITEMS:

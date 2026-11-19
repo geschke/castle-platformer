@@ -95,6 +95,8 @@ const ITEMS := {
 			"kind": "curiosity"},
 	"salt_shaker": {"title": "Salt Shaker", "text": "For seasoning. Or for slugs.", "kind": "curiosity"},
 	"pewter_mug": {"title": "Pewter Mug", "text": "Smells faintly of last century.", "kind": "curiosity"},
+	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
+	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity"},
 }
 
 var building: String = DEFAULT_BUILDING

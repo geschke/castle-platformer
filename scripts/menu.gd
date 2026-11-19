@@ -393,8 +393,9 @@ func _item_row(id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(28, 32)
-	icon.draw.connect(func() -> void: ItemPickup.draw_icon(icon, Vector2(14, 16), id, 1.0))
+	icon.custom_minimum_size = Vector2(36, 36)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # item pictures 1:1
+	icon.draw.connect(func() -> void: ItemPickup.draw_icon(icon, Vector2(18, 18), id, 1.0))
 	row.add_child(icon)
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 0)

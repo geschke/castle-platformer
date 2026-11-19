@@ -94,8 +94,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Aufheben über `item_pickup.gd`/`scenes/item_pickup.tscn` (Ursprung Mitte, `item_id`, wie Schlüssel über `collected_items`).
   Eine Wirkung steht dort, wo sie wirkt (`has_item()`). Ansicht in `menu.gd` (`_show_inventory`), auf `I` oder aus dem
   Pausenmenü; mit `I` geöffnet pausiert sie das Spiel wie die Karte. Zeichenfunktionen `draw_key()` (key_pickup.gd) und
-  `draw_icon()` (item_pickup.gd, eigenes Symbol pro Gegenstand, sonst Säckchen) nutzen Raum, HUD und Inventar
-  gemeinsam. `test_item` liegt in `test_mechanics`.
+  `draw_icon()` (item_pickup.gd: Bild `assets/items/<id>_32.png` bei 32 px, `_64.png` größer, einmal geladen,
+  Filter nearest; ohne Bild ein Säckchen) nutzen Raum, HUD und Inventar gemeinsam. Der Smoke-Test prüft, dass jeder
+  Gegenstand außer `test_item` beide Bilder hat. `test_item` liegt in `test_mechanics`.
 - **Essen** (`kind = food`, `eat`-Text in `ITEMS`): `item_pickup.gd` isst sofort, wenn ein Leben fehlt
   (`GameState.gain_life()`, Obergrenze `max_lives()` = Startleben des Modus), erst dann gilt es als eingesammelt.
   Bei vollen Leben „Not hungry right now.“, es bleibt liegen. Bei unendlich Leben normales Sammelstück.
@@ -1035,7 +1036,12 @@ Kacheln, die an Luft grenzen, bekommen einen leicht zerklüfteten Umriss wie in 
 - Tests grün, keine Änderung an Kollision. Neue Dateien nur unter `assets/tiles/` und `tools/`.
 - Nichts committen, Ralf prüft per `git diff`.
 
-### Gegenstands-Sprites (Auftrag, 18.11.2026)
+### Gegenstands-Sprites (erledigt, 19.11.2026)
+
+Umgesetzt: `draw_icon()` zeigt die Bilder 1:1 (32 px im Raum und im Inventar, `_64` erst bei doppelter Größe), damit
+Nearest-Filter nicht verpixelt. Die alten gezeichneten Symbole sind entfernt, das Säckchen bleibt für Gegenstände
+ohne Bild. `posthorn` steht als Kuriosität in `ITEMS`, liegt aber noch nirgends (kommt mit den Gegenstands-Effekten).
+
 
 Für alle Gegenstände liegen fertige Sprites in `assets/items/<id>_64.png` (Inventar, Aufheben im Raum) und `<id>_32.png` (HUD), transparent.
 Ids: pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b, crest_c, rubber_duck, moldy_sandwich, dented_crown,
