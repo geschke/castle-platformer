@@ -74,6 +74,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   feinere Stufen (`DRAWN_STEPS_PER_STEP`). Arnold (`player._ready()`): `FLOOR_MAX_ANGLE_DEG` 50, `FLOOR_SNAP` 16 px,
   `floor_stop_on_slope`, `floor_constant_speed`: bergab bleibt er am Boden (keine Landung, kein Fallschaden), auf der
   Rampe rutscht er nicht. Die Bodenhaftung zieht ihn auch über kleine Stufen bis 16 px hinunter. Karte: pro Stufe ein Wandstück.
+  Im Generator: `/` und `\` im Raster (45 Grad) oder die Objektzeile `ramp` (flacher).
 - **Leiter und Seil** sind `scenes/climbable.tscn` (`climbable.gd`, Gruppe `climbable`, `kind` = `ladder`/`rope`).
   Die Bereiche melden sich bei der Figur, die Regeln zum Greifen stehen in `player.gd` (Zustand `CLIMB`).
   Leiter am Raumrand: `exit_up_room/_spawn` bzw. `exit_down_room/_spawn`. Der Ziel-Spawn muss im
@@ -771,7 +772,12 @@ finden (Strahl höher ansetzen und lang genug, damit er auch bergab trifft). Der
 hinab und dreht erst an Wänden und echten Kanten um, nicht mitten auf der Schräge. Test: Läufer auf der Rampe dreht
 nicht, bis er das Ende erreicht. Flieger und Spinne sind nicht betroffen.
 
-### Teil 3: Raumgenerator und Kachelraum
+### Teil 3: Raumgenerator und Kachelraum (erledigt, 19.11.2026)
+
+Umgesetzt: `/` und `\` im Raster, eine schräge Kette wird eine `Ramp` (32 x 32, 45 Grad) unter dem Knoten `Ramps`.
+Flachere Rampen über die Objektzeile `ramp Name at=Spalte,Zeile steps=4 step_width=64 direction=right` (`at` = Kachel,
+in der die Rampe unten beginnt; statt `x=`/`y=` wie bei allen anderen Objektzeilen). Format in `tools/rooms/README.md`.
+Im Stadtschloss gibt es noch keine Rampe; die Räume bekommen welche, wenn sie umgestaltet werden.
 
 Wenn der Generator (`tools/build_rooms.gd`) schon existiert: Im Textraster steht `/` für eine Kachel Rampe nach
 rechts oben und `\` nach links oben (45 Grad, aufeinanderfolgende Zeichen bilden **eine** `Ramp`-Instanz). Flachere

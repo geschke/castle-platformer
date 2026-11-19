@@ -21,6 +21,7 @@ const MAX_JUMP_GAP := 5
 const LEGEND := {
 	".": "empty", "#": "stone", "=": "wood", "H": "ladder", "|": "rope",
 	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
+	"/": "ramp up to the right", "\\": "ramp up to the left",
 }
 const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
 const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "tone"]
@@ -38,6 +39,7 @@ const SCENES := {
 	"climbable": "res://scenes/climbable.tscn",
 	"hazard": "res://scenes/hazard.tscn",
 	"secret": "res://scenes/secret_wall.tscn",
+	"ramp": "res://scenes/ramp.tscn",
 	"walker": "res://scenes/walker.tscn",
 	"flyer": "res://scenes/flyer.tscn",
 	"spider": "res://scenes/spider.tscn",
@@ -45,7 +47,7 @@ const SCENES := {
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
-	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies",
+	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
 }
 
 
@@ -234,7 +236,7 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		tiles.erase_cell(s)
 
 	var groups := {}
-	for g in ["Secrets", "Hazards", "Climbables", "Mechanics", "Doors", "Items", "Enemies", "Spawns"]:
+	for g in ["Secrets", "Ramps", "Hazards", "Climbables", "Mechanics", "Doors", "Items", "Enemies", "Spawns"]:
 		var holder := Node2D.new()
 		holder.name = g
 		_add(room, room, holder)
@@ -279,6 +281,26 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 			_add(room, groups["Climbables"], node)
 			for r in range(run.position.y, run.end.y):
 				climbables[Vector2i(run.position.x, r)] = node
+	# Ramps from the grid: a diagonal chain of "/" (up to the right) or "\\" (up to the left)
+	# is ONE ramp of 32 x 32 steps (45 degrees). The cells below the slope stay ".".
+	var ramp_n := 0
+	for ch in ["/", "\\"]:
+		var step := Vector2i(1, -1) if ch == "/" else Vector2i(-1, -1)
+		for r in ROWS:
+			for c in COLS:
+				if grid[r][c] != ch or _char_at(grid, Vector2i(c, r) - step) == ch:
+					continue  # only start at the low end of a chain
+				var steps := 1
+				while _char_at(grid, Vector2i(c, r) + step * steps) == ch:
+					steps += 1
+				ramp_n += 1
+				var ramp := _instance("ramp", "Ramp%d" % ramp_n)
+				ramp.steps = steps
+				ramp.step_width = TILE
+				ramp.step_height = TILE
+				ramp.direction = "right" if ch == "/" else "left"
+				ramp.position = _ramp_origin(c, r, ramp.direction)
+				_add(room, groups["Ramps"], ramp)
 	var coin_n := 0
 	for r in ROWS:
 		for c in COLS:
@@ -342,6 +364,15 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 		"armor", "treasure":
 			node = _instance(obj["type"], obj["name"])
 			node.position = _center(c, r)
+		"ramp":
+			# Flatter stairs: at = the cell where the ramp starts at its low end.
+			node = _instance("ramp", obj["name"])
+			var dir: String = args.get("direction", "right")
+			if not dir in ["right", "left"]:
+				return "ramp direction must be right or left"
+			node.direction = dir
+			args.erase("direction")
+			node.position = _ramp_origin(c, r, dir)
 		"lever":
 			node = _instance("lever", obj["name"])
 			node.position = _feet(c, r)
@@ -462,6 +493,17 @@ func _find(room: Node, node_name: String) -> Node:
 			if child.name == node_name:
 				return child
 	return null
+
+
+## Origin of a ramp whose low end is in cell (c, r): bottom corner on the low side.
+func _ramp_origin(c: int, r: int, direction: String) -> Vector2:
+	return Vector2((c if direction == "right" else c + 1) * TILE, (r + 1) * TILE)
+
+
+func _char_at(grid: Array, cell: Vector2i) -> String:
+	if cell.x < 0 or cell.y < 0 or cell.x >= COLS or cell.y >= ROWS:
+		return ""
+	return grid[cell.y][cell.x]
 
 
 func _feet(c: int, r: int) -> Vector2:

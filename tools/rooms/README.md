@@ -44,6 +44,7 @@ Kommentarzeilen beginnen mit `//`.
 | `~` `_` `x` | Wasser, Grube, Gitter (Gefahren; zusammenhängende Flächen werden ein Rechteck, unten am Raumrand abgeschnitten) |
 | `S` | Geheimwand (sieht aus wie Stein, man läuft hindurch) |
 | `c` | Münze |
+| `/` `\` | Rampe (Treppe im Raum), 45 Grad: eine schräge Kette wird **eine** Rampe, `/` steigt nach rechts, `\` nach links. Die Zellen unter der Schräge bleiben `.` |
 
 Die Bodenoberkante von Zeile 20 liegt bei y = 640. Ein Sprung schafft gut 3 Kacheln Höhe und
 etwa 5 Kacheln Weite; breitere Lücken meldet das Werkzeug als Hinweis (kein Fehler).
@@ -62,6 +63,7 @@ Gegenstände in der Kachelmitte).
 | `item` | `id=...` (aus `GameState.ITEMS`) |
 | `armor`, `treasure` | nur `at` (Rüstung optional `hits=5`) |
 | `lever` | optional `one_way=true` |
+| `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
 | `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |
 | `enemy Name flyer` | Kachelmitte, `travel=8,0` in Kacheln, `speed`, `wait`, `phase` |

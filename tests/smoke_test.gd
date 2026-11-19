@@ -1756,6 +1756,33 @@ func test_palace() -> void:
 	check(builder.build(no_ladder, "x") == null and builder.last_error.contains("no ladder"), "a ladder line needs a ladder")
 	check(not builder.gap_hints(sketch["grid"]).is_empty(), "wide gaps give a hint")
 
+	print("== Room builder: ramps")
+	var ramp_rows := []
+	for r in 23:
+		ramp_rows.append("#".repeat(40) if r >= 20 or r == 0 else "#" + ".".repeat(38) + "#")
+	ramp_rows[17] = ramp_rows[17].substr(0, 7) + "/" + ramp_rows[17].substr(8, 12) + "BACKSLASH" + ramp_rows[17].substr(21)
+	ramp_rows[18] = ramp_rows[18].substr(0, 6) + "/" + ramp_rows[18].substr(7, 14) + "BACKSLASH" + ramp_rows[18].substr(22)
+	ramp_rows[19] = ramp_rows[19].substr(0, 5) + "/" + ramp_rows[19].substr(6, 16) + "BACKSLASH" + ramp_rows[19].substr(23)
+	var ramp_text := "title: Ramps\nbuilding: test\nmap_cell: 0,0\nnumber: 99\n" + "\n".join(ramp_rows).replace("BACKSLASH", "\\") \
+			+ "\nramp Flat at=10,19 steps=2 step_width=64 direction=left\n"
+	var ramp_sketch: Dictionary = builder.parse(ramp_text)
+	check(ramp_sketch["ok"], "a sketch with ramps parses (%s)" % ramp_sketch["error"])
+	var ramp_room: Node = builder.build(ramp_sketch, "ramps")
+	check(ramp_room != null, "and builds (%s)" % builder.last_error)
+	if ramp_room != null:
+		var r1: Node = ramp_room.get_node_or_null("Ramps/Ramp1")
+		var r2: Node = ramp_room.get_node_or_null("Ramps/Ramp2")
+		var flat: Node = ramp_room.get_node_or_null("Ramps/Flat")
+		check(r1 != null and r1.direction == "right" and r1.steps == 3 and r1.step_width == 32.0
+				and r1.position == Vector2(160, 640), "a chain of / is one 45-degree ramp up to the right")
+		check(r2 != null and r2.direction == "left" and r2.steps == 3 and r2.position == Vector2(736, 640),
+				"a chain of \\ is one ramp up to the left")
+		check(flat != null and flat.direction == "left" and flat.steps == 2 and flat.step_width == 64.0
+				and flat.position == Vector2(352, 640), "a ramp line builds a flatter ramp")
+		ramp_room.free()
+	check(builder.build(builder.parse(ramp_text.replace("direction=left", "direction=up")), "x") == null,
+			"a ramp line with a wrong direction is an error")
+
 
 ## Puts an item pickup into the current room at x (on the floor of test_mechanics).
 func spawn_pickup(node_name: String, item_id: String, x: float) -> Node:
