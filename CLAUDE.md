@@ -226,7 +226,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Stadtschloss** (10 Räume, Nummern 01 bis 10): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
   Schlüssel), Schatzkammer `room_03` (Schatz auf einem Podest, Spinne), `palace_kitchen`, `palace_cellar` (Wasser, zwei
   Seile, Insel, Spinne, roter Schlüssel), `palace_wine_cellar` (Rüstung), `palace_gallery` (rote und grüne Tür, Leiter
-  in den Turm), `palace_study` (blauer Schlüssel), `palace_ballroom` (Hebel, einmalig), `palace_tower` (Gitter am Hebel
+  in den Turm), `palace_study` (blauer Schlüssel), `palace_ballroom` (Hebel, einmalig; Galerie: Rampe zur oberen Ebene mit grüner Tür
+  und kurzer Leiter in den Turm), `palace_tower` (Gitter am Hebel
   im Ballsaal, Grube mit Seil, blaue Tür zur Schatzkammer). Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
@@ -784,7 +785,13 @@ rechts oben und `\` nach links oben (45 Grad, aufeinanderfolgende Zeichen bilden
 Rampen (2:1) über eine Objektzeile, z. B. `ramp Stairs1 x=320 y=640 steps=4 direction=right`. In Kachelräumen bleibt
 die Rampe zunächst die gezeichnete Platzhalter-Treppe, eine Treppenkachel im Atlas kommt, wenn es echte Grafik gibt.
 
-### Teil 4: Kurze Leitern (Regel, kein Zwang)
+### Teil 4: Kurze Leitern (Regel, kein Zwang) (erledigt, 19.11.2026)
+
+Umgesetzt: `MAX_CLIMB_LENGTH` in `climbable.gd`. Entscheidung Ralf: **gilt nur für Leitern**, Seile dürfen länger sein
+(man springt sie vom Boden aus an). Der Smoke-Test meldet zu lange Leitern in echten Räumen als `WARN` (kein
+Fehlschlag), der Generator als Hinweis. Die Galerie hatte die einzige zu lange Leiter (640 px): jetzt führt eine
+45-Grad-Rampe zu einer oberen Ebene rechts (dort auch die grüne Tür zum Arbeitszimmer), von dort eine 320-px-Leiter in
+den Turm. Die Leiter im Turm steht in derselben Spalte. Die vernagelte Tür zur Abstellkammer rückte nach links.
 
 Eine einzelne Leiter oder ein Seil ist **höchstens `MAX_CLIMB_LENGTH := 320.0` px** lang (10 Kacheln, etwa ein halber
 Raum). Längere Wege werden mit Ebenen gebaut: Rampe zu einer Ebene in der Mitte, dann eine zweite, ggf. versetzte

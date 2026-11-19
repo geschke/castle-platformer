@@ -23,13 +23,13 @@ tone: light
 #.................|.............====...#
 #.................|....................#
 #......................................#
-##############_________#######H#########
-##############_________#######H#########
-##############_________#######H#########
+##############_________##########H######
+##############_________##########H######
+##############_________##########H######
 door ToTreasury at=2,19 target=room_03/from_tower key=blue label="Treasury"
 gate TowerGate at=8,15 size=1,5 lever=palace_ballroom/Lever
-ladder LadderToGallery at=30,21 down=palace_gallery/from_tower
-spawn from_gallery at=30,21
+ladder LadderToGallery at=33,21 down=palace_gallery/from_tower
+spawn from_gallery at=33,21
 spawn from_treasury at=4,19
 enemy TowerSpider spider at=11,1 drop=560 wait_top=1.8 wait_bottom=0.8
 enemy TowerWalker1 walker at=27,13 direction=1

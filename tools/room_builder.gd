@@ -148,9 +148,16 @@ func _tokens(line: String) -> Array[String]:
 	return out
 
 
-## Hints (no errors): gaps between standable surfaces on the same row wider than a jump.
+## Hints (no errors): gaps between standable surfaces on the same row wider than a jump, and
+## ladders longer than climbable.gd MAX_CLIMB_LENGTH (ropes may be longer).
 func gap_hints(grid: Array) -> Array[String]:
 	var hints: Array[String] = []
+	var max_climb: float = load("res://scripts/climbable.gd").get_script_constant_map()["MAX_CLIMB_LENGTH"]
+	for run in _column_runs(grid, "H"):
+		var length := minf(float(run.end.y * TILE), ROOM_SIZE.y) - run.position.y * TILE
+		if length > max_climb:
+			hints.append("ladder in column %d is %d px long (rule: at most %d, build a level in between)"
+					% [run.position.x, length, max_climb])
 	for r in range(1, ROWS):
 		var last_end := -1
 		for c in COLS:

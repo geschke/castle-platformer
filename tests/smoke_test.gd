@@ -1598,6 +1598,27 @@ func test_palace() -> void:
 				floating.append("%s/%s %s" % [id, m.name, feet])
 	check(floating.is_empty(), "no spawn hangs in the air %s" % [floating])
 
+	print("== Rooms: ladders are short (rule, only a warning)")
+	var long_ladders := 0
+	for id in rooms:
+		if rooms[id].building == "test":
+			continue
+		for c in nodes_with_script(rooms[id], "climbable.gd"):
+			if c.kind == "ladder" and c.height > c.MAX_CLIMB_LENGTH:
+				long_ladders += 1
+				print("  WARN  %s/%s is %d px long (rule: at most %d)" % [id, c.name, c.height, c.MAX_CLIMB_LENGTH])
+	check(true, "long ladders reported: %d" % long_ladders)
+	var hint_builder: RefCounted = load("res://tools/room_builder.gd").new()
+	var ladder_grid := func(top: int) -> Array:
+		var g := []
+		for r in 23:
+			g.append(("H" if r >= top and r < 20 else ".") + ".".repeat(39))
+		return g
+	var ladder_hints := func(grid: Array) -> Array:
+		return hint_builder.gap_hints(grid).filter(func(h: String) -> bool: return h.begins_with("ladder"))
+	check(ladder_hints.call(ladder_grid.call(10)).is_empty(), "a ladder of 10 tiles (320 px) is fine for the builder")
+	check(ladder_hints.call(ladder_grid.call(5)).size() == 1, "a longer ladder gives a builder hint")
+
 	print("== Rooms: enemy slots keep their distance to the entrances")
 	var crowded := []
 	for id in rooms:
@@ -2209,7 +2230,7 @@ func _run() -> void:
 	await tap("interact")
 	await wait_idle()
 	check(main.room.room_id == "palace_gallery", "the ballroom door stays shut without the red key")
-	player.global_position = Vector2(1200, 640)
+	player.global_position = Vector2(1200, 320)  # the study door is on the upper level
 	await frames(10)
 	await tap("interact")
 	await wait_idle()

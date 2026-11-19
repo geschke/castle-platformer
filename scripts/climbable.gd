@@ -13,6 +13,11 @@ extends Area2D
 @export var exit_down_room: String = ""
 @export var exit_down_spawn: String = ""
 
+## Design rule: a ladder is at most this long (10 tiles, about half a room). Longer ways are built
+## with levels (a ramp to a level, then a second ladder). The smoke test and the room builder
+## warn about longer ladders in real rooms (test rooms are left out). Ropes may be longer: you
+## jump at them from the ground.
+const MAX_CLIMB_LENGTH := 320.0
 const LADDER_WIDTH := 32.0
 const ROPE_AREA_WIDTH := 64.0  # generous; the player checks the exact grab distance
 const TOP_MARGIN := 8.0        # area reaches a bit above the top so a player standing there overlaps
