@@ -16,6 +16,14 @@ const HURT_INSET := 4.0             # the harmful area is this much narrower on 
 const GRAVITY := 1250.0
 const MAX_FALL_SPEED := 760.0
 const EDGE_LOOKAHEAD := 4.0         # look for ground this far in front of the body
+## The ground ray in front starts this far above the feet and reaches this far below them, so
+## it finds the ground on a ramp going up or down (45 degrees: 19 px over the lookahead).
+## A drop deeper than EDGE_RAY_DOWN is an edge: the walker turns.
+const EDGE_RAY_UP := 24.0
+const EDGE_RAY_DOWN := 24.0
+# Ramps: same floor settings as the player (player.gd).
+const FLOOR_MAX_ANGLE_DEG := 50.0
+const FLOOR_SNAP := 16.0
 const DEFEAT_TIME := 0.4            # squashed and fading, then removed
 
 var speed: float = 60.0              # set by the room (rolled from speed_min..speed_max)
@@ -27,6 +35,10 @@ func _ready() -> void:
 	add_to_group("enemy")
 	collision_layer = 0   # the player walks through it, walkers ignore each other
 	collision_mask = 1    # world only
+	floor_max_angle = deg_to_rad(FLOOR_MAX_ANGLE_DEG)
+	floor_snap_length = FLOOR_SNAP
+	floor_stop_on_slope = true
+	floor_constant_speed = true
 	var body := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = SIZE
@@ -72,8 +84,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _ground_ahead() -> bool:
-	var from := global_position + Vector2(direction * (SIZE.x / 2.0 + EDGE_LOOKAHEAD), -4.0)
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 12), 1)
+	var from := global_position + Vector2(direction * (SIZE.x / 2.0 + EDGE_LOOKAHEAD), -EDGE_RAY_UP)
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, EDGE_RAY_UP + EDGE_RAY_DOWN), 1)
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 

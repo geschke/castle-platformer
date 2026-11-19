@@ -145,7 +145,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   der Zeit (oben warten, runter, unten warten, rauf), `phase = -1` verteilt die Startphasen automatisch.
   Nur der Körper trifft.
 - **Läufer** (`walker.gd`, `scenes/walker.tscn`, CharacterBody2D, Ursprung = Füße): besiegbar, läuft in Richtung
-  `direction` und dreht an Wänden und Kanten um (Strahl vor den Füßen), fällt also nie in Gruben. Tempo: Der Raum
+  `direction` und dreht an Wänden und Kanten um (Strahl vor den Füßen, von `EDGE_RAY_UP` über bis `EDGE_RAY_DOWN` unter
+  den Füßen, damit er auf Rampen Boden findet), fällt also nie in Gruben. Gleiche Bodeneinstellungen wie Arnold (Rampen). Tempo: Der Raum
   würfelt beim ersten Betreten pro Läufer einen Wert aus `speed_min`..`speed_max` (Standard 40..100) und speichert
   ihn in `GameState.enemy_speeds` (Spielstand). Danach bleibt es fest (Abwechslung, aber planbar).
   Kollidiert nur mit der Welt, die Figur läuft durch ihn hindurch.
@@ -759,7 +760,11 @@ angepasst werden: Er setzte Arnold 12 px über den Boden, die neue Bodenhaftung 
    ohne dass `velocity.y` auffällig steigt, bleibt nach 1 s Stehen auf der Rampe an derselben Stelle (kein Rutschen),
    springt von der Rampe ab.
 
-### Teil 2: Läufer auf der Rampe
+### Teil 2: Läufer auf der Rampe (erledigt, 19.11.2026)
+
+Umgesetzt: Strahl von 24 px über bis 24 px unter den Füßen, Bodeneinstellungen wie bei Arnold. Ein Absturz tiefer als
+24 px gilt als Kante. Im Testraum `test_ramp` läuft ein Läufer die flache Rampe hinauf und hinab, der Smoke-Test prüft,
+dass er nur am Ende der Ebene und an der Wand umdreht.
 
 `walker.gd`: gleiche `floor`-Einstellungen. Der Kantenstrahl `_ground_ahead()` muss an einer Schräge den Boden
 finden (Strahl höher ansetzen und lang genug, damit er auch bergab trifft). Der Läufer läuft eine Rampe hinauf und

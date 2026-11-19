@@ -2017,6 +2017,7 @@ func test_ramps(player: CharacterBody2D) -> void:
 	print("== Ramps (stairs inside a room)")
 	game_state.reset("beginner")
 	await main._transition("test_ramp", "from_upper", false, false)
+	main.room.get_node("Enemies/WalkerRamp").queue_free()  # Arnold first; the walker has its own test below
 	var gentle: Node = main.room.get_node("Ramps/RampGentle")
 	check(gentle.width() == 256.0 and gentle.height() == 128.0, "a 4-step ramp of 64 x 32 is 256 x 128 px")
 	var up: Dictionary = await walk(player, "move_right", 200, 480.0)
@@ -2052,6 +2053,25 @@ func test_ramps(player: CharacterBody2D) -> void:
 	check(not steep["airborne"], "also without leaving the ground")
 	steep = await walk(player, "move_right", 200, 1170.0)
 	check(not steep["airborne"] and absf(player.global_position.y - 640.0) < 1.0, "and down again")
+
+	print("== A walker on the ramp")
+	await main._transition("test_ramp", "from_upper", false, false)
+	await place(player, Vector2(700, 352))  # out of the way, on the upper level
+	var walker: CharacterBody2D = main.room.get_node("Enemies/WalkerRamp")
+	walker.speed = 100.0
+	var turns := []
+	var highest := 640.0
+	var last_dir: int = walker.direction
+	for i in 900:
+		await physics_frame
+		highest = minf(highest, walker.global_position.y)
+		if walker.direction != last_dir:
+			turns.append(roundi(walker.global_position.x))
+			last_dir = walker.direction
+	check(highest < 513.0, "the walker walks up the ramp onto the level (highest y %.0f)" % highest)
+	var bad_turns := turns.filter(func(x: int) -> bool: return x > 60 and x < 740)
+	check(turns.size() >= 2 and bad_turns.is_empty(),
+			"it only turns at the end of the level and at the wall, never on the slope %s" % [turns])
 
 	print("== Ramps on the map")
 	var walls := 0
