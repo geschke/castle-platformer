@@ -580,6 +580,44 @@ func test_stomp(player: CharacterBody2D) -> void:
 			"flyer repeats its path")
 	flyer.phase = saved_phase
 
+	print("== Flyer look: two moths and a hornet")
+	var flyer_script: Script = flyer.get_script()
+	var flyer_frames_ok := true
+	for look in flyer_script.VARIANTS:
+		var list: Array = flyer_script.frames_of(look)
+		flyer_frames_ok = flyer_frames_ok and list.size() == 4
+		for tex in list:
+			flyer_frames_ok = flyer_frames_ok and tex.get_size() == Vector2(96, 88)
+	check(flyer_frames_ok, "all flyer frames load (3 looks, 4 frames, 96 x 88 drawn at half size)")
+	var flyer_picks := {}
+	for i in 30:
+		flyer_picks[flyer_script.look_for("auto", "test_stomp", "Flyer%d" % i)] = true
+	check(flyer_picks.size() == 3 and flyer_script.look_for("auto", "a", "b") == flyer_script.look_for("auto", "a", "b")
+			and flyer_script.look_for("hornet", "a", "b") == "hornet", "auto picks are stable, all three looks occur")
+	check(flyer_script.frame_for("moth_cave", 0.0, 0.0) == 0 and flyer_script.frame_for("moth_cave", 0.15, 0.0) == 1
+			and flyer_script.frame_for("hornet", 0.15, 0.0) == 2 and flyer_script.frame_for("moth_cave", -0.05, 0.0) == 3,
+			"wing frames: 10 per second, the hornet faster, also with the clock going back")
+	var look_flyers: Array[Node2D] = []
+	for look in flyer_script.VARIANTS:
+		var f: Node2D = (load("res://scenes/flyer.tscn") as PackedScene).instantiate()
+		f.variant = look
+		f.position = Vector2(200 + 120 * look_flyers.size(), 200)
+		f.travel = Vector2(64, 0)
+		main.room.add_child(f)
+		look_flyers.append(f)
+	await frames(10)
+	check(look_flyers.all(func(f: Node2D) -> bool: return f._facing == 1.0), "flyers face where they fly")
+	look_flyers[2].scare(0.5)
+	await frames(5)
+	check(look_flyers[2]._facing == -1.0, "a scared hornet flies back and turns around")
+	look_flyers[0]._defeat()
+	await frames(5)
+	check(look_flyers[0].is_defeated(), "a moth can be defeated (frozen frame, squashed)")
+	await frames(30)
+	for f in look_flyers:
+		if is_instance_valid(f):
+			f.queue_free()
+
 	print("== Walker speeds")
 	var speed_a: float = ledge_walker.speed
 	var speed_b: float = floor_walker.speed

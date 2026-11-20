@@ -168,6 +168,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   harmlos darüber.
 - **Flieger** (`flyer.gd`, `scenes/flyer.tscn`, Ursprung = Startpunkt): besiegbar, pendelt rein aus der Zeit
   zwischen Start und Start + `travel` (waagerecht, senkrecht oder schräg), optional `wait` an den Enden.
+  Aussehen: zwei Motten und eine Hornisse (`variant`, `auto` wie beim Läufer), 4 Flügelbilder
+  `assets/enemies/flyer_<variant>_<n>_2x.png` mit halber Größe (`DRAW_SCALE`), Thorax bei `ANCHOR` (26, 26) auf der
+  Körpermitte, gespiegelt nach Flugrichtung. Bildwechsel aus der Zeit (`frame_for()`, `FRAME_RATE`, Hornisse schneller),
+  besiegt Bild 2. Fehlen die Bilder, zeichnet er die alte Kugel.
 - **Draufspringen** (bewusst großzügig, Ralf: senkrecht-von-oben-Pflicht frustriert): Besiegbare Gegner rufen bei
   Kontakt `player.touch_enemy(bottom_y)`. Fällt die Figur (oder fiel sie vor höchstens `STOMP_GRACE_TIME`) und
   sind die Füße nicht unter der Unterkante des Gegners (+ `STOMP_TOLERANCE`), ist er besiegt, auch schräg oder
@@ -1151,7 +1155,7 @@ Fertig in `assets/items/`: `key_<color>.png` (24×36) und `key_<color>_2x.png` (
 - Neue Schlüsselfarbe: Zeile in `KEYS` in `tools/art/draw_keys_coins.py`, Skript laufen lassen, fertig.
 - Neu erzeugen: `python tools/art/draw_keys_coins.py assets/items`. Änderungen am Aussehen macht Ralf mit mir (Cloud-Claude) aus.
 
-## Flieger-Grafik: zwei Motten und eine Hornisse (Auftrag, Entscheidung von Ralf 20.11.2026)
+## Flieger-Grafik: zwei Motten und eine Hornisse (erledigt, 20.11.2026, siehe Architektur „Flieger“)
 
 Der Flieger (`flyer.gd`) ist bisher eine lila Kugel mit Flügeln. Ersatz: drei Varianten, inspiriert von Höhlen-Motten (Zackeneule, Wegdornspanner), die Ralf in der Klosterruine Arnoldstein gesehen hat. Ralf hat alle drei abgenommen.
 
