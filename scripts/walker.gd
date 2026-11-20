@@ -10,8 +10,15 @@ extends CharacterBody2D
 @export var speed_max: float = 100.0
 ## Start direction: -1 = left, 1 = right.
 @export_range(-1, 1, 2) var direction: int = -1
+## Look: frog or toad. "auto" picks one from room id and node name (stable, nothing is saved).
+@export_enum("auto", "frog", "toad") var variant: String = "auto"
 
-const SIZE := Vector2(30, 20)       # drawn size
+const VARIANTS := ["frog", "toad"]
+const FRAME_PATH := "res://assets/enemies/walker_%s_%d.png"   # 43 x 36, looking right, feet = bottom
+const FRAMES := 4
+const FRAME_DISTANCE := 8.0         # px walked per animation frame (legs match the speed)
+const DRAW_SCALE := 0.75            # the pictures are drawn smaller (43 x 36 -> about 32 x 27)
+const SIZE := Vector2(30, 20)       # body (collision), the head sticks out harmlessly above
 const HURT_INSET := 4.0             # the harmful area is this much narrower on each side (fair)
 const GRAVITY := 1250.0
 const MAX_FALL_SPEED := 760.0
@@ -31,6 +38,10 @@ var speed: float = 60.0              # set by the room (rolled from speed_min..s
 var _hurt: Area2D
 var _defeated: float = -1.0         # time since being defeated, -1 = alive
 var _scared: float = 0.0            # > 0: scared (posthorn), seconds left
+var _walked: float = 0.0            # px walked, drives the animation frame
+var _look: String = ""              # the chosen variant (frog/toad)
+
+static var _textures := {}          # variant -> Array[Texture2D], loaded once
 
 
 func _ready() -> void:
@@ -58,6 +69,38 @@ func _ready() -> void:
 	hs.position = Vector2(0, -SIZE.y / 2.0)
 	_hurt.add_child(hs)
 	add_child(_hurt)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # smooth when drawn smaller
+	_look = look_for(variant, _room_id(), name)
+
+
+## The look of a walker (pure): an explicit variant, or a stable pick from room and node name.
+static func look_for(wanted: String, room_id: String, node_name: String) -> String:
+	if wanted in VARIANTS:
+		return wanted
+	return VARIANTS[absi(hash(room_id + "/" + node_name)) % VARIANTS.size()]
+
+
+## Animation frame (pure): one frame per FRAME_DISTANCE px walked.
+static func frame_for(walked: float) -> int:
+	return int(walked / FRAME_DISTANCE) % FRAMES
+
+
+static func frames_of(look: String) -> Array:
+	if not _textures.has(look):
+		var list := []
+		for i in FRAMES:
+			list.append(load(FRAME_PATH % [look, i]))
+		_textures[look] = list
+	return _textures[look]
+
+
+func _room_id() -> String:
+	var n := get_parent()
+	while n != null:
+		if "room_id" in n:
+			return n.room_id
+		n = n.get_parent()
+	return ""
 
 
 ## Posthorn: turns around and runs away a bit faster for a moment.
@@ -85,7 +128,9 @@ func _physics_process(delta: float) -> void:
 	_scared = maxf(_scared - delta, 0.0)
 	velocity.x = direction * speed * (SCARED_SPEED_FACTOR if _scared > 0.0 else 1.0)
 	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+	var before := global_position.x
 	move_and_slide()
+	_walked += absf(global_position.x - before)
 	if is_on_floor() and (is_on_wall() or not _ground_ahead()):
 		direction = -direction
 
@@ -114,22 +159,15 @@ func _defeat() -> void:
 func _draw() -> void:
 	var squash := 1.0
 	var alpha := 1.0
+	var frame := frame_for(_walked)
 	if is_defeated():
 		var t := _defeated / DEFEAT_TIME
 		squash = lerpf(0.35, 0.15, t)
 		alpha = 1.0 - t
-	var h := SIZE.y * squash
-	var body := Color(0.45, 0.30, 0.20, alpha)
-	# Legs, shell, eyes looking in the walking direction.
-	var leg := Color(0.30, 0.20, 0.14, alpha)
-	var step := sin(Time.get_ticks_msec() / 90.0) * 2.0 if not is_defeated() else 0.0
-	for x in [-9.0, 0.0, 9.0]:
-		draw_line(Vector2(x, -4), Vector2(x + step, 0), leg, 2.0)
-	draw_rect(Rect2(-SIZE.x / 2.0, -h, SIZE.x, h - 3.0), body)
-	draw_rect(Rect2(-SIZE.x / 2.0 + 3.0, -h, SIZE.x - 6.0, 4.0), Color(0.60, 0.42, 0.28, alpha))
-	if not is_defeated():
-		var eye_x := direction * 8.0
-		draw_circle(Vector2(eye_x - 3.0, -h + 7.0), 2.5, Color(1, 1, 0.9))
-		draw_circle(Vector2(eye_x + 3.0, -h + 7.0), 2.5, Color(1, 1, 0.9))
-		draw_circle(Vector2(eye_x - 3.0 + direction, -h + 7.0), 1.2, Color.BLACK)
-		draw_circle(Vector2(eye_x + 3.0 + direction, -h + 7.0), 1.2, Color.BLACK)
+		frame = 0
+	var tex: Texture2D = frames_of(_look)[frame]
+	# Feet (bottom center) on the origin; mirrored when walking left, squashed when defeated.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(direction, squash) * DRAW_SCALE)
+	var size := tex.get_size()
+	draw_texture(tex, Vector2(-floorf(size.x / 2.0), -size.y), Color(1, 1, 1, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

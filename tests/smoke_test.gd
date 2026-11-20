@@ -546,6 +546,27 @@ func test_stomp(player: CharacterBody2D) -> void:
 	check(floor_min >= 864.0 and floor_max <= 1248.0 and floor_max - floor_min > 300.0,
 			"walker turns at walls (%.0f..%.0f)" % [floor_min, floor_max])
 
+	print("== Walker look: frog and toad")
+	var walker_script: Script = ledge_walker.get_script()
+	var looks_ok := true
+	for look in walker_script.VARIANTS:
+		for tex in walker_script.frames_of(look):
+			looks_ok = looks_ok and tex is Texture2D and tex.get_size() == Vector2(43, 36)
+	check(looks_ok, "all walker frames load (frog, toad, 4 frames, 43 x 36)")
+	check(walker_script.look_for("toad", "x", "y") == "toad", "an explicit variant is kept")
+	var picks := {}
+	var stable := true
+	for i in 20:
+		var pick: String = walker_script.look_for("auto", "test_enemies", "Walker%d" % i)
+		stable = stable and pick == walker_script.look_for("auto", "test_enemies", "Walker%d" % i)
+		picks[pick] = true
+	check(stable and picks.size() == 2, "auto picks are stable and both looks occur")
+	check(ledge_walker._look in walker_script.VARIANTS, "a walker in a room has a look (%s)" % ledge_walker._look)
+	check(walker_script.frame_for(0.0) == 0 and walker_script.frame_for(8.0) == 1
+			and walker_script.frame_for(31.9) == 3 and walker_script.frame_for(32.0) == 0,
+			"one frame per 8 px walked, 4 frames")
+	check(ledge_walker._walked > 100.0, "the walked distance drives the legs (%.0f px)" % ledge_walker._walked)
+
 	var flyer: Node2D = enemies.get_node("FlyerV")
 	var leg: float = flyer.travel.length() / flyer.speed
 	var saved_phase: float = flyer.phase

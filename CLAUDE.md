@@ -162,6 +162,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   würfelt beim ersten Betreten pro Läufer einen Wert aus `speed_min`..`speed_max` (Standard 40..100) und speichert
   ihn in `GameState.enemy_speeds` (Spielstand). Danach bleibt es fest (Abwechslung, aber planbar).
   Kollidiert nur mit der Welt, die Figur läuft durch ihn hindurch.
+  Aussehen: Frosch oder Erdkröte (`variant`, bei `auto` stabil aus `hash(room_id/Knotenname)`, `look_for()`), 4 Bilder
+  `assets/enemies/walker_<variant>_<n>.png` (43×36, Füße = Unterkante), Bildwechsel alle `FRAME_DISTANCE` (8 px) gelaufener
+  Strecke (`frame_for()`). Gezeichnet mit `DRAW_SCALE` 0,75 (Ralf: sonst zu groß), Körper `SIZE` 30×20, der Kopf ragt
+  harmlos darüber.
 - **Flieger** (`flyer.gd`, `scenes/flyer.tscn`, Ursprung = Startpunkt): besiegbar, pendelt rein aus der Zeit
   zwischen Start und Start + `travel` (waagerecht, senkrecht oder schräg), optional `wait` an den Enden.
 - **Draufspringen** (bewusst großzügig, Ralf: senkrecht-von-oben-Pflicht frustriert): Besiegbare Gegner rufen bei
@@ -1090,6 +1094,165 @@ left_gauntlet, stern_portrait, single_sock, usb_cable, energy_drink_can, coffee_
 - `ItemPickup.draw_icon()` lädt `res://assets/items/<id>_64.png` (einmal cachen) und zeichnet es auf die Icon-Fläche (Inventarzeile ca. 28×32, im Raum mit Wippen), ohne Weichzeichnen (Filter nearest). Gibt es die Datei nicht (z. B. `test_item`, Schlüssel, Münzen), bleibt der bisher gezeichnete Platzhalter.
 - `posthorn` in `GameState.ITEMS` aufnehmen (Titel und Text aus dem Posthorn-Eintrag unten).
 - Neu erzeugen: `python tools/art/draw_items.py assets/items [id ...]`. Änderungen an einzelnen Sprites macht Ralf mit mir (Cloud-Claude) aus.
+
+### Läufer-Grafik: Frosch und Erdkröte (erledigt, 20.11.2026, siehe Architektur „Läufer“)
+
+Der Läufer sah aus wie ein umgedrehter Kochtopf. Ersatz: zwei Varianten, beide nach rechts blickend, transparent,
+**43×36 px, Unterkante des Bildes = Füße = Ursprung des Läufers**, je 4 Gehphasen:
+`assets/enemies/walker_frog_0..3.png` (grün, gelbe Augen) und `assets/enemies/walker_toad_0..3.png` (braune Erdkröte, helle Punkte, orange Augen).
+Kopf nach oben gekippt, wippt beim Gehen (steckt schon in den Phasen). Ein Lindwurm-Stofftier war nur lose Stilanregung, nichts nachgezeichnet.
+- `walker.gd`: `_draw()` ersetzen. Variante `@export_enum("auto", "frog", "toad") var variant := "auto"`. Bei `auto` stabil aus
+  `hash(room_id + "/" + name)` wählen (kein Würfeln, nichts im Spielstand speichern). Texturen einmal laden und cachen.
+- Phase aus der gelaufenen Strecke: Phasenwechsel alle ca. 8 px (nicht mit der Zeit, damit Tempo und Beine zusammenpassen);
+  steht er still (Besiegt), Phase 0. Bei `direction == -1` horizontal spiegeln (`draw_set_transform` mit Skala x = -1, Füße-Mitte als Drehpunkt).
+- Besiegt: wie bisher flachdrücken und ausblenden (Skalierung y 0,35 → 0,15, Alpha), nur mit der Textur statt der Rechtecke. Erschrocken (Posthorn): unverändert.
+- Größe: Das Bild ist 43×36, der Körper `SIZE` bisher 30×20. `SIZE` auf ca. 34×24 anheben (Boden-/Kantenstrahlen und Wand-Kontakt prüfen),
+  Gefahrenfläche `HURT_INSET` so lassen, damit die Fläche knapp unter dem Kopf bleibt (fair, der Kopf ragt harmlos nach oben). Raum-Höhe: der Läufer muss unter 2 Kacheln passen (36 px, ok).
+- Smoke-Test: Läufer-Szene lädt mit beiden Varianten, Rampen-Test bleibt grün. Neu erzeugen: `python tools/art/draw_walkers.py assets/enemies` (Ausgabeordner ist ein Parameter).
+
+### Türen und Gitter: Grafik (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Bisher sind Türen ein braunes Rechteck. Jetzt gibt es **11 Türvarianten** (Ralf wollte ca. 10, Abwechslung im Schloss) in `assets/doors/`,
+je als `door_<id>.png` (48×80, so groß wie die Tür), `door_<id>_2x.png` (96×160, zum Anzeigen mit Skalierung 0,5 und linearem Filter),
+`door_<id>_open.png` und `door_<id>_open_2x.png` (offener Durchgang: dunkel, Türblatt schmal am linken Rand). Ursprung des Bildes: oben links
+liegt bei (−24, −80) relativ zum Tür-Ursprung (Füße, unten Mitte). `assets/doors/doors.json` nennt pro Tür Größe, `arched` (Rundbogen, die oberen
+Ecken sind transparent) und `lock` (Schloss/Griff in Pixeln ab oben links, für die Schlüsselfarbe).
+Ids und Vorschlag, wo sie passen: `oak_arched` (Haupteingang, Rundbogen, Fischbänder), `iron_diamond` (Tresor, Schatzkammer), `old_planks` (Keller, Abstellkammer),
+`iron_cross` (Verlies, schwere Tür), `panel_dark` (Bibliothek, Arbeitszimmer), `gothic_window` (Kapelle, Turm), `spiral_iron` (Ballsaal, Prunk),
+`green_diagonal` (Küche, Gesinde), `herringbone` (Galerie, Wohnräume), `barred_arch` (Weinkeller, Vorrat), `forged_grille` (Gittertür, Burghof).
+- `door.gd`: `@export var style: String = "auto"` (eine der Ids oder `auto`). Bei `auto` stabil aus `hash(room_id + "/" + name)` wählen, nichts im
+  Spielstand speichern. Bei `kind == "door"` das Bild zeichnen (Texturen einmal laden, cachen), statt des Rechtecks. Treppen bleiben wie sie sind.
+- Zustände: geschlossen = `door_<id>`; **offen** (`door_<id>_open`), wenn die Tür ein Schloss hatte (Schlüssel oder `required_item`) und freigeschaltet ist,
+  wie bisher der dunkle Durchgang. Gewöhnliche Türen ohne Schloss bleiben geschlossen gezeichnet (E öffnet, Raumwechsel).
+- Schlüsselfarbe: nicht mehr die ganze Tür einfärben. Stattdessen ein kleines Schild (ca. 6×8 px, abgerundet, dunkler Rand, helle Kante oben links) in der
+  Schlüsselfarbe an der `lock`-Position zeichnen und die Tür mit `modulate` leicht (ca. 15 %) zur Schlüsselfarbe ziehen, damit man Rot, Grün, Blau, Gelb auch
+  aus der Ferne unterscheidet. Vernagelt (`boarded`) bleibt: Bretter über dem Bild. `required_item` ohne Schlüssel: das goldene Schlüsselloch-Symbol
+  durch ein kleines Medaillon an der `lock`-Position ersetzen oder es lassen.
+- Lesbarkeitsregel bleibt: Türen sehen einladend aus. Die Hintergrundkachel hinter der Tür nicht ändern.
+- `gate.gd`: neues `@export_enum("bars", "lattice", "grid") var style := "bars"`. `bars` = bisherige Optik. `lattice` (geschmiedetes Rautengitter, 24×24 px) und
+  `grid` (Rechteckgitter, 16×16 px) kacheln `assets/doors/gate_lattice_2x.png` bzw. `gate_grid_2x.png` (Skalierung 0,5) über die Fläche `size`, wie die Stäbe
+  nach oben in den Balken geschoben (Kachel am unteren Rand verankern, oben abschneiden). Oberbalken, Außenrahmen links/rechts und Spitzen am unteren Rand
+  im Code lassen. Die Kachel ist nahtlos in beide Richtungen.
+- Einzeln steht die Gittertür `forged_grille` als Tür zur Verfügung (durchsichtiger Look); die Kollision bleibt wie bei jeder Tür.
+- Smoke-Test: jede Id aus `doors.json` lädt (4 Dateien), `style = "auto"` ist stabil, jede Tür eines Testraums zeichnet ohne Fehler.
+- Neu erzeugen: `python tools/art/draw_doors.py assets/doors`. Änderungen an einzelnen Türen macht Ralf mit mir (Cloud-Claude) aus.
+
+### Schlüssel und Münzen: Grafik (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Fertig in `assets/items/`: `key_<color>.png` (24×36) und `key_<color>_2x.png` (48×72) für `red`, `blue`, `green`, `yellow`; **jede Farbe hat eine eigene Griff-Form**
+(rot Kleeblatt, blau Ring, grün Raute, gelb Quadrat), damit man sie auch ohne Farbe unterscheidet. Bildmitte = Ursprung des Schlüssels
+(oben links bei (−12, −18); der Schlüssel zeigt wie bisher mit dem Bart nach unten rechts). Außerdem `coin_0.png` … `coin_7.png` (20×20, je `_2x` 40×40):
+**8 Phasen einer sich drehenden Münze** (0 = Vorderseite mit Krone, 2 und 6 = Kante, 4 = Rückseite mit Turm), Bildmitte = Mitte der Münze.
+- `KeyPickup.draw_key()` lädt `res://assets/items/key_<color>_2x.png` (einmal cachen) und zeichnet es mit Skalierung 0,5 · `k` (HUD ruft mit `k = 0.75`, Inventar ebenso).
+  Gibt es für eine Farbe keine Datei (neue Farbe in `GameState.KEY_COLORS`), bleibt die bisherige Linienzeichnung. Das Wackeln (`rotation`) bleibt.
+- `coin.gd`: das Drehen nicht mehr per `scale.x`, sondern Phase `int(Zeit · 10) % 8` aus `coin_<n>_2x.png` (Skalierung 0,5, lineare Filterung). Der Schwung in der Luft bei `drop()`
+  (Münze eines besiegten Gegners) dreht schneller. `_draw()` ersetzen. Kollisionsform und Größe (ca. 18 px) bleiben.
+- HUD: statt „Coins: n“ als Text optional vorn ein kleines `coin_0.png` (16×16) zeigen. Nicht nötig, nur wenn es sich ohne Aufwand ergibt.
+- Neue Schlüsselfarbe: Zeile in `KEYS` in `tools/art/draw_keys_coins.py`, Skript laufen lassen, fertig.
+- Neu erzeugen: `python tools/art/draw_keys_coins.py assets/items`. Änderungen am Aussehen macht Ralf mit mir (Cloud-Claude) aus.
+
+## Flieger-Grafik: zwei Motten und eine Hornisse (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Der Flieger (`flyer.gd`) ist bisher eine lila Kugel mit Flügeln. Ersatz: drei Varianten, inspiriert von Höhlen-Motten (Zackeneule, Wegdornspanner), die Ralf in der Klosterruine Arnoldstein gesehen hat. Ralf hat alle drei abgenommen.
+
+**Dateien** (`assets/enemies/`): `flyer_<variant>_<0..3>.png` plus `_2x.png`; Varianten `moth_jagged` (hellbraun, rostrote Zackenflügel), `moth_cave` (türkis/cremegelb, hebt sich von Stein ab), `hornet` (gelb/schwarz gestreift, böse Augen, Stachel, rauchige Flügel). Native Größe 48×44 px, `_2x` 96×88 (mit Scale 0.5 zeichnen, lineare Filterung). Alle schauen nach rechts; für `_facing = -1` spiegeln. Frames: 0 Flügel hoch, 1 Mitte, 2 runter, 3 Mitte (Schleife 0-1-2-3).
+
+**Ursprung:** Körpermitte (Thorax) liegt bei (26, 26) von links oben, also das Sprite so platzieren, dass dieser Punkt auf `_body.position` (= `offset_at(t)`) liegt: Offset `Vector2(-26, -26)` (bzw. `-13, -13` bei den 2x-Dateien mit Scale 0.5). Die Flügel bleiben wie bisher harmlos, die Schadensfläche `BODY_SIZE` (26×16) bleibt unverändert.
+
+**Umsetzung in `flyer.gd`:**
+1. `@export var variant := "auto"` (Werte `auto`, `moth_jagged`, `moth_cave`, `hornet`). Bei `auto` stabiler Hash aus room_id/name, genau wie bei Läufer und Türen.
+2. Texturen einmal pro Variante laden und cachen (statisches Dictionary); mit Fallback auf die alte `_draw()`-Kugel, falls eine Datei fehlt.
+3. Frame aus Zeit: `int(_time * 10.0 + phase) % 4` (ca. 10 Bilder/s; die Hornisse darf schneller schlagen, z. B. 14/s).
+4. `_draw()` ersetzen: `draw_texture_rect` bzw. `draw_set_transform` mit `_facing` spiegeln, Defeated-Squash und Alpha-Fade wie bisher auf die Textur anwenden, bei Defeat Frame 2 einfrieren.
+5. `scare()` (Rückwärtsflug) bleibt, `_facing` dreht sich dann automatisch mit.
+6. Smoke-Test: alle drei Varianten in einem Testraum, Stomp, Scare und Defeat prüfen, kein Parse-Fehler.
+
+## Spinnen-Grafik: Kreuzspinne, Witwe, Höhlenspinne (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Die Spinne (`spider.gd`) ist bisher aus Kreisen und Linien in `_draw()` gebaut. Ersatz: drei Varianten, Ralf hat alle abgenommen.
+
+**Dateien** (`assets/enemies/`): `spider_<variant>_<0..3>.png` plus `_2x.png`; Varianten `cross` (braun, helles Kreuz, gelbe Augen), `widow` (schwarz, rotes Mal, rote Augen), `cave` (blass-violett, große dunkle Augen). Native Größe 56×50 px, `_2x` 112×100 (mit Scale 0.5, lineare Filterung). Frontalansicht, hängend, nicht spiegeln. Frames 0-3 = Beine zappeln (Schleife, ca. 8 Bilder/s).
+
+**Ursprung:** Körpermitte (Mittelpunkt der Schadensfläche) liegt bei (28, 28) von links oben: Sprite mit Offset `Vector2(-28, -28)` an `body_offset()` zeichnen (bei `_2x` mit Scale 0.5 entsprechend `-28, -28` in Weltpixeln, also Textur-Rect von `c - Vector2(28, 28)` mit Größe 56×50). Der Faden endet oben am Hinterleib bei (28, 9), also `draw_line(Vector2.ZERO, c + Vector2(0, -19), ...)`. `BODY_RADIUS` 14 und `TOP_OFFSET` anpassen, falls der Faden sichtbar von der Decke hängen soll (TOP_OFFSET mindestens ~28).
+
+**Umsetzung in `spider.gd`:**
+1. `@export var variant := "auto"` (`auto`, `cross`, `widow`, `cave`); bei `auto` stabiler Hash aus room_id/name.
+2. Texturen pro Variante einmal laden und cachen, Fallback auf die alte `_draw()`-Variante, falls eine Datei fehlt.
+3. Frame: `int(_time * 8.0 + phase * 3.0) % 4`; beim Warten oben/unten dürfen die Beine ruhig weiter zappeln.
+4. Faden weiter im Code zeichnen (heller, halbtransparent wie bisher), Sprite darüber.
+5. Posthorn-Verhalten (`scare`, hochziehen) und Verhalten bei Berührung unverändert.
+6. Smoke-Test: alle drei Varianten in einem Raum, Fallen, Warten, Hochziehen, kein Parse-Fehler.
+
+## Kamin-Gag: Holz, Feuerzeug, Benzin und ein Eichhörnchen (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Ein kleiner Spaß, Ralfs Idee (das Eichhörnchen ist dabei kein Gegner, aber Draufspringen kostet ein Leben, siehe unten): In einem Raum steht ein gemauerter Kamin. Irgendwo liegt Holz, in einem anderen Raum ein Feuerzeug, in einem dritten ein Benzinkanister. Das Holz ist feucht und brennt nicht. Erst mit Benzin gibt es eine Stichflamme und danach brennt das Feuer weiter. Das Ganze bringt nichts, es gibt nur Sprüche und Effekte. Dazu sitzt irgendwo in einer Raumecke ein Eichhörnchen (ebenfalls reiner Gag). Alle Grafiken sind fertig und von Ralf abgenommen.
+
+**Gegenstände** (`assets/items/<id>_64.png` und `_32.png`, wie die anderen Items): `firewood`, `lighter`, `fuel_can`. In `GameState.ITEMS` eintragen, Vorschlag (Texte im Ton der anderen):
+- `firewood`: Titel "Firewood", Text "Damp. It has been lying in a castle, after all.", kind `tool`, `consumed: true`, `missing: "A fireplace without wood. Cosy, in theory."`, `fit: "You stack the firewood."`
+- `lighter`: Titel "Lighter", Text "Still works. Unlike most things here.", kind `tool` (nicht verbraucht).
+- `fuel_can`: Titel "Fuel Can", Text "Smells like a bad idea.", kind `tool`, `consumed: true`.
+`draw_icon` lädt wie bei den anderen Items `res://assets/items/<id>_64.png`. Die drei Gegenstände zählen nicht als Kuriositäten.
+
+**Kamin-Grafik** (`assets/props/`, alle 96×96 px mit `_2x` 192×192, Ursprung = Mitte unten, also die Fußlinie des Kamins):
+- `fireplace.png` (leer), `fireplace_wood.png` (feuchte Scheite im Rost), `fireplace_burnt.png` (verkohlte Scheite mit Glut). Die Brennkammer liegt bei x 24..72, y 36..80 von links oben.
+- `fire_0..3.png`: Flammen-Schleife, mit ca. 8 Bildern pro Sekunde über den Kamin (`fireplace_burnt`) legen, gleiche Größe und gleicher Ursprung.
+- `fire_burst_0..5.png`: Stichflamme, einmal abspielen mit 12 Bildern pro Sekunde (ca. 0,5 s), ebenfalls über den Kamin gelegt, ragt über den Sturz hinaus (also oberhalb des Kamins zeichnen, nicht abschneiden). Danach geht es in die Flammen-Schleife über.
+- `fire_glow.png` (160×160, weicher orangefarbener Schein): additiv (`CanvasItemMaterial.BLEND_MODE_ADD`) und zentriert auf die Brennkammer, also bei Offset (0, -38) vom Ursprung. Alpha leicht flackern lassen (ca. ±15 %), bei der Stichflamme kurz stärker.
+
+**Logik** (neue `scripts/fireplace.gd`, `Area2D` über die Breite des Kamins, Interaktion mit E wie beim Hebel, Zustand im Spielstand über `GameState.fitted` mit Ids `<room_id>/<Name>#wood`, `#lit`):
+1. Zustand leer, kein Holz im Inventar: Toast "A fireplace. Cold and empty." Mit Holz: Holz einlegen (`GameState.use_item("firewood", ...)`, Sprite `fireplace_wood`), Toast `fit`-Text.
+2. Zustand Holz, Feuerzeug im Inventar, aber kein Benzin: Toast "Click. Click. The wood is damp." (Sprechblase über Arnold ist auch ok.) Ohne Feuerzeug: "Nothing to light it with."
+3. Zustand Holz, Feuerzeug und Benzinkanister im Inventar: Benzin verbrauchen, Stichflamme abspielen (Glow-Blitz, Sound falls vorhanden, kleiner Bildschirmwackler ist optional), danach Zustand "brennt" (`fireplace_burnt` plus Flammen-Schleife plus Glow dauerhaft). Arnold bekommt keinen Schaden, aber `player.say("Probably not my best idea.")`.
+4. Nur Benzin ohne Feuerzeug: Toast "Gasoline with no spark. Even Arnold knows that much."
+5. Zustand "brennt" wird gespeichert und beim Laden wiederhergestellt (ohne Stichflamme). Weitere Interaktion: Toast "Warm. That's all it does."
+6. (Nur Kamin:) Der Kamin ist reine Dekoration ohne Kollision (nur der Interaktionsbereich), Arnold läuft davor. Das Feuer richtet nichts an.
+
+**Eichhörnchen** (`assets/props/squirrel_idle_0..3.png` 40×40, sitzend nach rechts, Fußlinie = Unterkante, und `squirrel_run_0..3.png` 48×32, laufend nach rechts, Fußlinie = Unterkante, jeweils mit `_2x`; für Blick nach links spiegeln): neue `scripts/squirrel.gd` (`Node2D` mit kleiner `Area2D`, Maske wie bei Gegnern, aber **nicht** in der Gruppe `enemy`, damit Posthorn und Gegner-Logik es ignorieren). Seitliches Berühren ist egal (nichts passiert). **Draufspringen kostet ein Leben** (Ralf: „Man springt nicht auf Eichhörnchen. Man achtet Tiere."): Kommt Arnold von oben herunter, also mit derselben großzügigen Stomp-Regel wie bei den Gegnern, dann gibt es **keinen Abpraller, keine Münze, kein Punktebonus**. Stattdessen verliert er direkt ein Leben, **die Rüstung zählt dabei nicht** (sie schützt hier nicht). Umsetzung: in `player.gd` eine kleine Methode `is_stomping(bottom_y: float) -> bool` (liefert `_state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y)`, ohne den Abpraller auszulösen), im Eichhörnchen bei Überlappung damit prüfen und dann `GameState.player_hurt.emit(false, "squirrel")`. In `main.gd::_on_player_hurt` einen eigenen Zweig für `cause == "squirrel"` vor dem Rüstungszweig: nur wenn `GameState.hazards_cost_life()`, `GameState.lose_life()` (bei Game Over wie dort `_game_over()`), Toast „You stepped on a squirrel. Shame on you." (auch im Modus ohne Leben-Verlust nur dieser Toast), kein Respawn und keine Knockdown-Animation. Arnold sagt dazu `player.say("I'm a monster.")`. Das Eichhörnchen selbst verschwindet harmlos in einem kleinen Staubwölkchen (keine Blut- oder Tot-Darstellung, die Grafik dafür gibt es nicht und braucht es auch nicht) und taucht nach der üblichen Wartezeit wieder auf, bei Ralf bitte nachfragen, falls es lieber dauerhaft weg sein soll. Danach ist es wie sonst scheu. Es sitzt in einer Raumecke und spielt `idle` in der Schleife (ca. 4 Bilder pro Sekunde). Kommt Arnold näher als `flee_distance` (Export, Standard 110 px), rennt es mit `run` (ca. 8 Bilder pro Sekunde, 150 px/s) weg, vom Spieler weg bis `flee_run` (Export, Standard 160 px) oder zur Wand, blendet dann aus und taucht nach ca. 8 s wieder an seinem Platz auf. Spiegelung nach Laufrichtung. Die Platzierung (welcher Raum, welche Ecke) kommt aus der Raumskizze, am besten ein eigenes Zeichen oder eine Eigenschaft wie bei Läufern und Spinnen.
+
+**Platzierung:** Holz, Feuerzeug und Kanister in drei verschiedenen Räumen (dabei den Kamin nicht in denselben Raum wie alle drei legen). Wo genau, entscheidet Ralf mit den Räumen, bis dahin kann ein Testraum alles zeigen.
+
+**Smoke-Test:** Alle Zustände durchspielen (leer, Holz, Feuerzeug-Klick, Benzin mit Stichflamme, Laden eines brennenden Kamins), Eichhörnchen weglaufen und wiederkommen lassen, Draufspringen (Leben weg trotz Rüstung, kein Abpraller, Modus ohne Leben-Verlust nur Toast), Seitenberührung ohne Wirkung, kein Parse-Fehler.
+
+## Mehrsprachigkeit (Englisch/Deutsch) und Optionenmenü (Auftrag, Entscheidung von Ralf 20.11.2026)
+
+Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, weitere Sprachen später nur durch eine zusätzliche Datei. Dazu kommt ein **Optionenmenü** (Sprache, Musik, Soundeffekte, Stimme, Stumm). Ralf kennt gettext von WordPress, das Vorgehen ist dasselbe.
+
+**Schon fertig (liegt im Projekt):** `translations/castle.pot` (Vorlage mit allen Texten, Schlüssel = englischer Satz) und `translations/de.po` (deutsche Fassung, 206 Einträge, von Claude vorgeschlagen, Ralf geht noch einmal drüber). Beides **nicht neu erzeugen und nicht von Godot überschreiben lassen**: Viele Texte stehen in Dictionaries (`GameState.ITEMS`), die Godots POT-Erzeugung nicht findet, deshalb werden die beiden Dateien von Hand gepflegt.
+
+### Teil 1: Übersetzungs-Grundlage
+
+1. In `project.godot` unter `[internationalization]`: `locale/translations=PackedStringArray("res://translations/de.po")` und `locale/fallback="en"`. (Englisch braucht keine Datei: der englische Satz ist der Schlüssel, ein fehlender Eintrag zeigt einfach Englisch.) Die `.po` wird von Godot beim Import zu einer Übersetzung, die `.import`-Dateien gehören ins Repo wie bei den anderen Assets.
+2. **Regel für jeden sichtbaren Text:** der englische Satz steht als Literal im Code und läuft durch `tr("...")`. Bei Platzhaltern immer `tr("Lives left: %d") % n`, **nie** `tr("Lives left: %d" % n)` und nie Text mit `+` zusammenkleben. `Label.text`, `Button.text` und ähnliche Control-Texte, die als Literal gesetzt werden, übersetzt Godot von selbst (sie ändern sich auch beim Sprachwechsel sofort); formatierte Texte, `draw_string` in `_draw()`, Toasts und Sprechblasen brauchen `tr()` ausdrücklich.
+3. **Nicht übersetzen:** `push_warning`/`push_error`, Knotennamen, der Dev-Raumlabel (`#14 test_hazards`), die Texte in den Testräumen (`test_*.tscn`). Alles andere aus `castle.pot`.
+4. **Konkrete Stellen, die umgebaut werden müssen** (Texte, die heute zusammengesetzt werden, werden zu ganzen Sätzen aus `castle.pot`):
+   - `GameState.ITEMS` und `BUILDINGS`/`MODES`: die Dictionaries bleiben englisch (konstant), übersetzt wird erst **beim Lesen**: `item_title()`, neue `item_text(id)` (für Menü/Inventar), `item_eat_text()`, `item_missing_text()`, `item_fit_text()`, `building_title()`, `mode_title()` geben `tr(...)` des Dictionary-Werts zurück. Nie schon beim Laden der Konstanten übersetzen (sonst bleibt die Sprache hängen).
+   - **Gegenstands- und Schlüsselnamen mit Artikel:** Im Deutschen hängen Artikel und Endung vom Gegenstand ab („den Fleischerhaken“, „die Kurbel“, „das Zahnrad“). Deshalb bekommt jeder Eintrag in `GameState.ITEMS` ein Feld `"phrase"` mit dem englischen Namen samt Artikel („the crank“, „the meat hook“ ...; die Liste steht fertig im Abschnitt „Gegenstandsnamen mit Artikel“ in `castle.pot`), und eine neue `GameState.item_phrase(id)` gibt `tr(ITEMS[id]["phrase"])` zurück. Die deutsche Fassung steht jeweils im Akkusativ. Dieselbe Technik für Schlüssel: Konstante `KEY_PHRASES := {"red": "the red key", ...}` und `key_phrase(color)` gibt `tr(KEY_PHRASES[color])` zurück (statt `"the %s key" % color`).
+   - Die Sätze mit Gegenstands- oder Schlüsselnamen sind danach einheitlich und gehen alle im Akkusativ: `tr("You found %s!") % phrase` (Schlüssel und Gegenstände teilen sich diesen Satz, `item_pickup.gd` und `key_pickup.gd`), `tr("You need %s.")`, `tr("You use %s.")`, `tr("You assembled %s!")` und `tr("E: Use %s")` (`lever.gd`). Auf Deutsch: „Du hast die Kurbel gefunden!“, „Du brauchst den Fleischerhaken.“, „E: die Kurbel benutzen“. In den Inventarzeilen und im Menü bleibt der normale Titel (`item_title`, ohne Artikel).
+   - `hud.gd` und `menu.gd` (Inventar): `"Lives: %s    Coins: %d    Armor: %s"` zerlegen in einzelne Teile `tr("Lives: %s")`, `tr("Coins: %d")`, `tr("Armor: %s")` bzw. `tr("Armor %d%%")` und mit festem Abstand zusammenfügen. Dasselbe für „Keys:“, „none“.
+   - `door.gd`: Tastennamen „Up“/„Down“ in den Hinweisen durch `tr("Up")`/`tr("Down")`; die Hinweise bleiben `"%s: %s" % [key_name, verb]` mit übersetztem Verb.
+   - Raumtitel: `room_title` bleibt in den `.tscn` englisch (= Schlüssel), überall wo er angezeigt wird (HUD, Karte, Toasts), durch `tr(room.room_title)`. Das Tutorial-Label in `room_01.tscn` und „Somewhere a lever rattles...“ sind Label-Texte und übersetzen sich von selbst (mehrzeiliger Schlüssel, steht so in der `.po`).
+   - `map_view.gd`: die `draw_string`-Texte („Tab / Esc: close“, Titel) mit `tr()`, die Schriftgröße darf bei längeren deutschen Titeln nicht überlaufen.
+5. **Neue Texte in Zukunft:** neuer sichtbarer Text = englischer Satz im Code mit `tr()` **und** Eintrag in `castle.pot` und `de.po` im selben Commit (Claude liefert die deutsche Fassung auf Zuruf). Die Einträge für den Kamin-Gag, das Eichhörnchen und die Optionen stehen schon in beiden Dateien.
+
+### Teil 2: Einstellungen und Sprachwahl
+
+1. Neuer Autoload `scripts/autoload/settings.gd` (`Settings`, Einstellungen sind **keine Spielstände**): liest und schreibt `user://settings.cfg` (`ConfigFile`; dieselbe Datei, die Teil 3 des Audio-Auftrags für Lautstärke und Stumm vorsieht, nicht eine zweite anlegen). Felder: `language` (`"en"`/`"de"`), `music`, `sfx`, `voice` (0 bis 1, Standard 0,7 / 0,9 / 0,9), `muted`. Signal `changed`.
+2. `const LANGUAGES := {"en": "English", "de": "Deutsch"}`: die Sprachnamen werden **nie** übersetzt, jede Sprache heißt in ihrer eigenen. Eine weitere Sprache = Eintrag hier, `xx.po` aus `castle.pot` kopieren, in `project.godot` eintragen.
+3. Beim Start: fehlt `language` in der Datei, wird die Systemsprache genommen (`OS.get_locale_language()`: beginnt mit `de` → Deutsch, sonst Englisch). Danach `TranslationServer.set_locale(language)`. Bei Wechsel sofort umschalten und speichern.
+4. Nach einem Sprachwechsel müssen sich neu aufbauen: HUD (`_refresh_stats()`), Inventar und Karte, falls offen. Normale Menü-Buttons und Labels aktualisieren sich von selbst (`NOTIFICATION_TRANSLATION_CHANGED`).
+
+### Teil 3: Optionenmenü
+
+1. In `menu.gd` eine neue Box `_options_box` („Options“), erreichbar über einen Button **„Options“** im **Hauptmenü** und im **Pausenmenü** (zwischen „Load …“ und „New Game“ im Pausenmenü). „Back“ führt dorthin zurück, woher man gekommen ist (`_home`).
+2. Inhalt: **Sprache** (Auswahl mit den Namen aus `Settings.LANGUAGES`, `OptionButton` oder Links/Rechts-Umschalter), **Musik**, **Soundeffekte**, **Stimme** (je ein Schieberegler 0 bis 100 in 5er-Schritten, wirkt sofort auf den jeweiligen Bus über `AudioManager`), **Alles stumm** (CheckButton), **Autosave** (der CheckButton, der heute im Pausenmenü sitzt, darf dorthin umziehen, dann aus dem Pausenmenü entfernen) und **„Reset to defaults“**. Alles mit Tastatur und Gamepad bedienbar (Fokus, Links/Rechts verstellt die Regler). Beim Loslassen eines Reglers spielt ein kurzer Beispielton (falls die Audio-Grundlage schon da ist, sonst weglassen).
+3. Der Audio-Teil hängt vom Audio-Auftrag ab (Bus-Layout und `AudioManager`). Ist der noch nicht gebaut, zuerst nur Sprache und Autosave im Optionenmenü, die Regler kommen dazu, sobald es die Busse gibt. **Dieser Auftrag und der Audio-Auftrag berühren beide `main.gd` und `menu.gd`, deshalb nicht gleichzeitig bauen.**
+4. Neue Texte dafür („Options“, „Language“, „Music“, „Sound effects“, „Voice“, „Mute all“, „Reset to defaults“) stehen schon in `castle.pot` und `de.po`.
+
+### Test und Prüfung
+
+- Neuer Test (wie die anderen unter `tests/`): jeder Eintrag in `castle.pot` steht in `de.po` mit **nicht leerem** `msgstr` und denselben Platzhaltern (`%s`, `%d`, `%%`), und `de.po` hat keine Einträge, die nicht in `castle.pot` stehen. Außerdem: Sprache auf `de` setzen, `GameState.item_title("pie") == "Pastete"`, `tr("Resume") == "Weiter"`, danach zurück auf `en` (der Test lässt `user://settings.cfg` unangetastet).
+- Per Hand: beide Sprachen durchspielen (Menüs, HUD, Inventar, Karte, Türhinweise, Toasts), Umlaute, ß, Anführungszeichen „“, – und … im Schriftbild prüfen, und ob die längeren deutschen Texte (Pausenmenü, Türhinweise, Inventarzeilen, Toasts, Sprechblasen) überall in die Box passen oder umbrechen.
+- Dev-Texte (Testräume, Warnungen) bleiben englisch und ändern sich nicht.
 
 ## Nächste Schritte
 

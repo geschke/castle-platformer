@@ -7,6 +7,12 @@ the results are checked in (`assets/tiles/src/stone_*.png`).
 - `make_wood_texture.py` photos of old wood -> three seamless plank textures (light / mid / dark)
 - `draw_posthorn.py` draws the posthorn item sprite (no photos needed)
 - `draw_items.py` draws all item sprites (`assets/items/<id>_64.png`, `_32.png`); `python draw_items.py <out_dir> [id ...]`
+- `draw_walkers.py` draws the walker enemies (frog and toad, 4 walking frames each) into `assets/enemies/`; `python draw_walkers.py <out_dir>`
+- `draw_flyers.py` draws the flyer enemies (moth_jagged, moth_cave, hornet; 4 wing-beat frames each, native + `_2x`) into `assets/enemies/`; needs `draw_doors.py` in the same folder; `python draw_flyers.py <out_dir>`
+- `draw_spiders.py` draws the spider enemy (cross, widow, cave; 4 leg frames each, native + `_2x`) into `assets/enemies/`; needs `draw_doors.py` in the same folder; `python draw_spiders.py <out_dir>`
+- `draw_hearth.py` draws the fireplace gag into `assets/props/` (fireplace in 3 states, fire loop, flash fire, glow, squirrel idle/run); needs `draw_doors.py` in the same folder; `python draw_hearth.py <out_dir>`. The three items (`firewood`, `lighter`, `fuel_can`) come from `draw_items.py`.
+- `draw_doors.py` draws the 11 door sprites (closed and open, 1x and 2x), the two gate tiles and `doors.json` into `assets/doors/`; `python draw_doors.py <out_dir>`
+- `draw_keys_coins.py` draws the four key sprites and the 8-frame spinning coin into `assets/items/` (needs `draw_doors.py` next to it); `python draw_keys_coins.py <out_dir>`
 - `make_background_texture.py` photos -> three calm, dark background textures (same tones)
 - `preview_edges.py` test scene of the edge look (reference for `tools/build_tiles.gd`)
 - `tilelib.py`, `quilt.py`, `edge_render.py` helpers
