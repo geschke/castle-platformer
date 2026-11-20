@@ -85,7 +85,7 @@ func _add_pry_area() -> void:
 	area.body_entered.connect(func(body: Node) -> void:
 		if body.is_in_group("player") and not _want_open:
 			_player_near = true
-			GameState.hint_changed.emit("E: Pry the gate open" if GameState.has_item(required_item) else "The gate is stuck"))
+			GameState.hint_changed.emit(tr("E: Pry the gate open") if GameState.has_item(required_item) else tr("The gate is stuck")))
 	area.body_exited.connect(func(body: Node) -> void:
 		if body.is_in_group("player") and _player_near:
 			_player_near = false

@@ -32,7 +32,7 @@ func _physics_process(_delta: float) -> void:
 		_set_hint(false)
 		GameState.collect(_item_id())
 		GameState.put_on_armor(hits)
-		GameState.toast.emit("You put on the armor!")
+		GameState.toast.emit(tr("You put on the armor!"))
 		queue_free()
 		return
 	_set_hint(touching and full)
@@ -43,7 +43,7 @@ func _set_hint(on: bool) -> void:
 	if on == _hinting:
 		return
 	_hinting = on
-	GameState.hint_changed.emit("Your armor is still intact" if on else "")
+	GameState.hint_changed.emit(tr("Your armor is still intact") if on else "")
 
 
 func _exit_tree() -> void:

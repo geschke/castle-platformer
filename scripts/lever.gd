@@ -56,7 +56,7 @@ func pull() -> void:
 		GameState.toast.emit(GameState.item_fit_text(required_item))
 		queue_redraw()
 	if one_way and is_on():
-		GameState.toast.emit("The lever is stuck.")
+		GameState.toast.emit(tr("The lever is stuck."))
 		return
 	GameState.set_switch(lever_id(), not is_on())
 	_update_hint()
@@ -72,9 +72,9 @@ func _update_hint() -> void:
 	if is_broken() and not GameState.has_item(required_item):
 		GameState.hint_changed.emit(GameState.item_missing_text(required_item))
 	elif is_broken():
-		GameState.hint_changed.emit("E: Use the %s" % GameState.item_title(required_item).to_lower())
+		GameState.hint_changed.emit(tr("E: Use the %s") % GameState.item_in_sentence(required_item))
 	else:
-		GameState.hint_changed.emit("The lever is stuck" if one_way and is_on() else "E: Pull lever")
+		GameState.hint_changed.emit(tr("The lever is stuck") if one_way and is_on() else tr("E: Pull lever"))
 
 
 func _on_body_entered(body: Node) -> void:

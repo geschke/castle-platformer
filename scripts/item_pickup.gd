@@ -52,15 +52,15 @@ func _on_body_entered(body: Node) -> void:
 	var data: Dictionary = GameState.ITEMS.get(item_id, {})
 	if data.get("kind") == "food" and not GameState.has_infinite_lives():
 		if not GameState.gain_life():
-			GameState.toast.emit("Not hungry right now.")
+			GameState.toast.emit(tr("Not hungry right now."))
 			return
 		GameState.collect(_pickup_id())
-		GameState.toast.emit("%s +1 life" % data.get("eat", "Delicious."))
+		GameState.toast.emit(tr("%s +1 life") % GameState.item_eat_text(item_id))
 		queue_free()
 		return
 	GameState.collect(_pickup_id())
 	# Message first: assembling (add_item) may replace it with "You assembled ...".
-	GameState.toast.emit("You found the %s!" % GameState.item_title(item_id))
+	GameState.toast.emit(tr("You found the %s!") % GameState.item_title(item_id))
 	GameState.add_item(item_id)
 	queue_free()
 

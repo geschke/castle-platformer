@@ -221,9 +221,9 @@ func open_cleared() -> void:
 	_home = "pause"
 	_locked = true
 	_clear(_cleared_box)
-	_add_title(_cleared_box, "You cleared %s" % GameState.building_title())
-	for line in ["Coins: %d" % GameState.coins, _curiosity_line(),
-			"Time: %s" % GameState.format_play_time(GameState.play_time)]:
+	_add_title(_cleared_box, tr("You cleared %s") % GameState.building_title())
+	for line in [tr("Coins: %d") % GameState.coins, _curiosity_line(),
+			tr("Time: %s") % GameState.format_play_time(GameState.play_time)]:
 		var label := Label.new()
 		label.text = line
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -286,7 +286,7 @@ func _show_buildings() -> void:
 	_add_title(_building_box, "New Game")
 	var counts: Dictionary = get_parent().get_node("Map").room_counts()
 	for id in GameState.menu_buildings():
-		var text := "%s  ·  %d rooms" % [GameState.building_title(id), counts.get(id, 0)]
+		var text := tr("%s  ·  %d rooms") % [GameState.building_title(id), counts.get(id, 0)]
 		if SaveManager.is_building_done(id):
 			text += "  ✓"
 		_add_button(_building_box, text, _on_building_chosen.bind(id))
@@ -297,7 +297,7 @@ func _show_buildings() -> void:
 
 ## New game, step 2: the mode.
 func _show_mode() -> void:
-	_mode_title.text = "New Game: %s" % GameState.building_title(_chosen_building)
+	_mode_title.text = tr("New Game: %s") % GameState.building_title(_chosen_building)
 	_show_only(_mode_box)
 
 
@@ -307,8 +307,8 @@ func _show_load() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	var has_saves := false
 	for entry in SaveManager.list_saves():
-		var kind := "Manual" if entry["kind"] == "manual" else "Autosave"
-		var text := "%s · %s · %s · %s · %s" % [entry["building"], kind, entry["room"], entry["mode"],
+		var kind := tr("Manual") if entry["kind"] == "manual" else tr("Autosave")
+		var text := "%s · %s · %s · %s · %s" % [entry["building"], kind, tr(entry["room"]), tr(entry["mode"]),
 				_format_time(entry["saved_at"])]
 		_add_button(_load_box, text, _on_load_pressed.bind(entry["path"]))
 		has_saves = true
@@ -327,18 +327,17 @@ func _show_inventory() -> void:
 	_add_title(_inventory_box, "Inventory")
 
 	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
-	var armor := "%d%%" % GameState.armor_percent() if GameState.has_armor() else "none"
-	_inventory_box.add_child(_inventory_label(
-			"Lives: %s    Coins: %d    Armor: %s" % [lives, GameState.coins, armor], 18))
+	var armor := "%d%%" % GameState.armor_percent() if GameState.has_armor() else tr("none")
+	var stats := [tr("Lives: %s") % lives, tr("Coins: %d") % GameState.coins, tr("Armor: %s") % armor]
+	_inventory_box.add_child(_inventory_label("    ".join(stats), 18))
 
 	var keys_row := HBoxContainer.new()
 	keys_row.add_theme_constant_override("separation", 6)
-	keys_row.add_child(_inventory_label("Keys:", 18))
+	keys_row.add_child(_inventory_label(tr("Keys:"), 18))
 	if GameState.keys.is_empty():
-		keys_row.add_child(_inventory_label("none", 18))
+		keys_row.add_child(_inventory_label(tr("none"), 18))
 	for key in GameState.keys:
-		keys_row.add_child(get_parent().hud.key_icon(key))
-		keys_row.add_child(_inventory_label(key, 18))
+		keys_row.add_child(get_parent().hud.key_icon(key))   # color and shape say which key
 	_inventory_box.add_child(keys_row)
 
 	# Things (tools, parts, food) first, then the curiosities with their counter.
@@ -352,7 +351,7 @@ func _show_inventory() -> void:
 		else:
 			things.append(id)
 	if things.is_empty() and curiosities.is_empty():
-		list.add_child(_inventory_label("Nothing else in your pockets yet.", 16))
+		list.add_child(_inventory_label(tr("Nothing else in your pockets yet."), 16))
 	for id in things:
 		list.add_child(_item_row(id))
 	if not curiosities.is_empty():
@@ -371,7 +370,7 @@ func _show_inventory() -> void:
 	_inventory_box.add_child(scroll)
 	_inventory_scroll = scroll
 	if rows * INVENTORY_ROW_HEIGHT > INVENTORY_LIST_HEIGHT:
-		var hint := _inventory_label("Up / Down: scroll", 14)
+		var hint := _inventory_label(tr("Up / Down: scroll"), 14)
 		hint.modulate = Color(0.7, 0.7, 0.7)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_inventory_box.add_child(hint)
@@ -385,7 +384,7 @@ func _show_inventory() -> void:
 ## "Curiosities 3/12" for the current building.
 func _curiosity_line() -> String:
 	var total: int = get_parent().get_node("Map").curiosity_total(GameState.building)
-	return "Curiosities %d/%d" % [GameState.curiosities_found(), total]
+	return tr("Curiosities %d/%d") % [GameState.curiosities_found(), total]
 
 
 ## One inventory line: icon, title and text.
@@ -400,10 +399,10 @@ func _item_row(id: String) -> HBoxContainer:
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 0)
 	var title := GameState.item_title(id)
-	if GameState.ITEMS[id].has("use"):
-		title += "   (U: %s)" % GameState.ITEMS[id]["use"]
+	if GameState.item_use_text(id) != "":
+		title += "   (U: %s)" % GameState.item_use_text(id)
 	texts.add_child(_inventory_label(title, 18))
-	var text := _inventory_label(str(GameState.ITEMS[id]["text"]), 14)
+	var text := _inventory_label(GameState.item_text(id), 14)
 	text.modulate = Color(0.8, 0.8, 0.8)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = INVENTORY_WIDTH - 60.0

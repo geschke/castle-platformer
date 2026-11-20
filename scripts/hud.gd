@@ -76,16 +76,16 @@ func _refresh_stats() -> void:
 		child.queue_free()
 	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
 	var stats := Label.new()
-	stats.text = "Lives: %s    " % lives
+	stats.text = tr("Lives: %s") % lives + "    "
 	_keys_box.add_child(stats)
 	_keys_box.add_child(_coin_icon())
 	var coins := Label.new()
 	coins.text = "%d    " % GameState.coins
 	if GameState.has_armor():
-		coins.text += "Armor %d%%    " % GameState.armor_percent()
+		coins.text += tr("Armor %d%%") % GameState.armor_percent() + "    "
 	_keys_box.add_child(coins)
 	var caption := Label.new()
-	caption.text = "Keys:" if not GameState.keys.is_empty() else ""
+	caption.text = tr("Keys:") if not GameState.keys.is_empty() else ""
 	_keys_box.add_child(caption)
 	for key in GameState.keys:
 		_keys_box.add_child(key_icon(key))
@@ -141,7 +141,7 @@ func show_room_number(number: int, room_id: String) -> void:
 
 
 func _on_saved(kind: String) -> void:
-	_save_label.text = "Saved" if kind == "manual" else "Autosave"
+	_save_label.text = tr("Saved") if kind == "manual" else tr("Autosave")
 	_save_label.modulate.a = 1.0
 	if _save_tween:
 		_save_tween.kill()

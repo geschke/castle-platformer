@@ -2397,6 +2397,105 @@ func test_squirrel(player: CharacterBody2D) -> void:
 			and main.hud._toast.text == "You stepped on a squirrel. Shame on you.", "relaxed: only the message")
 
 
+func test_translations() -> void:
+	print("== Translations")
+	var pot := read_po("res://translations/castle.pot")
+	var de := read_po("res://translations/de.po")
+	check(pot.size() > 150, "castle.pot has its entries (%d)" % pot.size())
+	var missing := []
+	var empty := []
+	var placeholders := []
+	for id in pot:
+		if not de.has(id):
+			missing.append(id)
+		elif de[id] == "":
+			empty.append(id)
+		elif placeholder_list(id) != placeholder_list(de[id]):
+			placeholders.append(id)
+	check(missing.is_empty(), "every entry of castle.pot is in de.po %s" % [missing])
+	check(empty.is_empty(), "no empty translation in de.po %s" % [empty])
+	check(placeholders.is_empty(), "translations keep the placeholders %s" % [placeholders])
+	var extra := de.keys().filter(func(id: String) -> bool: return not pot.has(id))
+	check(extra.is_empty(), "de.po has no entries that are not in castle.pot %s" % [extra])
+
+	# Texts that only live in data (ITEMS, BUILDINGS, MODES, key phrases, room titles).
+	var keys := []
+	for id in game_state.ITEMS:
+		for field in ["title", "text", "eat", "missing", "fit", "use"]:
+			if game_state.ITEMS[id].has(field):
+				keys.append(game_state.ITEMS[id][field])
+	for id in game_state.BUILDINGS:
+		keys.append(game_state.BUILDINGS[id]["title"])
+	for id in game_state.MODES:
+		keys.append(game_state.MODES[id]["title"])
+	var phrases_ok := true
+	for color in game_state.KEY_COLORS:
+		phrases_ok = phrases_ok and game_state.KEY_PHRASES.has(color)
+		keys.append(game_state.KEY_PHRASES.get(color, ""))
+	check(phrases_ok, "every key color has a phrase")
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if file.ends_with(".tscn") and not file.begins_with("test_"):
+			var room: Node = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+			keys.append(room.room_title)
+			for door in nodes_with_script(room, "door.gd"):
+				if door.label != "":
+					keys.append(door.label)
+			room.free()
+	var untranslated := keys.filter(func(k: String) -> bool: return not pot.has(k))
+	check(untranslated.is_empty(), "every data text is in castle.pot %s" % [untranslated])
+
+	TranslationServer.set_locale("de")
+	check(game_state.item_title("pie") == "Pastete", "German: the pie is a Pastete")
+	check(main.tr("Resume") == "Weiter", "German: Resume is Weiter")
+	check(game_state.key_phrase("red") == "den roten Schlüssel", "German: key phrase in the accusative")
+	check(game_state.item_in_sentence("crank") == "Kurbel", "German: nouns keep their capital letter")
+	TranslationServer.set_locale("en")
+	check(game_state.item_title("pie") == "Pie" and game_state.item_in_sentence("crank") == "crank", "back to English")
+
+
+## A .po/.pot file as {msgid: msgstr} (header and comments skipped).
+func read_po(path: String) -> Dictionary:
+	var out := {}
+	var id := ""
+	var str_value := ""
+	var field := ""
+	for raw in FileAccess.get_file_as_string(path).split("\n"):
+		var line := raw.strip_edges()
+		if line.begins_with("msgid "):
+			if id != "":
+				out[id] = str_value
+			id = po_string(line.substr(6))
+			str_value = ""
+			field = "id"
+		elif line.begins_with("msgstr "):
+			str_value = po_string(line.substr(7))
+			field = "str"
+		elif line.begins_with("\""):
+			if field == "id":
+				id += po_string(line)
+			elif field == "str":
+				str_value += po_string(line)
+		else:
+			field = ""
+	if id != "":
+		out[id] = str_value
+	return out
+
+
+func po_string(quoted: String) -> String:
+	return quoted.strip_edges().trim_prefix("\"").trim_suffix("\"").c_unescape()
+
+
+## The placeholders of a text in order (%s, %d, %%).
+func placeholder_list(text: String) -> Array:
+	var out := []
+	var re := RegEx.create_from_string("%[sd%]")
+	for m in re.search_all(text):
+		out.append(m.get_string())
+	out.sort()
+	return out
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -2471,6 +2570,7 @@ func _pause_event() -> InputEvent:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en")   # the checks compare English texts
 	wipe_saves()
 	game_state = root.get_node("GameState")
 	save_manager = root.get_node("SaveManager")
@@ -2682,6 +2782,7 @@ func _run() -> void:
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_squirrel(player)
+	test_translations()
 
 	print()
 	print("== No engine or script errors during the run")

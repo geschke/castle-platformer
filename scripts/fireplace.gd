@@ -105,9 +105,9 @@ func interact() -> void:
 			_burst = 0.0
 			var player := get_tree().get_first_node_in_group("player")
 			if player and player.has_method("say"):
-				player.say(SAY_BURST)
+				player.say(tr(SAY_BURST))
 	if result["text"] != "":
-		GameState.toast.emit(result["text"])
+		GameState.toast.emit(tr(result["text"]))
 	_update_hint()
 	_update_glow()
 	queue_redraw()
@@ -147,16 +147,16 @@ func _update_hint() -> void:
 	match state():
 		EMPTY:
 			if GameState.has_item("firewood"):
-				GameState.hint_changed.emit("E: Use the %s" % GameState.item_title("firewood").to_lower())
+				GameState.hint_changed.emit(tr("E: Use the %s") % GameState.item_in_sentence("firewood"))
 			else:
 				GameState.hint_changed.emit(GameState.item_missing_text("firewood"))
 		WOOD:
 			if GameState.has_item("lighter"):
-				GameState.hint_changed.emit("E: Use the %s" % GameState.item_title("lighter").to_lower())
+				GameState.hint_changed.emit(tr("E: Use the %s") % GameState.item_in_sentence("lighter"))
 			else:
-				GameState.hint_changed.emit("Nothing to light it with.")
+				GameState.hint_changed.emit(tr("Nothing to light it with."))
 		_:
-			GameState.hint_changed.emit("Warm. That's all it does.")
+			GameState.hint_changed.emit(tr("Warm. That's all it does."))
 
 
 func _on_body_entered(body: Node) -> void:

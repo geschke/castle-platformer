@@ -371,9 +371,9 @@ func _on_draw() -> void:
 	var infos: Dictionary = _model["infos"]
 	var current: String = _model["current"]
 
-	var title: String = infos[current]["title"] if infos.has(current) else ""
+	var title: String = tr(infos[current]["title"]) if infos.has(current) else ""
 	_canvas.draw_string(font, Vector2(0, 60), title, HORIZONTAL_ALIGNMENT_CENTER, screen.x, 32, COLOR_TEXT)
-	_canvas.draw_string(font, Vector2(0, screen.y - 30), "Tab / Esc: close", HORIZONTAL_ALIGNMENT_CENTER,
+	_canvas.draw_string(font, Vector2(0, screen.y - 30), tr("Tab / Esc: close"), HORIZONTAL_ALIGNMENT_CENTER,
 			screen.x, 16, COLOR_BORDER)
 
 	var area := Rect2(MARGIN, screen - 2.0 * MARGIN)
@@ -403,7 +403,7 @@ func _on_draw() -> void:
 			if color.a > 0.0:
 				_canvas.draw_rect(to_box(item["r"], r), color)
 		_canvas.draw_rect(r, COLOR_CURRENT_BORDER if is_current else COLOR_BORDER, false, 2.0)
-		var caption: String = infos[id]["title"]
+		var caption: String = tr(infos[id]["title"])
 		if GameState.dev_mode():
 			caption = "%s  %s" % [GameState.room_label(infos[id]["number"]), caption]
 		_canvas.draw_string(font, r.position + Vector2(0, r.size.y + 15), caption, HORIZONTAL_ALIGNMENT_LEFT,

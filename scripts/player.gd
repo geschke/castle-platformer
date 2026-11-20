@@ -79,10 +79,10 @@ func use_item() -> void:
 ## Ta-ta-ta-taaa: every enemy in the room is scared for a moment (no damage, no defeat).
 func blow_posthorn() -> bool:
 	if _horn_cooldown > 0.0:
-		GameState.toast.emit("Out of breath.")
+		GameState.toast.emit(tr("Out of breath."))
 		return false
 	_horn_cooldown = POSTHORN_COOLDOWN
-	say(POSTHORN_BUBBLE)
+	say(tr(POSTHORN_BUBBLE))
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy.has_method("scare") and not (enemy.has_method("is_defeated") and enemy.is_defeated()):
 			enemy.scare(POSTHORN_SCARE_TIME)

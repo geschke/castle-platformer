@@ -46,6 +46,14 @@ const KEY_COLORS := {
 	"green": Color(0.30, 0.78, 0.40),
 	"yellow": Color(0.93, 0.82, 0.28),
 }
+## The key with its article, for "You found %s!" (translated when read: key_phrase()).
+## A new key color needs a line here too (and in the .pot/.po files).
+const KEY_PHRASES := {
+	"red": "the red key",
+	"blue": "the blue key",
+	"green": "the green key",
+	"yellow": "the yellow key",
+}
 
 ## Inventory items: id -> {title, text, kind, ...}. Texts in English, one dry sentence.
 ## kind: curiosity (collectible only), part (assembles into something), tool (used at a
@@ -188,8 +196,10 @@ func start_spawn() -> String:
 	return BUILDINGS[building]["start_spawn"]
 
 
+## Texts in BUILDINGS, MODES and ITEMS stay English (they are the translation keys) and are
+## translated only when read, so a language switch takes effect at once.
 func building_title(id: String = "") -> String:
-	return str(BUILDINGS.get(building if id == "" else id, {}).get("title", id))
+	return tr(str(BUILDINGS.get(building if id == "" else id, {}).get("title", id)))
 
 
 ## Buildings shown in the menu: dev_only ones only in debug builds.
@@ -212,8 +222,8 @@ static func format_play_time(seconds: float) -> String:
 
 # --- Mode, lives, coins ------------------------------------------------------
 
-func mode_title() -> String:
-	return MODES[mode]["title"]
+func mode_title(id: String = "") -> String:
+	return tr(str(MODES.get(mode if id == "" else id, {}).get("title", id)))
 
 
 func has_infinite_lives() -> bool:
@@ -322,9 +332,9 @@ func key_color(color: String) -> Color:
 	return KEY_COLORS.get(color, Color.WHITE)
 
 
-## "the red key"
+## "the red key" (translated; German in the accusative: "den roten Schlüssel")
 func key_phrase(color: String) -> String:
-	return "the %s key" % color
+	return tr(KEY_PHRASES[color]) if KEY_PHRASES.has(color) else "the %s key" % color
 
 
 func is_key_color(color: String) -> bool:
@@ -358,7 +368,7 @@ func _assemble() -> void:
 			for part in parts:
 				items.erase(part)
 			items.append(result)
-			toast.emit("You assembled the %s!" % item_title(result).to_lower())
+			toast.emit(tr("You assembled the %s!") % item_in_sentence(result))
 
 
 func has_item(id: String) -> bool:
@@ -384,11 +394,15 @@ func is_fitted(place_id: String) -> bool:
 
 ## Message at a place that needs this tool while it is missing.
 func item_missing_text(id: String) -> String:
-	return str(ITEMS.get(id, {}).get("missing", "You need the %s." % item_title(id)))
+	if ITEMS.get(id, {}).has("missing"):
+		return tr(ITEMS[id]["missing"])
+	return tr("You need the %s.") % item_in_sentence(id)
 
 
 func item_fit_text(id: String) -> String:
-	return str(ITEMS.get(id, {}).get("fit", "You use the %s." % item_title(id)))
+	if ITEMS.get(id, {}).has("fit"):
+		return tr(ITEMS[id]["fit"])
+	return tr("You use the %s.") % item_in_sentence(id)
 
 
 ## Curiosities found in this game (the save game belongs to one building).
@@ -410,7 +424,28 @@ func usable_item() -> String:
 
 
 func item_title(id: String) -> String:
-	return str(ITEMS.get(id, {}).get("title", id))
+	return tr(str(ITEMS.get(id, {}).get("title", id)))
+
+
+## The item title inside a sentence ("Use the crank"): lower case in English, as it is in
+## other languages (German nouns keep their capital letter: "Kurbel benutzen").
+func item_in_sentence(id: String) -> String:
+	var title := item_title(id)
+	return title.to_lower() if TranslationServer.get_locale().begins_with("en") else title
+
+
+func item_text(id: String) -> String:
+	return tr(str(ITEMS.get(id, {}).get("text", "")))
+
+
+## Message when eating food ("You eat the pie.").
+func item_eat_text(id: String) -> String:
+	return tr(str(ITEMS.get(id, {}).get("eat", "Delicious.")))
+
+
+## The verb in the inventory for an item that can be used with U ("Blow"), "" if none.
+func item_use_text(id: String) -> String:
+	return tr(str(ITEMS[id]["use"])) if ITEMS.get(id, {}).has("use") else ""
 
 
 # --- Doors, items, secret passages -------------------------------------------

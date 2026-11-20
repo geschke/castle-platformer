@@ -41,7 +41,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if not GameState.is_secret_discovered(_secret_id()):
 		GameState.discover_secret(_secret_id())
-		GameState.toast.emit("A secret passage!")
+		GameState.toast.emit(tr("A secret passage!"))
 	create_tween().tween_property(self, "modulate:a", DISCOVERED_ALPHA, 0.4)
 
 

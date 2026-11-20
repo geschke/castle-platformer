@@ -59,7 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		SaveManager.save_manual()
 	elif event.is_action_pressed("quick_load"):
 		if not SaveManager.load_path(SaveManager.manual_path()):
-			GameState.toast.emit("No manual save found")
+			GameState.toast.emit(tr("No manual save found"))
 
 
 func _physics_process(delta: float) -> void:
@@ -133,8 +133,8 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 		return
 	if cause == "squirrel":
 		# Jumped on a squirrel: the armor doesn't help, no respawn, no knockdown.
-		player.say("I'm a monster.")
-		GameState.toast.emit("You stepped on a squirrel. Shame on you.")
+		player.say(tr("I'm a monster."))
+		GameState.toast.emit(tr("You stepped on a squirrel. Shame on you."))
 		if GameState.hazards_cost_life() and GameState.lose_life():
 			_game_over()
 		return
@@ -142,9 +142,9 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 		var gone := GameState.wear_armor() if cause == "enemy" else true
 		if gone:
 			GameState.break_armor()
-			GameState.toast.emit("Your armor is gone!")
+			GameState.toast.emit(tr("Your armor is gone!"))
 		else:
-			GameState.toast.emit("Armor: %d%%" % GameState.armor_percent())
+			GameState.toast.emit(tr("Armor: %d%%") % GameState.armor_percent())
 		player.armor_flash()
 	elif GameState.hazards_cost_life():
 		var knockdown := cause == "fall"
@@ -154,7 +154,7 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 				await get_tree().create_timer(player.get_node("Visual").KNOCKDOWN_FALL_TIME).timeout
 			_game_over()
 			return
-		GameState.toast.emit("Ouch! Lives left: %d" % GameState.lives)
+		GameState.toast.emit(tr("Ouch! Lives left: %d") % GameState.lives)
 		if knockdown:
 			player.knock_down(false)
 	if reset:
@@ -237,7 +237,7 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 	GameState.set_safe_position(pos)
 	room.setup_enemies(pos)
 
-	hud.show_room_title(room.room_title)
+	hud.show_room_title(tr(room.room_title))
 	hud.show_room_number(room.room_number, room_id)
 	_update_darkness()
 	GameState.hint_changed.emit("")

@@ -1,0 +1,590 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Arnold\n"
+"Report-Msgid-Bugs-To: \n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# --- Gebäude und Modi ---
+
+msgid "Town Palace"
+msgstr ""
+
+msgid "Test Rooms"
+msgstr ""
+
+msgid "Relaxed"
+msgstr ""
+
+msgid "Beginner"
+msgstr ""
+
+msgid "Relaxed – no enemies, infinite lives"
+msgstr ""
+
+msgid "Beginner – 5 lives"
+msgstr ""
+
+# --- Gegenstände (Titel, Text, Benutz- und Fehlertexte) ---
+
+msgid "Test Item"
+msgstr ""
+
+msgid "Proves that pockets work."
+msgstr ""
+
+msgid "Pie"
+msgstr ""
+
+msgid "Still warm. Don't ask from what."
+msgstr ""
+
+msgid "You eat the pie."
+msgstr ""
+
+msgid "Chicken Leg"
+msgstr ""
+
+msgid "The rest of the chicken is not your business."
+msgstr ""
+
+msgid "You eat the chicken leg."
+msgstr ""
+
+msgid "Crank"
+msgstr ""
+
+msgid "A handle without a lever. Yet."
+msgstr ""
+
+msgid "The lever has no handle."
+msgstr ""
+
+msgid "You fit the crank."
+msgstr ""
+
+msgid "Gear"
+msgstr ""
+
+msgid "Teeth, but no bite."
+msgstr ""
+
+msgid "The mechanism is missing a gear."
+msgstr ""
+
+msgid "You fit the gear."
+msgstr ""
+
+msgid "Meat Hook"
+msgstr ""
+
+msgid "For meat. And for everything that is nailed shut."
+msgstr ""
+
+msgid "Stuck. Something hooked might pry it open."
+msgstr ""
+
+msgid "You pry it open with the meat hook."
+msgstr ""
+
+msgid "Lantern"
+msgstr ""
+
+msgid "Makes dark rooms less dark. Physics."
+msgstr ""
+
+msgid "Feather"
+msgstr ""
+
+msgid "Light as a feather. Your landings, too. Mostly."
+msgstr ""
+
+msgid "Crest Piece (Lion)"
+msgstr ""
+
+msgid "A lion's head. The rest of the lion is elsewhere."
+msgstr ""
+
+msgid "Crest Piece (Tower)"
+msgstr ""
+
+msgid "Half a tower. Very heraldic."
+msgstr ""
+
+msgid "Crest Piece (Motto)"
+msgstr ""
+
+msgid "Says 'NON'. Not very encouraging."
+msgstr ""
+
+msgid "Family Crest"
+msgstr ""
+
+msgid "Lion, tower, 'NON SINE LABORE'. Very pleased with itself."
+msgstr ""
+
+msgid "A crest-shaped hollow. Something proud and round belongs here."
+msgstr ""
+
+msgid "The crest fits. Something clicks."
+msgstr ""
+
+msgid "Rubber Duck"
+msgstr ""
+
+msgid "Squeaks. Nobody will explain this."
+msgstr ""
+
+msgid "Moldy Sandwich"
+msgstr ""
+
+msgid "Older than the castle's plumbing."
+msgstr ""
+
+msgid "Dented Crown"
+msgstr ""
+
+msgid "Somebody sat on it. Somebody heavy."
+msgstr ""
+
+msgid "Left Gauntlet"
+msgstr ""
+
+msgid "Where is the right one? Not my problem."
+msgstr ""
+
+msgid "Stern Portrait"
+msgstr ""
+
+msgid "Its eyes follow you. Rude."
+msgstr ""
+
+msgid "Single Sock"
+msgstr ""
+
+msgid "Royal, probably."
+msgstr ""
+
+msgid "USB Cable"
+msgstr ""
+
+msgid "Nobody here has anything to plug it into."
+msgstr ""
+
+msgid "Energy Drink Can"
+msgstr ""
+
+msgid "Empty. Somebody needed wings. Didn't help."
+msgstr ""
+
+msgid "Coffee Cup"
+msgstr ""
+
+msgid "Still lukewarm. That's the scary part."
+msgstr ""
+
+msgid "Visitor Badge"
+msgstr ""
+
+msgid "Visitor. Escorted at all times. Clearly not."
+msgstr ""
+
+msgid "Salt Shaker"
+msgstr ""
+
+msgid "For seasoning. Or for slugs."
+msgstr ""
+
+msgid "Pewter Mug"
+msgstr ""
+
+msgid "Smells faintly of last century."
+msgstr ""
+
+msgid "Posthorn"
+msgstr ""
+
+msgid "Somebody left a horn here. Naturally, you take it."
+msgstr ""
+
+msgid "Blow"
+msgstr ""
+
+#. neu (Kamin-Gag)
+msgid "Firewood"
+msgstr ""
+
+msgid "Damp. It has been lying in a castle, after all."
+msgstr ""
+
+msgid "A fireplace without wood. Cosy, in theory."
+msgstr ""
+
+msgid "You stack the firewood."
+msgstr ""
+
+msgid "Lighter"
+msgstr ""
+
+msgid "Still works. Unlike most things here."
+msgstr ""
+
+msgid "Fuel Can"
+msgstr ""
+
+msgid "Smells like a bad idea."
+msgstr ""
+
+# --- Schlüssel (Akkusativ, weil nach „brauchst“ und „gefunden“) ---
+
+#. ersetzt „the %s key“, siehe Auftrag
+msgid "the red key"
+msgstr ""
+
+msgid "the blue key"
+msgstr ""
+
+msgid "the green key"
+msgstr ""
+
+msgid "the yellow key"
+msgstr ""
+
+#. %s = Schlüsselname im Akkusativ
+#, c-format
+msgid "You found %s!"
+msgstr ""
+
+#, c-format
+msgid "Locked. You need %s."
+msgstr ""
+
+#, c-format
+msgid "Locked – you need %s"
+msgstr ""
+
+# --- Meldungen (Toasts, Sprechblasen, Hinweise) ---
+
+#. %s = Gegenstandstitel (Artikel würde im Deutschen nicht passen)
+#, c-format
+msgid "You assembled the %s!"
+msgstr ""
+
+#, c-format
+msgid "You need the %s."
+msgstr ""
+
+#, c-format
+msgid "You use the %s."
+msgstr ""
+
+#, c-format
+msgid "You found the %s!"
+msgstr ""
+
+msgid "Unlocked!"
+msgstr ""
+
+msgid "Not hungry right now."
+msgstr ""
+
+msgid "Delicious."
+msgstr ""
+
+#, c-format
+msgid "%s +1 life"
+msgstr ""
+
+msgid "You put on the armor!"
+msgstr ""
+
+msgid "Your armor is still intact"
+msgstr ""
+
+msgid "Your armor is gone!"
+msgstr ""
+
+#, c-format
+msgid "Armor: %d%%"
+msgstr ""
+
+#, c-format
+msgid "Ouch! Lives left: %d"
+msgstr ""
+
+msgid "A secret passage!"
+msgstr ""
+
+#, c-format
+msgid "%s cleared!"
+msgstr ""
+
+msgid "No manual save found"
+msgstr ""
+
+msgid "The lever is stuck."
+msgstr ""
+
+msgid "The lever is stuck"
+msgstr ""
+
+#, c-format
+msgid "E: Use the %s"
+msgstr ""
+
+msgid "E: Pull lever"
+msgstr ""
+
+msgid "E: Pry the gate open"
+msgstr ""
+
+msgid "The gate is stuck"
+msgstr ""
+
+msgid "Up/Down: Climb"
+msgstr ""
+
+#. Tastenname im Hinweis „Hoch: Treppe hinauf“
+msgid "Up"
+msgstr ""
+
+msgid "Down"
+msgstr ""
+
+msgid "Pry open"
+msgstr ""
+
+msgid "Unlock"
+msgstr ""
+
+msgid "Nailed shut"
+msgstr ""
+
+msgid "Locked"
+msgstr ""
+
+msgid "Open door"
+msgstr ""
+
+msgid "Go upstairs"
+msgstr ""
+
+msgid "Go downstairs"
+msgstr ""
+
+msgid "Ta-ta-ta-taaa!"
+msgstr ""
+
+msgid "Out of breath."
+msgstr ""
+
+#. neu (Kamin-Gag)
+msgid "A fireplace. Cold and empty."
+msgstr ""
+
+msgid "Click. Click. The wood is damp."
+msgstr ""
+
+msgid "Nothing to light it with."
+msgstr ""
+
+msgid "Probably not my best idea."
+msgstr ""
+
+msgid "Gasoline with no spark. Even Arnold knows that much."
+msgstr ""
+
+msgid "Warm. That's all it does."
+msgstr ""
+
+#. neu (Eichhörnchen)
+msgid "You stepped on a squirrel. Shame on you."
+msgstr ""
+
+msgid "I'm a monster."
+msgstr ""
+
+# --- HUD und Menüs ---
+
+#. HUD und Inventar: einzeln statt zusammengeklebt, siehe Auftrag
+#, c-format
+msgid "Lives: %s"
+msgstr ""
+
+#, c-format
+msgid "Coins: %d"
+msgstr ""
+
+#, c-format
+msgid "Armor %d%%"
+msgstr ""
+
+#, c-format
+msgid "Armor: %s"
+msgstr ""
+
+msgid "Keys:"
+msgstr ""
+
+msgid "none"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Autosave"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Inventory (I)"
+msgstr ""
+
+msgid "Save (F5)"
+msgstr ""
+
+msgid "Load …"
+msgstr ""
+
+msgid "New Game"
+msgstr ""
+
+msgid "Main menu"
+msgstr ""
+
+msgid "Main Menu"
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Game Over"
+msgstr ""
+
+#, c-format
+msgid "You cleared %s"
+msgstr ""
+
+#, c-format
+msgid "Time: %s"
+msgstr ""
+
+msgid "Keep exploring"
+msgstr ""
+
+msgid "Map"
+msgstr ""
+
+#, c-format
+msgid "%s  ·  %d rooms"
+msgstr ""
+
+#, c-format
+msgid "New Game: %s"
+msgstr ""
+
+msgid "Load Game"
+msgstr ""
+
+msgid "Manual"
+msgstr ""
+
+msgid "No saved games yet."
+msgstr ""
+
+msgid "Inventory"
+msgstr ""
+
+msgid "Nothing else in your pockets yet."
+msgstr ""
+
+#, c-format
+msgid "Curiosities %d/%d"
+msgstr ""
+
+msgid "Up / Down: scroll"
+msgstr ""
+
+msgid "Tab / Esc: close"
+msgstr ""
+
+# --- Optionen (neu) ---
+
+#. neu (Optionenmenü)
+msgid "Options"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Music"
+msgstr ""
+
+msgid "Sound effects"
+msgstr ""
+
+msgid "Voice"
+msgstr ""
+
+msgid "Mute all"
+msgstr ""
+
+msgid "Reset to defaults"
+msgstr ""
+
+# --- Räume ---
+
+msgid "Ballroom"
+msgstr ""
+
+msgid "Cellar"
+msgstr ""
+
+msgid "Gallery"
+msgstr ""
+
+msgid "Kitchen"
+msgstr ""
+
+msgid "Storeroom"
+msgstr ""
+
+msgid "Study"
+msgstr ""
+
+msgid "Tower"
+msgstr ""
+
+msgid "Vault"
+msgstr ""
+
+msgid "Wine Cellar"
+msgstr ""
+
+msgid "Entrance Hall"
+msgstr ""
+
+msgid "Library"
+msgstr ""
+
+msgid "Treasury"
+msgstr ""
+
+msgid "Somewhere a lever rattles..."
+msgstr ""
+
+#. Tutorial-Text in room_01
+msgid ""
+"Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down\n"
+"Door: E    Map: Tab    Inventory: I    Menu: Esc"
+msgstr ""

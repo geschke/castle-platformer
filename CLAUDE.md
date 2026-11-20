@@ -2,7 +2,8 @@
 
 Projektkontext für Claude. Der Besitzer heißt Ralf. Gespräch und Doku (CLAUDE.md, README): Deutsch.
 **Kommentare im Quelltext: Englisch.** **Alle Ausgaben (Spieltexte, Meldungen, Logs, Test-Ausgaben): Englisch.**
-Mehrsprachigkeit (i18n, Umschaltung u. a. auf Deutsch) kommt später; bis dahin reicht Englisch.
+Mehrsprachigkeit: Der englische Satz im Code ist der Schlüssel (`tr()`), Deutsch steht in `translations/de.po`
+(siehe Architektur „Übersetzung“). Neue sichtbare Texte immer auch in `castle.pot` und `de.po` eintragen.
 Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue`).
 
 ## Vision
@@ -163,6 +164,16 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `player_hurt(false, "squirrel")`, `main._on_player_hurt` zieht vor der Rüstung ein Leben ab (nur wenn der Modus
   Leben kostet), Toast „You stepped on a squirrel. Shame on you.“, Arnold sagt „I'm a monster.“; das Eichhörnchen
   verschwindet in einem Staubwölkchen und kommt wieder. Generator: Objektzeilen `fireplace` und `squirrel` (Knoten `Props`).
+- **Übersetzung** (`translations/castle.pot`, `de.po`, von Hand gepflegt, nie von Godot erzeugen lassen; in
+  `project.godot` unter `[internationalization]`, Fallback `en`): Jeder sichtbare Text läuft durch `tr()`, bei
+  Platzhaltern `tr("Lives: %s") % n`. Texte in `ITEMS`, `BUILDINGS`, `MODES` und Raumtitel/Türbeschriftungen bleiben
+  englisch und werden erst beim Lesen übersetzt (`item_title()`, `item_text()`, `item_eat_text()`, `item_use_text()`,
+  `item_missing_text()`, `item_fit_text()`, `building_title()`, `mode_title()`, `tr(room.room_title)`).
+  Schlüssel: `KEY_PHRASES` + `key_phrase()` („den roten Schlüssel“). Gegenstände in Sätzen: anders als im Auftrag
+  (Feld `phrase`) nutzen die gelieferten `.po`-Dateien den Titel („Gefunden: %s!“, „E: %s benutzen“); dafür
+  `item_in_sentence()` (Englisch klein, sonst wie der Titel). Nicht übersetzt: Warnungen, Dev-Label, Testraum-Texte.
+  Der Smoke-Test setzt zu Beginn `en` und prüft: jeder `.pot`-Eintrag in `de.po`, nicht leer, gleiche Platzhalter,
+  keine Extras, alle Datentexte (Gegenstände, Gebäude, Modi, Schlüssel, Raumtitel, Türbeschriftungen) in der `.pot`.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -1253,7 +1264,7 @@ Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, wei
 
 **Schon fertig (liegt im Projekt):** `translations/castle.pot` (Vorlage mit allen Texten, Schlüssel = englischer Satz) und `translations/de.po` (deutsche Fassung, 206 Einträge, von Claude vorgeschlagen, Ralf geht noch einmal drüber). Beides **nicht neu erzeugen und nicht von Godot überschreiben lassen**: Viele Texte stehen in Dictionaries (`GameState.ITEMS`), die Godots POT-Erzeugung nicht findet, deshalb werden die beiden Dateien von Hand gepflegt.
 
-### Teil 1: Übersetzungs-Grundlage
+### Teil 1: Übersetzungs-Grundlage (erledigt, 20.11.2026, siehe Architektur „Übersetzung“)
 
 1. In `project.godot` unter `[internationalization]`: `locale/translations=PackedStringArray("res://translations/de.po")` und `locale/fallback="en"`. (Englisch braucht keine Datei: der englische Satz ist der Schlüssel, ein fehlender Eintrag zeigt einfach Englisch.) Die `.po` wird von Godot beim Import zu einer Übersetzung, die `.import`-Dateien gehören ins Repo wie bei den anderen Assets.
 2. **Regel für jeden sichtbaren Text:** der englische Satz steht als Literal im Code und läuft durch `tr("...")`. Bei Platzhaltern immer `tr("Lives left: %d") % n`, **nie** `tr("Lives left: %d" % n)` und nie Text mit `+` zusammenkleben. `Label.text`, `Button.text` und ähnliche Control-Texte, die als Literal gesetzt werden, übersetzt Godot von selbst (sie ändern sich auch beim Sprachwechsel sofort); formatierte Texte, `draw_string` in `_draw()`, Toasts und Sprechblasen brauchen `tr()` ausdrücklich.
