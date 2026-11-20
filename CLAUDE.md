@@ -129,6 +129,14 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Menü sind eigene Ebenen und bleiben hell. Stadtschloss: Keller und Weinkeller dunkel, Laterne in der Küchennische.
 - **Feder** (`feather`): `player.fall_damage_height()` = `FALL_DAMAGE_HEIGHT * FEATHER_FALL_FACTOR` (1,5), hilft nicht
   gegen Gruben und Gegner. Stadtschloss: Balkon im Ballsaal.
+- **Benutzen** (Taste `U`, Controller `B`, Aktion `use`): Gegenstände mit Feld `use` in `ITEMS` (Wort fürs Inventar,
+  dort „(U: Blow)“). `GameState.usable_item()` nimmt den ersten benutzbaren im Inventar (eine Auswahl erst, wenn es
+  mehrere gibt), die Wirkung steht in `player.use_item()` (ein `match`-Zweig pro Gegenstand).
+  **Posthorn:** `blow_posthorn()` zeigt die Sprechblase „Ta-ta-ta-taaa!“ (`player.say()`) und ruft `scare(seconds)` auf
+  jedem Gegner der Gruppe `enemy`: Läufer drehen um und laufen `SCARED_SPEED_FACTOR` schneller, Flieger fliegen ihre Bahn
+  rückwärts (Uhr läuft zurück, `fposmod`), die Spinne zieht sich um `SCARE_LIFT` ihres Weges hoch. Kein Schaden, kein
+  Besiegen. `POSTHORN_SCARE_TIME` 2 s, danach `POSTHORN_COOLDOWN` 6 s („Out of breath.“). Liegt einmal im Spiel, in der
+  dunklen Ecke des Weinkellers (Kuriosität, zählt mit).
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -274,6 +282,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 | Tür öffnen | E oder Enter (Controller: X) |
 | Karte | Tab (Controller: Back). `M` bleibt frei für Stumm |
 | Inventar | I (Controller: Y) |
+| Gegenstand benutzen | U (Controller: B), allgemein; bisher nur das Posthorn |
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
@@ -700,7 +709,8 @@ einmal, und neue Mechanik nur, wenn sie wirklich fehlt:
   es verwendet, bleibt offen, es sind Kuriositäten.
 - **Normale Burgdinge** zum Mischen mit dem Absurden: Kerzenstumpf, Löffel, Eimer, Schlüsselbrett, Zinnbecher, leere
   Mäusefalle, Pergamentrolle. Absurd bleiben Gummiente, `salt_shaker` (Salzstreuer) und die einzelne Socke.
-- **Posthorn** (`posthorn`, Ralfs Signature-Instrument, Gag, Entscheidung von Ralf 18.11.2026): **genau eines** im ganzen
+- **Posthorn** (gebaut 19.11.2026, siehe Architektur „Benutzen“; Klang und Echo kommen mit dem Audio-Auftrag)
+  (`posthorn`, Ralfs Signature-Instrument, Gag, Entscheidung von Ralf 18.11.2026): **genau eines** im ganzen
   Spiel, liegt irgendwo völlig unpassend herum (Staub, Ecke eines Kellers, auf einem Regal). Kuriosität mit eigenem Text
   („Somebody left a horn here. Naturally, you take it.“). Es ist ein Werkzeug mit der Benutzen-Taste und hat eine Wirkung,
   die klein bleibt: Arnold bläst, eine Sprechblase „Ta-ta-ta-taaa!“ erscheint, und alle Gegner im Raum erschrecken kurz

@@ -17,6 +17,7 @@ const BODY_SIZE := Vector2(26, 16)  # harmful area (the wings are drawn wider bu
 const DEFEAT_TIME := 0.4
 
 var _time: float = 0.0
+var _scared: float = 0.0   # > 0: scared (posthorn), flies its path backwards
 var _body: Area2D
 var _defeated: float = -1.0
 var _facing: float = 1.0
@@ -36,6 +37,15 @@ func _ready() -> void:
 	_body.position = offset_at(0.0)
 
 
+## Posthorn: flies its path backwards for a moment (turns away).
+func scare(seconds: float) -> void:
+	_scared = seconds
+
+
+func is_scared() -> bool:
+	return _scared > 0.0
+
+
 func is_defeated() -> bool:
 	return _defeated >= 0.0
 
@@ -49,7 +59,7 @@ func offset_at(t: float) -> Vector2:
 	var leg := travel.length() / speed
 	if leg <= 0.0:
 		return Vector2.ZERO
-	var c := fmod(t + phase, cycle_time())
+	var c := fposmod(t + phase, cycle_time())  # fposmod: also for a clock running backwards
 	if c < leg:
 		return travel * (c / leg)
 	c -= leg
@@ -72,7 +82,8 @@ func _physics_process(delta: float) -> void:
 		if _defeated >= DEFEAT_TIME:
 			queue_free()
 		return
-	_time += delta
+	_scared = maxf(_scared - delta, 0.0)
+	_time += -delta if _scared > 0.0 else delta  # scared: back along its path
 	var old := _body.position
 	_body.position = offset_at(_time)
 	if absf(_body.position.x - old.x) > 0.01:

@@ -15,8 +15,12 @@ extends Node2D
 
 const TOP_OFFSET := 24.0   # body hangs this far below the anchor when at the top
 const BODY_RADIUS := 14.0
+const SCARE_LIFT := 0.6        # posthorn: pulls itself up this share of its current drop
+const SCARE_LIFT_TIME := 0.25  # seconds to pull up (and to come back)
 
 var _time: float = 0.0
+var _scared: float = 0.0   # > 0: scared (posthorn), seconds left
+var _lift: float = 0.0     # 0..1, how far it has pulled itself up
 var _body: Area2D
 
 
@@ -58,13 +62,24 @@ func progress() -> float:
 	return 1.0 - t / travel
 
 
+## Posthorn: pulls itself up part of the way (SCARE_LIFT) for a moment.
+func scare(seconds: float) -> void:
+	_scared = seconds
+
+
+func is_scared() -> bool:
+	return _scared > 0.0
+
+
 ## Body center relative to the anchor.
 func body_offset() -> Vector2:
-	return Vector2(0, TOP_OFFSET + drop * progress())
+	return Vector2(0, TOP_OFFSET + drop * progress() * (1.0 - SCARE_LIFT * _lift))
 
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	_scared = maxf(_scared - delta, 0.0)
+	_lift = move_toward(_lift, 1.0 if _scared > 0.0 else 0.0, delta / SCARE_LIFT_TIME)
 	_update_body()
 	for b in _body.get_overlapping_bodies():
 		if b.is_in_group("player"):

@@ -2129,6 +2129,74 @@ func test_ramps(player: CharacterBody2D) -> void:
 	check(walls >= 12, "ramp steps are drawn on the map (%d wall pieces)" % walls)
 
 
+func test_posthorn(player: CharacterBody2D) -> void:
+	print("== Use key and posthorn")
+	check(InputMap.has_action("use"), "there is a use action (U)")
+	game_state.reset("beginner")
+	await main._transition("test_stomp", "from_mechanics", false, false)
+	await place(player, Vector2(1100, 640))
+	var walker: Node = main.room.get_node("Enemies/WalkerFloor")
+	var dir_before: int = walker.direction
+	await tap("use")
+	check(walker.direction == dir_before and not walker.is_scared(), "without an item to use nothing happens")
+	game_state.add_item("posthorn")
+	check(game_state.usable_item() == "posthorn", "the posthorn can be used")
+	await tap("use")
+	check(walker.direction == -dir_before and walker.is_scared(), "the walker turns around and is scared")
+	var bubble: Label = player.get_node_or_null("Bubble")
+	check(bubble != null and bubble.text == "Ta-ta-ta-taaa!" and bubble.modulate.a > 0.5, "Arnold blows: speech bubble")
+	var flyers: Array = main.room.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+			return n.get_script() != null and n.get_script().resource_path.ends_with("flyer.gd"))
+	if not flyers.is_empty():
+		check(flyers[0].is_scared(), "flyers in the room are scared too")
+	await tap("use")
+	check(main.hud._toast.text == "Out of breath.", "right after it Arnold is out of breath")
+	var scared_frames := 0
+	while walker.is_scared() and scared_frames < 300:
+		await physics_frame
+		scared_frames += 1
+	check(scared_frames > 90 and scared_frames < 150, "the fright lasts about 2 seconds (%d frames)" % scared_frames)
+	check(not walker.is_defeated(), "the horn defeats nobody")
+
+	print("== Posthorn: flyer and spider")
+	var flyer: Node = (load("res://scenes/flyer.tscn") as PackedScene).instantiate()
+	main.room.add_child(flyer)
+	flyer._time = 1.0
+	await physics_frame
+	var t0: float = flyer._time
+	flyer.scare(0.5)
+	await frames(10)
+	check(flyer._time < t0, "a scared flyer flies its path backwards")
+	check(flyer.offset_at(-1.0) == flyer.offset_at(flyer.cycle_time() - 1.0), "its path also works with the clock going back")
+	flyer.queue_free()
+	var spider: Node = (load("res://scenes/spider.tscn") as PackedScene).instantiate()
+	spider.phase = 0.0
+	main.room.add_child(spider)
+	spider._time = spider.wait_top + spider.drop / spider.speed + 0.1  # at the bottom
+	await physics_frame
+	var low: float = spider.body_offset().y
+	spider.scare(1.0)
+	await frames(30)
+	check(spider.body_offset().y < low - 100.0, "a scared spider pulls itself up (%.0f -> %.0f)" % [low, spider.body_offset().y])
+	await frames(90)
+	check(spider._lift == 0.0 and not spider.is_scared(), "and lets go again afterwards (back on its normal path)")
+	spider.queue_free()
+
+	print("== Posthorn: the one in the palace")
+	var horns := 0
+	var rooms := load_rooms()
+	for id in rooms:
+		for item in nodes_with_script(rooms[id], "item_pickup.gd"):
+			if item.item_id == "posthorn":
+				horns += 1
+	free_rooms(rooms)
+	check(horns == 1, "exactly one posthorn in the whole game (%d)" % horns)
+	main.menu.open_inventory()
+	check(_labels_text(main.menu._inventory_box).contains("Posthorn   (U: Blow)"), "the inventory shows how to use it")
+	main.menu._close()
+	await frames(2)
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2343,6 +2411,7 @@ func _run() -> void:
 	await test_darkness(player)
 	await test_feather(player)
 	await test_ramps(player)
+	await test_posthorn(player)
 
 	print()
 	print("== No engine or script errors during the run")

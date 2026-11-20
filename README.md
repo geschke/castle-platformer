@@ -21,6 +21,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Tür öffnen | E / Enter | X |
 | Karte | Tab | Back |
 | Inventar | I | Y |
+| Gegenstand benutzen | U | B |
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
 

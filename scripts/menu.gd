@@ -399,7 +399,10 @@ func _item_row(id: String) -> HBoxContainer:
 	row.add_child(icon)
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 0)
-	texts.add_child(_inventory_label(GameState.item_title(id), 18))
+	var title := GameState.item_title(id)
+	if GameState.ITEMS[id].has("use"):
+		title += "   (U: %s)" % GameState.ITEMS[id]["use"]
+	texts.add_child(_inventory_label(title, 18))
 	var text := _inventory_label(str(GameState.ITEMS[id]["text"]), 14)
 	text.modulate = Color(0.8, 0.8, 0.8)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

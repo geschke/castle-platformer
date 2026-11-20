@@ -15,6 +15,7 @@ func _ready() -> void:
 	_add("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 	_add("map", [KEY_TAB], [JOY_BUTTON_BACK], [])  # M stays free for mute (audio)
 	_add("inventory", [KEY_I], [JOY_BUTTON_Y], [])
+	_add("use", [KEY_U], [JOY_BUTTON_B], [])  # use an item (posthorn ...)
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
 

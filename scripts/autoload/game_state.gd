@@ -56,6 +56,7 @@ const KEY_COLORS := {
 ##   missing:  tool, message at the place that needs it while you don't have it
 ##   fit:      tool, message when it is used there
 ##   consumed: tool, it stays at that place (leaves the inventory); otherwise you keep it
+##   use:      can be used anywhere with the use key (U), the word shown in the inventory
 const ITEM_KINDS := ["curiosity", "part", "tool", "food"]
 const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
@@ -96,7 +97,8 @@ const ITEMS := {
 	"salt_shaker": {"title": "Salt Shaker", "text": "For seasoning. Or for slugs.", "kind": "curiosity"},
 	"pewter_mug": {"title": "Pewter Mug", "text": "Smells faintly of last century.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
-	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity"},
+	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
+			"use": "Blow"},
 }
 
 var building: String = DEFAULT_BUILDING
@@ -391,6 +393,15 @@ func curiosities_found() -> int:
 		if ITEMS[id]["kind"] == "curiosity":
 			n += 1
 	return n
+
+
+## The first item in the inventory that can be used with the use key ("" = none).
+## (Later, with several usable items, the inventory can offer a choice.)
+func usable_item() -> String:
+	for id in items:
+		if ITEMS[id].has("use"):
+			return id
+	return ""
 
 
 func item_title(id: String) -> String:

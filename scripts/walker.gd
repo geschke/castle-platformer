@@ -25,10 +25,12 @@ const EDGE_RAY_DOWN := 24.0
 const FLOOR_MAX_ANGLE_DEG := 50.0
 const FLOOR_SNAP := 16.0
 const DEFEAT_TIME := 0.4            # squashed and fading, then removed
+const SCARED_SPEED_FACTOR := 1.6    # a scared walker runs away a bit faster
 
 var speed: float = 60.0              # set by the room (rolled from speed_min..speed_max)
 var _hurt: Area2D
 var _defeated: float = -1.0         # time since being defeated, -1 = alive
+var _scared: float = 0.0            # > 0: scared (posthorn), seconds left
 
 
 func _ready() -> void:
@@ -58,6 +60,16 @@ func _ready() -> void:
 	add_child(_hurt)
 
 
+## Posthorn: turns around and runs away a bit faster for a moment.
+func scare(seconds: float) -> void:
+	direction = -direction
+	_scared = seconds
+
+
+func is_scared() -> bool:
+	return _scared > 0.0
+
+
 func is_defeated() -> bool:
 	return _defeated >= 0.0
 
@@ -70,7 +82,8 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 
-	velocity.x = direction * speed
+	_scared = maxf(_scared - delta, 0.0)
+	velocity.x = direction * speed * (SCARED_SPEED_FACTOR if _scared > 0.0 else 1.0)
 	velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 	move_and_slide()
 	if is_on_floor() and (is_on_wall() or not _ground_ahead()):

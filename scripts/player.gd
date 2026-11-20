@@ -29,6 +29,11 @@ const ROPE_REGRAB_TIME := 0.25      # no grabbing right after letting go, otherw
 const ROPE_JUMP := Vector2(220, -380)  # jump off a rope to the side
 const ROPE_HANG := 65.0             # hands to feet while hanging: rope pictures 1231 px * 64/1215 (player_visual.gd)
 const LADDER_STEP_OFF := 16.0       # at the top of a ladder: walk this far sideways to let go
+# Posthorn (use key U): every enemy in the room gets a fright, no damage.
+const POSTHORN_SCARE_TIME := 2.0    # seconds the enemies are scared
+const POSTHORN_COOLDOWN := 6.0      # seconds until Arnold has breath again
+const POSTHORN_BUBBLE := "Ta-ta-ta-taaa!"
+const BUBBLE_TIME := 1.4            # seconds the speech bubble stays
 # Ramps (stairs inside a room, ramp.gd): walking up and down a slope counts as walking.
 const FLOOR_MAX_ANGLE_DEG := 50.0   # steeper than this is a wall (1:1 stairs = 45 degrees)
 const FLOOR_SNAP := 16.0            # px: stick to the slope going down (not while jumping)
@@ -52,6 +57,8 @@ var _invulnerable: float = 0.0       # enemies only; hazards and falls still cou
 var _falling: float = 0.0            # > 0: falling now or a moment ago (stomping counts)
 var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
 var _knockdown_stays_down: bool = false  # game over: no getting up
+var _horn_cooldown: float = 0.0
+var _bubble: Label
 
 
 func _ready() -> void:
@@ -59,6 +66,46 @@ func _ready() -> void:
 	floor_snap_length = FLOOR_SNAP
 	floor_stop_on_slope = true     # standing on a ramp: no sliding down
 	floor_constant_speed = true    # same speed up and down
+
+
+## Use key: uses the first usable item of the inventory (see GameState.usable_item()).
+## The effect lives here, one branch per item.
+func use_item() -> void:
+	match GameState.usable_item():
+		"posthorn":
+			blow_posthorn()
+
+
+## Ta-ta-ta-taaa: every enemy in the room is scared for a moment (no damage, no defeat).
+func blow_posthorn() -> bool:
+	if _horn_cooldown > 0.0:
+		GameState.toast.emit("Out of breath.")
+		return false
+	_horn_cooldown = POSTHORN_COOLDOWN
+	say(POSTHORN_BUBBLE)
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if enemy.has_method("scare") and not (enemy.has_method("is_defeated") and enemy.is_defeated()):
+			enemy.scare(POSTHORN_SCARE_TIME)
+	return true
+
+
+## Speech bubble above Arnold's head for BUBBLE_TIME seconds.
+func say(text: String) -> void:
+	if _bubble == null:
+		_bubble = Label.new()
+		_bubble.name = "Bubble"
+		_bubble.add_theme_font_size_override("font_size", 16)
+		_bubble.add_theme_color_override("font_outline_color", Color.BLACK)
+		_bubble.add_theme_constant_override("outline_size", 5)
+		_bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_bubble.size = Vector2(160, 24)
+		_bubble.position = Vector2(-80, -96)
+		add_child(_bubble)
+	_bubble.text = text
+	_bubble.modulate.a = 1.0
+	var tween := _bubble.create_tween()
+	tween.tween_interval(BUBBLE_TIME)
+	tween.tween_property(_bubble, "modulate:a", 0.0, 0.3)
 
 
 ## Falls deeper than this cost a life; the feather raises the limit.
@@ -186,6 +233,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_regrab = maxf(_regrab - delta, 0.0)
+	_horn_cooldown = maxf(_horn_cooldown - delta, 0.0)
+	if Input.is_action_just_pressed("use"):
+		use_item()
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	if _arrival_frames > 0:
 		_arrival_frames -= 1
