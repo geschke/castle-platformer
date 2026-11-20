@@ -79,10 +79,9 @@ const RIM_SHADER := preload("res://assets/characters/rim_light.gdshader")
 ## The rim is drawn into a buffer around the figure; this margin (source pixels) must cover it.
 const RIM_MARGIN := 400.0
 
-# --- Armor (placeholder until a real armor overlay exists) ---
-## Steel tint while Arnold wears armor (Color.WHITE = off).
-const ARMOR_TINT := Color(0.70, 0.78, 1.0)
-## When the armor takes damage: short bright flash.
+# --- Armor ---
+## With armor the puppet and the climbing pictures switch to assets/characters/armor/
+## (set_armored()). When the armor takes damage: short bright flash.
 const ARMOR_FLASH_TIME := 0.2
 const ARMOR_FLASH_COLOR := Color(2.2, 2.2, 2.2)  # values above 1 brighten
 
@@ -105,6 +104,15 @@ const TEXTURES := {
 	"rope_bent_tuck": preload("res://assets/characters/arnold_rope_bent_tuck.png"),
 	"rope_pull": preload("res://assets/characters/arnold_rope_pull.png"),
 }
+## The same pictures with armor (same canvas, size and anchors as their jacket twins).
+const TEXTURES_ARMOR := {
+	"climb_a": preload("res://assets/characters/armor/arnold_climb_a.png"),
+	"climb_b": preload("res://assets/characters/armor/arnold_climb_b.png"),
+	"rope_hang": preload("res://assets/characters/armor/arnold_rope_hang.png"),
+	"rope_bent": preload("res://assets/characters/armor/arnold_rope_bent.png"),
+	"rope_bent_tuck": preload("res://assets/characters/armor/arnold_rope_bent_tuck.png"),
+	"rope_pull": preload("res://assets/characters/armor/arnold_rope_pull.png"),
+}
 
 ## Puppet parts, drawn in this order (back to front). All share the 621 x 1226 canvas.
 const PART_TEXTURES := {
@@ -112,6 +120,13 @@ const PART_TEXTURES := {
 	"leg_near": preload("res://assets/characters/parts/arnold_leg_near.png"),
 	"body": preload("res://assets/characters/parts/arnold_body.png"),
 	"arm": preload("res://assets/characters/parts/arnold_arm.png"),
+}
+## Puppet parts with armor (same canvas and pivots).
+const PART_TEXTURES_ARMOR := {
+	"leg_far": preload("res://assets/characters/armor/parts/arnold_leg_far.png"),
+	"leg_near": preload("res://assets/characters/armor/parts/arnold_leg_near.png"),
+	"body": preload("res://assets/characters/armor/parts/arnold_body.png"),
+	"arm": preload("res://assets/characters/armor/parts/arnold_arm.png"),
 }
 ## Hip: the body squashes and stretches around this point.
 const HIP := Vector2(330, 925)
@@ -133,6 +148,7 @@ const ANCHORS := {
 
 var current: String = "side"   # picture shown: "side" = puppet (read by the smoke test)
 var _flash: float = 0.0
+var armored: bool = false      # armor pictures shown (read by the smoke test)
 var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
 var _sprite: Sprite2D
@@ -447,8 +463,24 @@ func flash() -> void:
 
 func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
-	var base := ARMOR_TINT if GameState.has_armor() else Color.WHITE
-	modulate = base.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME)
+	modulate = Color.WHITE.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME)
+	if GameState.has_armor() != armored:
+		set_armored(GameState.has_armor())
+
+
+## Puts the armor on or takes it off: swaps the pictures (only when it changes).
+func set_armored(on: bool) -> void:
+	armored = on
+	var parts := PART_TEXTURES_ARMOR if on else PART_TEXTURES
+	for part in joints:
+		(joints[part].get_child(0) as Sprite2D).texture = parts[part]
+	if current != "side":
+		_sprite.texture = textures()[current]
+
+
+## The single pictures (ladder, rope) for the current armor state.
+func textures() -> Dictionary:
+	return TEXTURES_ARMOR if armored else TEXTURES
 
 
 func _show(frame: String) -> void:
@@ -457,5 +489,5 @@ func _show(frame: String) -> void:
 	_parts.visible = puppet
 	_sprite.visible = not puppet
 	if not puppet:
-		_sprite.texture = TEXTURES[frame]
+		_sprite.texture = textures()[frame]
 		_sprite.position = -anchor_for(frame)

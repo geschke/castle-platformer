@@ -186,8 +186,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
-  `main._on_player_hurt` prüft die Rüstung vor den Leben. Anzeige: HUD „Armor 80%“, Stahlton und Aufblitzen
-  (`ARMOR_TINT`, `flash()` in `player_visual.gd`). Liegt in `test_hazards`, `test_stomp` und `room_03`.
+  `main._on_player_hurt` prüft die Rüstung vor den Leben. Anzeige: HUD „Armor 80%“, Aufblitzen bei Treffern
+  (`flash()`) und eigene Bilder: `player_visual.set_armored()` tauscht Puppenteile und Leiter-/Seilbilder gegen
+  `assets/characters/armor/` (`TEXTURES_ARMOR`, `PART_TEXTURES_ARMOR`, gleiche Leinwand, Pivots und Anker), nur wenn
+  sich `has_armor()` ändert. Liegt in `test_hazards`, `test_stomp` und `room_03`.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
   Spielstand) und Game Over (New Game, Load, Quit ohne Autosave; Esc schließt nicht).
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
@@ -1308,6 +1310,27 @@ Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, wei
 - Neuer Test (wie die anderen unter `tests/`): jeder Eintrag in `castle.pot` steht in `de.po` mit **nicht leerem** `msgstr` und denselben Platzhaltern (`%s`, `%d`, `%%`), und `de.po` hat keine Einträge, die nicht in `castle.pot` stehen. Außerdem: Sprache auf `de` setzen, `GameState.item_title("pie") == "Pastete"`, `tr("Resume") == "Weiter"`, danach zurück auf `en` (der Test lässt `user://settings.cfg` unangetastet).
 - Per Hand: beide Sprachen durchspielen (Menüs, HUD, Inventar, Karte, Türhinweise, Toasts), Umlaute, ß, Anführungszeichen „“, – und … im Schriftbild prüfen, und ob die längeren deutschen Texte (Pausenmenü, Türhinweise, Inventarzeilen, Toasts, Sprechblasen) überall in die Box passen oder umbrechen.
 - Dev-Texte (Testräume, Warnungen) bleiben englisch und ändern sich nicht.
+
+## Rüstung sichtbar machen (erledigt, 20.11.2026, siehe Architektur „Rüstung“)
+
+Bisher wird Arnold mit Rüstung nur dunkler getönt (`ARMOR_TINT` in `player_visual.gd`). Das fliegt raus: Es gibt jetzt echte Rüstungs-Grafiken, von Ralf abgenommen. Sie liegen unter `assets/characters/armor/` und haben dieselbe Leinwand, Größe und Ankerpunkte wie ihre Jacken-Zwillinge, ersetzen also 1:1 die Texturen:
+
+| Jacke | Rüstung |
+|---|---|
+| `characters/parts/arnold_{body,arm,leg_near,leg_far}.png` | `characters/armor/parts/arnold_{body,arm,leg_near,leg_far}.png` |
+| `characters/arnold_climb_a.png`, `_b.png` | `characters/armor/arnold_climb_a.png`, `_b.png` |
+| `characters/arnold_rope_{hang,bent,bent_tuck,pull}.png` | `characters/armor/arnold_rope_{hang,bent,bent_tuck,pull}.png` |
+| `characters/arnold_side_64.png`, `_96.png`, `_full.png` | `characters/armor/arnold_side_64.png`, `_96.png`, `_full.png` (nur falls irgendwo noch verwendet, z. B. Inventar/Vorschau) |
+
+**Umsetzung in `player_visual.gd`:**
+1. Zweite Tabellen `TEXTURES_ARMOR` und `PART_TEXTURES_ARMOR` (per `preload`, gleiche Schlüssel wie `TEXTURES`/`PART_TEXTURES`). Pivots, `ANCHORS` und `HIP` bleiben unverändert.
+2. `ARMOR_TINT` und die Tönung in `_process` entfernen. Der Treffer-Blitz (`ARMOR_FLASH_*`) bleibt: `modulate = Color.WHITE.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME)`.
+3. Rüstung an/aus: In `_process` (oder über ein Signal von `GameState`) merken, ob `GameState.has_armor()` sich geändert hat, und nur dann umschalten: `sprite.texture` der vier Puppenteile neu setzen, und das aktuelle Einzelbild (`_sprite.texture`) mit der passenden Tabelle neu setzen. Nicht jeden Frame Texturen zuweisen.
+4. Der Seil-Zyklus bleibt unverändert (alle vier Posen), die Rüstungsbilder gibt es für alle vier. `frame_for` ändert sich nicht, nur die Texturtabelle richtet sich nach dem Rüstungszustand.
+
+**Tests** (zu den bestehenden `frame_for`-Tests ergänzen): `frame_for` bleibt unverändert; alle Schlüssel von `TEXTURES` stehen auch in `TEXTURES_ARMOR` , alle vier Puppenteile in `PART_TEXTURES_ARMOR`; Rüstungsbilder haben dieselbe Größe wie ihre Jacken-Zwillinge (Rüstung-Leiter 641x1196, Seil 501x1236, Teile 621x1226); beim Rüstungswechsel bleibt `current` unverändert.
+
+Lizenz: Zeilen sind in `assets/LICENSE-ASSETS.md` schon eingetragen, die Herkunft steht in `tools/art/armor/README.md`.
 
 ## Nächste Schritte
 

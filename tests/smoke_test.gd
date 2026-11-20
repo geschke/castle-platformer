@@ -762,6 +762,18 @@ func test_armor(player: CharacterBody2D) -> void:
 	check(game_state.is_collected("test_stomp/Armor"), "the armor is stored as taken")
 	await frames(2)
 	check(stats_text().contains("Armor 100%"), "HUD shows the armor ('%s')" % stats_text())
+	var visual: Node = player.get_node("Visual")
+	var body_sprite: Sprite2D = visual.joints["body"].get_child(0)
+	check(visual.armored and body_sprite.texture == visual.PART_TEXTURES_ARMOR["body"]
+			and visual.modulate == Color.WHITE, "Arnold wears the armor pictures (no tint)")
+	var shown: String = visual.current
+	visual._show("climb_b")
+	visual.set_armored(false)
+	check(visual.current == "climb_b" and visual._sprite.texture == visual.TEXTURES["climb_b"],
+			"taking it off swaps the climbing picture too, the frame stays")
+	visual.set_armored(true)
+	check(visual.current == "climb_b" and visual._sprite.texture == visual.TEXTURES_ARMOR["climb_b"], "and back")
+	visual._show(shown)
 
 	print("== Armor: light hits wear it down")
 	var lives: int = game_state.lives
@@ -774,6 +786,7 @@ func test_armor(player: CharacterBody2D) -> void:
 	check(not game_state.has_armor() and game_state.lives == lives, "after 5 hits the armor is used up")
 	await frames(2)
 	check(not stats_text().contains("Armor"), "HUD no longer shows the armor")
+	check(not visual.armored and body_sprite.texture == visual.PART_TEXTURES["body"], "Arnold is back in his jacket")
 	await enemy_hit(player, false)
 	check(game_state.lives == lives - 1, "without armor a hit costs a life again")
 
@@ -955,6 +968,16 @@ func test_mechanics(player: CharacterBody2D) -> void:
 func test_visual(player: CharacterBody2D) -> void:
 	print("== Arnold visual")
 	var pv: GDScript = load("res://scripts/player_visual.gd")
+	var armor_ok := true
+	for name in pv.TEXTURES:
+		var tex: Texture2D = pv.TEXTURES_ARMOR.get(name)
+		armor_ok = armor_ok and tex != null and tex.get_size() == pv.TEXTURES[name].get_size()
+	for name in pv.PART_TEXTURES:
+		var tex: Texture2D = pv.PART_TEXTURES_ARMOR.get(name)
+		armor_ok = armor_ok and tex != null and tex.get_size() == Vector2(621, 1226)
+	check(armor_ok and pv.TEXTURES_ARMOR["climb_a"].get_size() == Vector2(641, 1196)
+			and pv.TEXTURES_ARMOR["rope_hang"].get_size() == Vector2(501, 1236),
+			"every picture has an armor twin of the same size")
 	for name in ["climb_a", "climb_b", "rope_hang", "rope_bent", "rope_bent_tuck", "rope_pull"]:
 		var tex: Texture2D = pv.TEXTURES.get(name)
 		check(tex != null and tex.get_height() > 1000, "texture '%s' loads" % name)
