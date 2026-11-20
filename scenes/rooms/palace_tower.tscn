@@ -75,6 +75,7 @@ position = Vector2(256, 480)
 script = ExtResource("8_qi1ss")
 size = Vector2(32, 160)
 lever = "palace_ballroom/Lever"
+style = "lattice"
 
 [node name="Doors" type="Node2D" parent="." unique_id=691828182]
 

@@ -27,7 +27,7 @@ tone: light
 ##############_________##########H######
 ##############_________##########H######
 door ToTreasury at=2,19 target=room_03/from_tower key=blue label="Treasury"
-gate TowerGate at=8,15 size=1,5 lever=palace_ballroom/Lever
+gate TowerGate at=8,15 size=1,5 lever=palace_ballroom/Lever style=lattice
 ladder LadderToGallery at=33,21 down=palace_gallery/from_tower
 spawn from_gallery at=33,21
 spawn from_treasury at=4,19

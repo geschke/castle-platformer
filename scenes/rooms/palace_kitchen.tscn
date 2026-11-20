@@ -45,6 +45,7 @@ position = Vector2(1088, 384)
 script = ExtResource("4_pqrv1")
 size = Vector2(32, 96)
 required_item = "meat_hook"
+style = "grid"
 
 [node name="Doors" type="Node2D" parent="." unique_id=2079044992]
 

@@ -15,16 +15,29 @@ extends StaticBody2D
 ## A gate without a lever that is pried open with this tool (E in front of it). It then
 ## stays open: its own id "<room_id>/<node name>" is switched on in GameState.switches.
 @export var required_item: String = ""
+## Look: "bars" = vertical bars (drawn), "lattice" = forged diamonds, "grid" = square grid
+## (both tile a picture from assets/doors over the area).
+@export_enum("bars", "lattice", "grid") var style: String = "bars":
+	set(value):
+		style = value
+		_tile = tile_texture(value)
+		queue_redraw()
 
 const PRY_REACH := 40.0   # how far in front of the gate E works
 
 const MOVE_TIME := 0.5
 const BAR_SPACING := 10.0
+## Tiles for lattice/grid: _2x pictures drawn at half size, seamless in both directions.
+const TILE_PATH := "res://assets/doors/gate_%s_2x.png"
+const FRAME_WIDTH := 3.0   # iron frame left and right (lattice/grid)
+
+static var _tiles := {}    # style -> Texture2D or null, loaded once
 
 var _shape: CollisionShape2D
 var _open_amount: float = 0.0   # 0 = closed, 1 = open (drawing)
 var _want_open: bool = false
 var _player_near: bool = false
+var _tile: Texture2D       # lattice/grid picture, null = bars
 
 
 func _ready() -> void:
@@ -154,6 +167,15 @@ func _draw() -> void:
 	var h := size.y * (1.0 - _open_amount)
 	if h <= 1.0:
 		return
+	if _tile != null:
+		_draw_tiles(_tile, h)
+		draw_rect(Rect2(0, 0, FRAME_WIDTH, h), iron)
+		draw_rect(Rect2(size.x - FRAME_WIDTH, 0, FRAME_WIDTH, h), iron)
+		var px := BAR_SPACING / 2.0
+		while px < size.x:
+			draw_colored_polygon(PackedVector2Array([Vector2(px - 3, h - 2), Vector2(px + 3, h - 2), Vector2(px, h + 5)]), light)
+			px += BAR_SPACING
+		return
 	var x := BAR_SPACING / 2.0
 	while x < size.x:
 		draw_line(Vector2(x, 0), Vector2(x, h), light, 3.0)
@@ -163,3 +185,30 @@ func _draw() -> void:
 	while y < h - 6.0:
 		draw_line(Vector2(0, y), Vector2(size.x, y), iron, 4.0)
 		y += 28.0
+
+
+## The tile picture of a look (null for bars or a missing file), loaded once and not inside
+## _draw() (a first load there while the room is being built drew the area white).
+static func tile_texture(look: String) -> Texture2D:
+	if not _tiles.has(look):
+		var path := TILE_PATH % look
+		_tiles[look] = load(path) if look != "bars" and ResourceLoader.exists(path) else null
+	return _tiles[look]
+
+
+## Tiles the picture over the visible part (height h): anchored at the bottom edge (it slides
+## up with the gate), cut off at the top and on the right.
+func _draw_tiles(tile: Texture2D, h: float) -> void:
+	var src := tile.get_size()          # _2x pixels
+	var t := src / 2.0                  # size on screen
+	var bottom := h
+	while bottom > 0.0:
+		var top := maxf(bottom - t.y, 0.0)
+		var x := 0.0
+		while x < size.x:
+			var w := minf(t.x, size.x - x)
+			var dest := Rect2(x, top, w, bottom - top)
+			var region := Rect2(0, (t.y - (bottom - top)) * 2.0, w * 2.0, (bottom - top) * 2.0)
+			draw_texture_rect_region(tile, dest, region)
+			x += t.x
+		bottom -= t.y

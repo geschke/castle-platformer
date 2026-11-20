@@ -2284,6 +2284,56 @@ func test_posthorn(player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+func test_door_looks() -> void:
+	print("== Door and gate looks")
+	var door_script: Script = load("res://scripts/door.gd")
+	var styles: Dictionary = door_script.door_styles()
+	var files_ok := true
+	for id in styles:
+		for suffix in ["", "_2x", "_open", "_open_2x"]:
+			files_ok = files_ok and ResourceLoader.exists("res://assets/doors/door_%s%s.png" % [id, suffix])
+		files_ok = files_ok and styles[id].has("lock")
+	check(styles.size() == 11 and files_ok, "every door look in doors.json has its 4 pictures and a lock (%d)" % styles.size())
+	var stable := true
+	var picks := {}
+	for i in 60:
+		var pick: String = door_script.style_for("auto", "palace_gallery", "Door%d" % i)
+		stable = stable and pick == door_script.style_for("auto", "palace_gallery", "Door%d" % i) and styles.has(pick)
+		picks[pick] = true
+	check(stable and picks.size() >= 6 and door_script.style_for("iron_cross", "a", "b") == "iron_cross",
+			"auto picks a stable look, explicit looks are kept (%d different)" % picks.size())
+	game_state.reset("beginner")
+	await main._transition("palace_gallery", "from_hall", false, false)
+	var all_ok := true
+	for door in main.room.get_node("Doors").get_children():
+		if door.kind == "door":
+			all_ok = all_ok and styles.has(door._style)
+			door.queue_redraw()
+	await frames(2)
+	check(all_ok, "every door in the gallery has a look and draws")
+	var key_door: Node = null
+	for door in main.room.get_node("Doors").get_children():
+		if door.kind == "door" and door.required_key != "":
+			key_door = door
+	check(key_door != null and key_door._is_locked(), "the gallery has a locked key door (%s)" % key_door.name)
+	game_state.add_key(key_door.required_key)
+	game_state.unlock_door(key_door._door_id())
+	key_door.queue_redraw()
+	await frames(2)
+	check(not key_door._is_locked() and door_script.door_texture(key_door._style, true) != null
+			and door_script.door_texture(key_door._style, true) != door_script.door_texture(key_door._style, false),
+			"an unlocked key door has its own open picture")
+	for st in ["lattice", "grid"]:
+		check(ResourceLoader.exists("res://assets/doors/gate_%s_2x.png" % st), "gate tile %s exists" % st)
+	await main._transition("test_mechanics", "from_hazards", false, false)
+	var looks := []
+	for gate in main.room.get_node("Mechanics").get_children():
+		if "style" in gate and gate.has_method("pry"):
+			looks.append(gate.style)
+	await frames(2)
+	check("bars" in looks and "lattice" in looks and "grid" in looks, "the mechanics room shows all three gate looks %s" % [looks])
+
+
 func _pause_event() -> InputEvent:
 	var ev := InputEventAction.new()
 	ev.action = "pause"
@@ -2499,6 +2549,7 @@ func _run() -> void:
 	await test_feather(player)
 	await test_ramps(player)
 	await test_posthorn(player)
+	await test_door_looks()
 
 	print()
 	print("== No engine or script errors during the run")

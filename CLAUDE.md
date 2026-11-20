@@ -43,6 +43,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Kamera und kein Scrolling, (0, 0) ist die linke obere Bildschirmecke. Der Smoke-Test prüft, dass jeder Raum passt.
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
   (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
+  Aussehen: `style` = eine der 11 Ids aus `assets/doors/doors.json` (nur Einträge mit `lock`, die Datei beschreibt auch
+  die Gitterkacheln) oder `auto` (stabil aus `hash(room_id/Knotenname)`). Gezeichnet `door_<id>_2x.png` mit halber
+  Größe; hatte die Tür ein Schloss (Schlüssel oder `required_item`) und ist offen, das Bild `_open`. Schlüsseltür:
+  Schild in der Schlüsselfarbe an der `lock`-Position und `KEY_TINT` 15 % Farbstich. Werkzeugtür: Medaillon an der
+  `lock`-Position, vernagelt: Bretter. Treppen unverändert. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
+  wurde das Gitter sonst weiß), sondern in `_ready()`/Setter.
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.
 - Dinge im Raum (Türen, Schlüssel, Geheimgänge) identifizieren sich über `<room_id>/<Knotenname>`.
@@ -198,7 +204,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `"<room_id>/<Knotenname>"` für einen Hebel in einem anderen Raum. `open_when_on = false` kehrt die Logik um.
   Beim Betreten stehen sie ohne Animation richtig. Ein schließendes Gitter wartet, solange die Figur darunter steht.
   Hochgeklappte Zugbrücke ist nur Deko (keine Kollision), begehbar erst, wenn sie ganz unten liegt.
-  Knoten im Raum unter `Mechanics`.
+  Knoten im Raum unter `Mechanics`. Gitter-Aussehen `style`: `bars` (Stäbe, gezeichnet), `lattice` (Rauten) und `grid`
+  (Rechteckgitter) kacheln `assets/doors/gate_<style>_2x.png` mit halber Größe, an der Unterkante verankert. Stadtschloss:
+  Turm `lattice`, Küchennische `grid`; `test_mechanics` zeigt alle drei.
 - **Karte** (`map_view.gd`, CanvasLayer `Map` in `main.tscn`, Tab / Controller Back, Esc schließt; pausiert das Spiel,
   HUD ist so lange aus): Jeder Raum hat `map_cell` (Vector2i, Seitenansicht: x nach rechts, **y = -1 ist ein Stockwerk
   höher**, eigenes Koordinatensystem pro Gebäude). Die Karte zeigt nur besuchte Räume
@@ -1118,7 +1126,7 @@ Kopf nach oben gekippt, wippt beim Gehen (steckt schon in den Phasen). Ein Lindw
   Gefahrenfläche `HURT_INSET` so lassen, damit die Fläche knapp unter dem Kopf bleibt (fair, der Kopf ragt harmlos nach oben). Raum-Höhe: der Läufer muss unter 2 Kacheln passen (36 px, ok).
 - Smoke-Test: Läufer-Szene lädt mit beiden Varianten, Rampen-Test bleibt grün. Neu erzeugen: `python tools/art/draw_walkers.py assets/enemies` (Ausgabeordner ist ein Parameter).
 
-### Türen und Gitter: Grafik (Auftrag, Entscheidung von Ralf 20.11.2026)
+### Türen und Gitter: Grafik (erledigt, 20.11.2026, siehe Architektur „Türen“ und „Hebel“)
 
 Bisher sind Türen ein braunes Rechteck. Jetzt gibt es **11 Türvarianten** (Ralf wollte ca. 10, Abwechslung im Schloss) in `assets/doors/`,
 je als `door_<id>.png` (48×80, so groß wie die Tür), `door_<id>_2x.png` (96×160, zum Anzeigen mit Skalierung 0,5 und linearem Filter),
