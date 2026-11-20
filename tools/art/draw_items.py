@@ -376,10 +376,59 @@ def pewter_mug(a):
     a.paint(a.rrect(15, 25, 28, 2, 1), mat((98, 104, 114)), 0.6)
 
 
+def firewood(a):
+    # three damp logs, a bit mossy, cut ends visible
+    logs = [((10, 44), (46, 36), 11), ((14, 30), (50, 24), 11), ((6, 54), (52, 52), 11)]
+    bark = mat((96, 68, 48))
+    for p0, p1, w in (logs[2], logs[0], logs[1]):
+        a.add(a.strip([p0, p1], w), bark)
+        a.paint(a.strip([(p0[0] + 6, p0[1] - 2), (p1[0] - 4, p1[1] - 3)], 1.2, False), mat((60, 42, 32)), 0.7)
+        a.add(a.ellipse(p1, (4.2, w / 2), 0), mat((200, 160, 108)))
+        a.paint(a.ellipse(p1, (2.4, w / 2 - 3), 0), mat((176, 132, 84)), 0.8)
+        a.paint(a.circle((p1[0], p1[1]), 0.9), mat((130, 90, 54)), 0.9)
+    moss = mat((84, 118, 60))
+    for x, y, r in ((22, 38, 3.4), (33, 42, 2.6), (40, 30, 3.0), (20, 26, 2.2), (30, 52, 2.4)):
+        a.paint(a.ellipse((x, y), (r * 1.4, r), 20), moss, 0.9)
+    a.paint(a.circle((30, 47), 1.1), mat((190, 190, 200)), 0.5)
+
+
+def lighter(a):
+    body = mat((196, 48, 48))
+    a.add(a.rrect(20, 24, 24, 34, 5), body)
+    a.paint(a.rrect(23, 28, 5, 24, 2), mat((236, 120, 110)), 0.55)
+    a.paint(a.rrect(20, 44, 24, 3, 0), mat((240, 240, 240)), 0.35)
+    a.add(a.rrect(22, 14, 20, 13, 3), STEEL)
+    a.add(a.rrect(28, 6, 8, 9, 2), mat((120, 124, 136)))
+    a.paint(a.circle((32, 10), 2.2), (60, 56, 60), 0.9)
+    a.add(a.circle((46, 12), 3.8), STEEL)
+    a.paint(a.circle((46, 12), 1.5), (70, 66, 70), 1.0)
+    a.paint(a.strip([(40, 20), (46, 14)], 1.6, False), (90, 86, 90), 0.8)
+
+
+def fuel_can(a):
+    red = mat((184, 40, 36))
+    a.add(a.rrect(10, 14, 44, 46, 5), red)
+    # handle opening, spout, cap
+    a.paint(a.rrect(20, 18, 16, 8, 3), (20, 16, 18), 1.0)
+    a.add(a.rrect(18, 6, 20, 9, 3), red)
+    a.add(a.strip([(44, 16), (52, 8)], 8), mat((236, 190, 52)))
+    a.add(a.circle((52, 8), 5.0), mat((236, 190, 52)))
+    a.paint(a.circle((52, 8), 2.0), (60, 50, 20), 0.8)
+    # embossed X and rim
+    for p0, p1 in (((14, 32), (50, 56)), ((50, 32), (14, 56))):
+        a.paint(a.strip([p0, p1], 2.0, False), mat((140, 28, 26)), 0.8)
+    a.paint(a.rrect(12, 30, 40, 2.2, 0), mat((140, 28, 26)), 0.8)
+    a.paint(a.rrect(12, 16, 3, 40, 0), mat((226, 100, 88)), 0.5)
+    a.add(a.rrect(24, 34, 16, 12, 2), mat((244, 232, 120)), outline=False, bevel=False)
+    a.paint(a.poly([(32, 36), (37, 44), (27, 44)]), (40, 30, 24), 0.9)
+    a.paint(a.rrect(31.2, 39, 1.6, 3, 0), (244, 232, 120), 1.0)
+    a.paint(a.circle((32, 43.2), 0.9), (244, 232, 120), 1.0)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
-                                 pewter_mug)}
+                                 pewter_mug, firewood, lighter, fuel_can)}
 
 
 def main(out_dir, ids):

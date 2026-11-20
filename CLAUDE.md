@@ -150,6 +150,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   rückwärts (Uhr läuft zurück, `fposmod`), die Spinne zieht sich um `SCARE_LIFT` ihres Weges hoch. Kein Schaden, kein
   Besiegen. `POSTHORN_SCARE_TIME` 2 s, danach `POSTHORN_COOLDOWN` 6 s („Out of breath.“). Liegt einmal im Spiel, in der
   dunklen Ecke des Weinkellers (Kuriosität, zählt mit).
+- **Kamin** (Gag, `fireplace.gd`, `scenes/fireplace.tscn`, Area2D ohne Kollision, Ursprung Mitte unten, E): Zustände
+  `empty`/`wood`/`lit` in `GameState.fitted` (`<room_id>/<Knotenname>#wood`, `#lit`). Holz (`firewood`, verbraucht)
+  legt man ein, das Feuerzeug (`lighter`, bleibt) klickt nur, mit Benzin (`fuel_can`, verbraucht) Stichflamme
+  (`fire_burst_*`, einmal) und danach Flammen-Schleife und additiver Schein (`fire_glow.png`). Entscheidung als reine
+  Funktion `interact_result()`. Bilder in `assets/props/`. Liegt bisher nur im Testraum `test_hearth` (#97, Tür
+  „Fireplace“ rechts in `test_ramp`), Platzierung in echten Räumen entscheidet Ralf.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -238,8 +244,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Eine Tür mit `dev_only = true` gibt es nur im Debug-Build (im Release entfernt sie sich, die Karte lässt sie weg).
   Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein
   eigenes Spiel, auch die Testräume erreicht man nur über die Gebäude-Wahl.
-- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp`, `test_mechanics` und
-  `test_ramp` (Greybox, Gebäude `test`, Nummern 90 bis 96; `test_ramp` über die Tür „Ramp“ links in `test_climb_upper`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
+- Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp`, `test_mechanics`,
+  `test_ramp` und `test_hearth` (Greybox, Gebäude `test`, Nummern 90 bis 97; `test_ramp` über die Tür „Ramp“ links in
+  `test_climb_upper`, `test_hearth` über die Tür „Fireplace“ rechts in `test_ramp`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
   Start in `test_climb_upper` (#91, Spawn `start`). Von dort
   Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
   „Stomp“) und die Leiter hinunter nach `test_climb` (#90), dort Tür „Enemies“
@@ -1203,7 +1210,7 @@ Die Spinne (`spider.gd`) ist bisher aus Kreisen und Linien in `_draw()` gebaut. 
 5. Posthorn-Verhalten (`scare`, hochziehen) und Verhalten bei Berührung unverändert.
 6. Smoke-Test: alle drei Varianten in einem Raum, Fallen, Warten, Hochziehen, kein Parse-Fehler.
 
-## Kamin-Gag: Holz, Feuerzeug, Benzin und ein Eichhörnchen (Auftrag, Entscheidung von Ralf 20.11.2026)
+## Kamin-Gag: Holz, Feuerzeug, Benzin und ein Eichhörnchen (Auftrag, Entscheidung von Ralf 20.11.2026; Kamin erledigt 20.11.2026, siehe Architektur „Kamin“)
 
 Ein kleiner Spaß, Ralfs Idee (das Eichhörnchen ist dabei kein Gegner, aber Draufspringen kostet ein Leben, siehe unten): In einem Raum steht ein gemauerter Kamin. Irgendwo liegt Holz, in einem anderen Raum ein Feuerzeug, in einem dritten ein Benzinkanister. Das Holz ist feucht und brennt nicht. Erst mit Benzin gibt es eine Stichflamme und danach brennt das Feuer weiter. Das Ganze bringt nichts, es gibt nur Sprüche und Effekte. Dazu sitzt irgendwo in einer Raumecke ein Eichhörnchen (ebenfalls reiner Gag). Alle Grafiken sind fertig und von Ralf abgenommen.
 

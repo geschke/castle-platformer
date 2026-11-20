@@ -74,6 +74,11 @@ const ITEMS := {
 			"missing": "Stuck. Something hooked might pry it open.", "fit": "You pry it open with the meat hook."},
 	"lantern": {"title": "Lantern", "text": "Makes dark rooms less dark. Physics.", "kind": "tool"},
 	"feather": {"title": "Feather", "text": "Light as a feather. Your landings, too. Mostly.", "kind": "tool"},
+	# Fireplace gag (fireplace.gd): wood, lighter and fuel make a fire that does nothing.
+	"firewood": {"title": "Firewood", "text": "Damp. It has been lying in a castle, after all.", "kind": "tool",
+			"missing": "A fireplace without wood. Cosy, in theory.", "fit": "You stack the firewood.", "consumed": true},
+	"lighter": {"title": "Lighter", "text": "Still works. Unlike most things here.", "kind": "tool"},
+	"fuel_can": {"title": "Fuel Can", "text": "Smells like a bad idea.", "kind": "tool", "consumed": true},
 	# Parts: assemble by themselves once all are found (RECIPES).
 	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
 	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},

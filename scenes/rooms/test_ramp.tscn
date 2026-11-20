@@ -78,10 +78,19 @@ target_room = "test_climb_upper"
 target_spawn = "from_ramp"
 label = "Upper Floor"
 
+[node name="ToHearth" parent="Doors" instance=ExtResource("5")]
+position = Vector2(1200, 640)
+target_room = "test_hearth"
+target_spawn = "from_ramp"
+label = "Fireplace"
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_upper" type="Marker2D" parent="Spawns"]
 position = Vector2(140, 640)
+
+[node name="from_hearth" type="Marker2D" parent="Spawns"]
+position = Vector2(1200, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 60.0

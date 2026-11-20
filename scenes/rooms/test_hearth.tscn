@@ -1,0 +1,72 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/fireplace.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="5"]
+
+[node name="TestHearth" type="Node2D"]
+script = ExtResource("1")
+room_id = "test_hearth"
+room_title = "Test: Fireplace"
+room_number = 97
+map_cell = Vector2i(-1, 2)
+building = "test"
+
+[node name="Solids" type="Node2D" parent="."]
+
+[node name="Floor" parent="Solids" instance=ExtResource("2")]
+position = Vector2(0, 640)
+size = Vector2(1280, 80)
+
+[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+size = Vector2(32, 640)
+
+[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+position = Vector2(1248, 0)
+size = Vector2(32, 640)
+
+[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+size = Vector2(1280, 32)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Fireplace" parent="Props" instance=ExtResource("4")]
+position = Vector2(704, 640)
+
+[node name="Items" type="Node2D" parent="."]
+
+[node name="Firewood" parent="Items" instance=ExtResource("5")]
+position = Vector2(256, 616)
+item_id = "firewood"
+
+[node name="Lighter" parent="Items" instance=ExtResource("5")]
+position = Vector2(352, 616)
+item_id = "lighter"
+
+[node name="FuelCan" parent="Items" instance=ExtResource("5")]
+position = Vector2(448, 616)
+item_id = "fuel_can"
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="ToRamp" parent="Doors" instance=ExtResource("3")]
+position = Vector2(80, 640)
+target_room = "test_ramp"
+target_spawn = "from_hearth"
+label = "Ramps"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_ramp" type="Marker2D" parent="Spawns"]
+position = Vector2(150, 640)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 80.0
+offset_right = 860.0
+offset_bottom = 140.0
+theme_override_font_sizes/font_size = 16
+text = "Fireplace gag: E at the fireplace in every state. Firewood first, then the lighter (damp: only clicks),
+then the fuel can for a flash fire. Afterwards it just burns. In real rooms the three items lie in different rooms."

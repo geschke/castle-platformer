@@ -2286,6 +2286,59 @@ func test_posthorn(player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+func test_fireplace(player: CharacterBody2D) -> void:
+	print("== Fireplace gag")
+	var fp_script: Script = load("res://scripts/fireplace.gd")
+	check(fp_script.interact_result("empty", false, true, true)["text"] == "A fireplace. Cold and empty.",
+			"empty without wood: cold and empty")
+	check(fp_script.interact_result("wood", false, false, true)["text"].begins_with("Gasoline with no spark"),
+			"fuel without a lighter: no spark")
+	check(fp_script.interact_result("lit", true, true, true)["use"] == "", "a burning fireplace uses nothing")
+	var props_ok := true
+	for id in ["fireplace", "fireplace_wood", "fireplace_burnt", "fire_0", "fire_3", "fire_burst_0", "fire_burst_5"]:
+		props_ok = props_ok and fp_script.prop(id) != null
+	check(props_ok, "the fireplace pictures load")
+
+	game_state.reset("beginner")
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(5)
+	var fp: Node = main.room.get_node("Props/Fireplace")
+	fp.interact()
+	check(fp.state() == "empty" and main.hud._toast.text == "A fireplace. Cold and empty.", "empty: nothing happens")
+	for item in ["Firewood", "Lighter", "FuelCan"]:
+		await place(player, main.room.get_node("Items/" + item).global_position + Vector2(0, 24))
+	check(game_state.has_item("firewood") and game_state.has_item("lighter") and game_state.has_item("fuel_can"),
+			"firewood, lighter and fuel can picked up")
+	game_state.items.erase("lighter")
+	game_state.items.erase("fuel_can")
+	fp.interact()
+	check(fp.state() == "wood" and not game_state.has_item("firewood") and main.hud._toast.text == "You stack the firewood.",
+			"the firewood goes in and leaves the inventory")
+	fp.interact()
+	check(main.hud._toast.text == "Nothing to light it with.", "without a lighter: nothing to light it with")
+	game_state.add_item("lighter")
+	fp.interact()
+	check(fp.state() == "wood" and main.hud._toast.text == "Click. Click. The wood is damp.", "the lighter only clicks")
+	game_state.add_item("fuel_can")
+	fp.interact()
+	check(fp.state() == "lit" and fp.is_bursting() and not game_state.has_item("fuel_can")
+			and game_state.has_item("lighter"), "fuel and lighter: flash fire, the fuel is used, the lighter kept")
+	check(player.get_node_or_null("Bubble") != null and player.get_node("Bubble").text == "Probably not my best idea.",
+			"Arnold comments on it")
+	await frames(45)
+	check(fp.state() == "lit" and not fp.is_bursting(), "after the flash fire it just burns")
+	fp.interact()
+	check(main.hud._toast.text == "Warm. That's all it does.", "a burning fireplace is just warm")
+	var data: Dictionary = game_state.to_dict()
+	game_state.reset("beginner")
+	game_state.from_dict(data)
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(3)
+	fp = main.room.get_node("Props/Fireplace")
+	check(fp.state() == "lit" and not fp.is_bursting(), "a loaded fireplace burns again, without a flash fire")
+	check(main.room.get_node_or_null("Items/Lighter") == null, "picked up items stay gone")
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -2569,6 +2622,7 @@ func _run() -> void:
 	await test_posthorn(player)
 	await test_door_looks()
 	test_key_coin_looks()
+	await test_fireplace(player)
 
 	print()
 	print("== No engine or script errors during the run")
