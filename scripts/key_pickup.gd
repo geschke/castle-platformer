@@ -4,6 +4,11 @@ extends Area2D
 ## One of GameState.KEY_COLORS.
 @export var key_color: String = "red"
 
+const KEY_PATH := "res://assets/items/key_%s_2x.png"   # 48 x 72, center = origin, drawn at half size
+const KEY_SIZE := Vector2(24, 36)
+
+static var _textures := {}   # color -> Texture2D or null (loaded once)
+
 
 func _ready() -> void:
 	collision_layer = 0
@@ -13,6 +18,8 @@ func _ready() -> void:
 	if GameState.is_collected(_item_id()):
 		queue_free()
 		return
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	key_texture(key_color)   # load here, not for the first time inside _draw()
 	body_entered.connect(_on_body_entered)
 
 
@@ -35,11 +42,25 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _draw() -> void:
-	draw_key(self, Vector2.ZERO, GameState.key_color(key_color), 1.0)
+	draw_key(self, Vector2.ZERO, key_color, 1.0)
+
+
+## Picture of a key color (null if there is none, e.g. a new color: then lines are drawn).
+static func key_texture(color: String) -> Texture2D:
+	if not _textures.has(color):
+		var path := KEY_PATH % color
+		_textures[color] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[color]
 
 
 ## The key symbol, also used by the HUD and the inventory (center at pos, k = scale).
-static func draw_key(canvas: CanvasItem, pos: Vector2, c: Color, k: float) -> void:
+## The canvas should use linear filtering (the picture is drawn at half size).
+static func draw_key(canvas: CanvasItem, pos: Vector2, color: String, k: float) -> void:
+	var tex := key_texture(color)
+	if tex != null:
+		canvas.draw_texture_rect(tex, Rect2(pos - KEY_SIZE * k / 2.0, KEY_SIZE * k), false)
+		return
+	var c := GameState.key_color(color)
 	var w := 3.0 * k
 	canvas.draw_arc(pos + Vector2(0, -8) * k, 7.0 * k, 0.0, TAU, 20, c, w)
 	canvas.draw_line(pos + Vector2(0, -1) * k, pos + Vector2(0, 16) * k, c, w)

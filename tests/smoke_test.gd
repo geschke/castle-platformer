@@ -285,11 +285,13 @@ func settle() -> void:
 	await wait_idle()
 
 
+## The HUD stats line: all labels in a row (the coin count follows the coin icon).
 func stats_text() -> String:
+	var text := ""
 	for child in main.hud._keys_box.get_children():
 		if child is Label and not child.is_queued_for_deletion():
-			return child.text
-	return ""
+			text += child.text
+	return text
 
 
 func test_rules(player: CharacterBody2D) -> void:
@@ -301,7 +303,7 @@ func test_rules(player: CharacterBody2D) -> void:
 	check(game_state.coins == 2, "two coins collected (%d)" % game_state.coins)
 	check(game_state.is_collected("test_hazards/Coin1"), "coin is marked as collected")
 	await frames(2)
-	check(stats_text().begins_with("Lives: 5    Coins: 2"), "HUD shows lives and coins ('%s')" % stats_text())
+	check(stats_text().begins_with("Lives: 5    2    "), "HUD shows lives and coins ('%s')" % stats_text())
 	await main._transition("test_hazards", "from_upper", false, false)
 	var coin: Node = main.room.get_node_or_null("Items/Coin1")
 	check(coin == null or coin.is_queued_for_deletion(), "collected coin does not reappear")
@@ -1294,7 +1296,7 @@ func test_inventory(player: CharacterBody2D) -> void:
 	await frames(5)
 	var icons := 0
 	for child in main.hud._keys_box.get_children():
-		if not child is Label:
+		if child.get_class() == "Control":   # key symbols (not the labels or the coin icon)
 			icons += 1
 	check(icons == game_state.KEY_COLORS.size(), "the HUD shows one key symbol per key (%d)" % icons)
 
@@ -2284,6 +2286,22 @@ func test_posthorn(player: CharacterBody2D) -> void:
 	await frames(2)
 
 
+func test_key_coin_looks() -> void:
+	print("== Key and coin looks")
+	var key_script: Script = load("res://scripts/key_pickup.gd")
+	var keys_ok := true
+	for color in game_state.KEY_COLORS:
+		keys_ok = keys_ok and key_script.key_texture(color) != null
+	check(keys_ok, "every key color has a picture")
+	check(key_script.key_texture("no_such_color") == null, "an unknown color has no picture (lines are drawn)")
+	var coin_script: Script = load("res://scripts/coin.gd")
+	check(coin_script.frames().size() == 8, "the coin has 8 pictures")
+	var seq := []
+	for i in 10:
+		seq.append(coin_script.frame_for(i * 0.1 + 0.05))
+	check(seq == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1], "the coin turns one frame per 0.1 s (%s)" % [seq])
+
+
 func test_door_looks() -> void:
 	print("== Door and gate looks")
 	var door_script: Script = load("res://scripts/door.gd")
@@ -2550,6 +2568,7 @@ func _run() -> void:
 	await test_ramps(player)
 	await test_posthorn(player)
 	await test_door_looks()
+	test_key_coin_looks()
 
 	print()
 	print("== No engine or script errors during the run")

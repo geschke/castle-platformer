@@ -337,7 +337,7 @@ func _show_inventory() -> void:
 	if GameState.keys.is_empty():
 		keys_row.add_child(_inventory_label("none", 18))
 	for key in GameState.keys:
-		keys_row.add_child(get_parent().hud.key_icon(GameState.key_color(key)))
+		keys_row.add_child(get_parent().hud.key_icon(key))
 		keys_row.add_child(_inventory_label(key, 18))
 	_inventory_box.add_child(keys_row)
 

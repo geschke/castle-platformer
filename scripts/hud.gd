@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Built entirely in code so it doesn't need a separate scene.
 
 const KeyPickup := preload("res://scripts/key_pickup.gd")
+const COIN_ICON := preload("res://assets/items/coin_0_2x.png")
+const COIN_ICON_SIZE := Vector2(16, 16)
 
 var _keys_box: HBoxContainer
 var _title: Label
@@ -74,22 +76,40 @@ func _refresh_stats() -> void:
 		child.queue_free()
 	var lives := "∞" if GameState.has_infinite_lives() else str(GameState.lives)
 	var stats := Label.new()
-	stats.text = "Lives: %s    Coins: %d    " % [lives, GameState.coins]
-	if GameState.has_armor():
-		stats.text += "Armor %d%%    " % GameState.armor_percent()
+	stats.text = "Lives: %s    " % lives
 	_keys_box.add_child(stats)
+	_keys_box.add_child(_coin_icon())
+	var coins := Label.new()
+	coins.text = "%d    " % GameState.coins
+	if GameState.has_armor():
+		coins.text += "Armor %d%%    " % GameState.armor_percent()
+	_keys_box.add_child(coins)
 	var caption := Label.new()
 	caption.text = "Keys:" if not GameState.keys.is_empty() else ""
 	_keys_box.add_child(caption)
 	for key in GameState.keys:
-		_keys_box.add_child(key_icon(GameState.key_color(key)))
+		_keys_box.add_child(key_icon(key))
+
+
+## Small coin in front of the coin count.
+func _coin_icon() -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = COIN_ICON
+	icon.custom_minimum_size = COIN_ICON_SIZE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	return icon
 
 
 ## Small key symbol as a Control (HUD and inventory).
-static func key_icon(color: Color) -> Control:
+static func key_icon(key: String) -> Control:
 	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(16, 24)
-	icon.draw.connect(func() -> void: KeyPickup.draw_key(icon, Vector2(5, 11), color, 0.75))
+	icon.custom_minimum_size = Vector2(18, 27)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	KeyPickup.key_texture(key)   # load before the first draw
+	icon.draw.connect(func() -> void: KeyPickup.draw_key(icon, Vector2(9, 13.5), key, 0.75))
 	return icon
 
 

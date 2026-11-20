@@ -104,6 +104,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `mode`, `lives` (-1 = unendlich) und `coins` sind im Spielstand; alte Stände laden als `beginner`.
   `GameState.game_over` wird nicht gespeichert und blockiert jedes Speichern (auch beim Beenden).
 - **Münzen** (`coin.gd`, `scenes/coin.tscn`) wie Schlüssel über `collected_items`. HUD hört auf `stats_changed`.
+  Aussehen: 8 Drehphasen `assets/items/coin_<n>_2x.png` mit halber Größe (`frame_for()`, `FRAME_RATE` 10/s, jede Münze
+  startet mit zufälliger Phase, beim `drop()` schneller). Das HUD zeigt statt „Coins:“ eine kleine Münze vor der Zahl.
+  Schlüssel: `key_pickup.draw_key(canvas, pos, color, k)` zeichnet `key_<color>_2x.png` (jede Farbe eigene Griffform),
+  ohne Bild für eine Farbe die alte Linienzeichnung; HUD und Inventar nutzen dieselbe Funktion.
 - **Inventar:** Schlüsselfarben nur in `GameState.KEY_COLORS` (Tür, Treppe und Schlüssel warnen bei unbekannter Farbe,
   der Smoke-Test prüft alle Räume). Gegenstände: Daten in `GameState.ITEMS` (`id` → `{title, text, kind}`, Arten in
   `ITEM_KINDS`), Zustand `GameState.items` (Spielstand, unbekannte ids werden beim Laden verworfen), `add_item()`/`has_item()`.
@@ -1153,7 +1157,7 @@ Ids und Vorschlag, wo sie passen: `oak_arched` (Haupteingang, Rundbogen, Fischb�
 - Smoke-Test: jede Id aus `doors.json` lädt (4 Dateien), `style = "auto"` ist stabil, jede Tür eines Testraums zeichnet ohne Fehler.
 - Neu erzeugen: `python tools/art/draw_doors.py assets/doors`. Änderungen an einzelnen Türen macht Ralf mit mir (Cloud-Claude) aus.
 
-### Schlüssel und Münzen: Grafik (Auftrag, Entscheidung von Ralf 20.11.2026)
+### Schlüssel und Münzen: Grafik (erledigt, 20.11.2026, siehe Architektur „Münzen“)
 
 Fertig in `assets/items/`: `key_<color>.png` (24×36) und `key_<color>_2x.png` (48×72) für `red`, `blue`, `green`, `yellow`; **jede Farbe hat eine eigene Griff-Form**
 (rot Kleeblatt, blau Ring, grün Raute, gelb Quadrat), damit man sie auch ohne Farbe unterscheidet. Bildmitte = Ursprung des Schlüssels
