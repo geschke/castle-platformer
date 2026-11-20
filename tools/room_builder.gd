@@ -43,11 +43,14 @@ const SCENES := {
 	"walker": "res://scenes/walker.tscn",
 	"flyer": "res://scenes/flyer.tscn",
 	"spider": "res://scenes/spider.tscn",
+	"fireplace": "res://scenes/fireplace.tscn",
+	"squirrel": "res://scenes/squirrel.tscn",
 }
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
 	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
+	"fireplace": "Props", "squirrel": "Props",
 }
 
 
@@ -243,7 +246,7 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		tiles.erase_cell(s)
 
 	var groups := {}
-	for g in ["Secrets", "Ramps", "Hazards", "Climbables", "Mechanics", "Doors", "Items", "Enemies", "Spawns"]:
+	for g in ["Secrets", "Ramps", "Hazards", "Climbables", "Mechanics", "Props", "Doors", "Items", "Enemies", "Spawns"]:
 		var holder := Node2D.new()
 		holder.name = g
 		_add(room, room, holder)
@@ -380,8 +383,8 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.direction = dir
 			args.erase("direction")
 			node.position = _ramp_origin(c, r, dir)
-		"lever":
-			node = _instance("lever", obj["name"])
+		"lever", "fireplace", "squirrel":
+			node = _instance(obj["type"], obj["name"])
 			node.position = _feet(c, r)
 		"gate":
 			node = _instance("gate", obj["name"])

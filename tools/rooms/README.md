@@ -63,6 +63,8 @@ Gegenstände in der Kachelmitte).
 | `item` | `id=...` (aus `GameState.ITEMS`) |
 | `armor`, `treasure` | nur `at` (Rüstung optional `hits=5`) |
 | `lever` | optional `one_way=true` |
+| `fireplace` | Füße = Mitte der Kamin-Unterkante (Kamin-Gag, braucht `firewood`, `lighter`, `fuel_can` in anderen Räumen) |
+| `squirrel` | Füße, in einer Raumecke, `facing=-1` schaut nach links (zur Raummitte), optional `flee_distance`, `flee_run` |
 | `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
 | `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |

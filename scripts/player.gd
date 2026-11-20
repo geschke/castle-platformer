@@ -188,6 +188,12 @@ static func is_stomp(falling: bool, feet_y: float, enemy_bottom_y: float) -> boo
 	return falling and feet_y <= enemy_bottom_y + STOMP_TOLERANCE
 
 
+## Would touching something with this bottom edge count as jumping on it? Same rule as for
+## enemies, but without the bounce (the squirrel: you don't jump on squirrels).
+func is_stomping(bottom_y: float) -> bool:
+	return controls_enabled and _state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y)
+
+
 ## Contact with a DEFEATABLE enemy whose bottom edge is at bottom_y.
 ## Stomping defeats it (returns true, Arnold bounces off), any other touch is a normal
 ## enemy hit. Stomping works during the protection time too.

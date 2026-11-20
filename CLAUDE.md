@@ -156,6 +156,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`fire_burst_*`, einmal) und danach Flammen-Schleife und additiver Schein (`fire_glow.png`). Entscheidung als reine
   Funktion `interact_result()`. Bilder in `assets/props/`. Liegt bisher nur im Testraum `test_hearth` (#97, Tür
   „Fireplace“ rechts in `test_ramp`), Platzierung in echten Räumen entscheidet Ralf.
+- **Eichhörnchen** (Gag, `squirrel.gd`, `scenes/squirrel.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`):
+  sitzt (`facing`, Bilder `squirrel_idle_*`), rennt weg, wenn Arnold näher als `flee_distance` kommt (bis `flee_run`,
+  Wand oder Kante), blendet aus und sitzt nach `RETURN_TIME` (8 s) wieder an seinem Platz; nichts im Spielstand.
+  Seitlich berühren: nichts. Draufspringen (`player.is_stomping()`, gleiche Regel wie bei Gegnern, ohne Abpraller):
+  `player_hurt(false, "squirrel")`, `main._on_player_hurt` zieht vor der Rüstung ein Leben ab (nur wenn der Modus
+  Leben kostet), Toast „You stepped on a squirrel. Shame on you.“, Arnold sagt „I'm a monster.“; das Eichhörnchen
+  verschwindet in einem Staubwölkchen und kommt wieder. Generator: Objektzeilen `fireplace` und `squirrel` (Knoten `Props`).
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -1210,7 +1217,7 @@ Die Spinne (`spider.gd`) ist bisher aus Kreisen und Linien in `_draw()` gebaut. 
 5. Posthorn-Verhalten (`scare`, hochziehen) und Verhalten bei Berührung unverändert.
 6. Smoke-Test: alle drei Varianten in einem Raum, Fallen, Warten, Hochziehen, kein Parse-Fehler.
 
-## Kamin-Gag: Holz, Feuerzeug, Benzin und ein Eichhörnchen (Auftrag, Entscheidung von Ralf 20.11.2026; Kamin erledigt 20.11.2026, siehe Architektur „Kamin“)
+## Kamin-Gag: Holz, Feuerzeug, Benzin und ein Eichhörnchen (erledigt, 20.11.2026, siehe Architektur „Kamin“ und „Eichhörnchen“)
 
 Ein kleiner Spaß, Ralfs Idee (das Eichhörnchen ist dabei kein Gegner, aber Draufspringen kostet ein Leben, siehe unten): In einem Raum steht ein gemauerter Kamin. Irgendwo liegt Holz, in einem anderen Raum ein Feuerzeug, in einem dritten ein Benzinkanister. Das Holz ist feucht und brennt nicht. Erst mit Benzin gibt es eine Stichflamme und danach brennt das Feuer weiter. Das Ganze bringt nichts, es gibt nur Sprüche und Effekte. Dazu sitzt irgendwo in einer Raumecke ein Eichhörnchen (ebenfalls reiner Gag). Alle Grafiken sind fertig und von Ralf abgenommen.
 

@@ -131,6 +131,13 @@ func _on_building_cleared() -> void:
 func _on_player_hurt(reset: bool, cause: String) -> void:
 	if _changing or GameState.game_over:
 		return
+	if cause == "squirrel":
+		# Jumped on a squirrel: the armor doesn't help, no respawn, no knockdown.
+		player.say("I'm a monster.")
+		GameState.toast.emit("You stepped on a squirrel. Shame on you.")
+		if GameState.hazards_cost_life() and GameState.lose_life():
+			_game_over()
+		return
 	if GameState.hazards_cost_life() and GameState.has_armor():
 		var gone := GameState.wear_armor() if cause == "enemy" else true
 		if gone:

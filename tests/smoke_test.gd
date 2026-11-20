@@ -2339,6 +2339,64 @@ func test_fireplace(player: CharacterBody2D) -> void:
 	check(main.room.get_node_or_null("Items/Lighter") == null, "picked up items stay gone")
 
 
+func test_squirrel(player: CharacterBody2D) -> void:
+	print("== Squirrel")
+	var sq_script: Script = load("res://scripts/squirrel.gd")
+	check(sq_script.flee_direction(100.0, 50.0, -1) == 1 and sq_script.flee_direction(100.0, 150.0, 1) == -1
+			and sq_script.flee_direction(100.0, 100.0, 1) == -1, "it runs away from Arnold")
+	check(sq_script.frame_for(0.3, 4.0) == 1 and sq_script.frame_for(1.1, 4.0) == 0, "idle frames at 4 per second")
+	var pics_ok := true
+	for i in 4:
+		pics_ok = pics_ok and sq_script.texture(sq_script.IDLE_PATH, i) != null and sq_script.texture(sq_script.RUN_PATH, i) != null
+	check(pics_ok, "the squirrel pictures load")
+
+	game_state.reset("beginner")
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(5)
+	var sq: Node = main.room.get_node("Props/Squirrel")
+	check(not sq.is_in_group("enemy"), "the squirrel is not an enemy (the posthorn ignores it)")
+	var home: Vector2 = sq.position
+	check(sq.mode == sq.Mode.IDLE, "it sits in its corner")
+	await place(player, Vector2(home.x - 90, 640))
+	await frames(20)
+	check(sq.mode != sq.Mode.IDLE and sq.position.x > home.x, "Arnold comes close: it runs away from him (%s)" % sq.position)
+	await frames(30)
+	check(sq.mode == sq.Mode.GONE and sq.modulate.a == 0.0, "at the wall it fades out")
+	await place(player, Vector2(300, 640))
+	sq._time = sq.RETURN_TIME
+	await frames(30)
+	check(sq.mode == sq.Mode.IDLE and sq.position == home and sq.modulate.a > 0.9, "later it is back at its place")
+
+	sq.flee_distance = 0.0   # a squirrel that doesn't run, to touch it
+	var lives: int = game_state.lives
+	await place(player, Vector2(home.x - 8, 640))
+	await frames(10)
+	check(game_state.lives == lives and sq.mode == sq.Mode.IDLE, "touching it from the side does nothing")
+	await place(player, Vector2(300, 640))
+	game_state.put_on_armor(5)
+	var coins: int = game_state.coins
+	await place(player, Vector2(home.x, 560))   # falls onto it
+	await frames(20)
+	check(game_state.lives == lives - 1, "jumping on it costs a life (%d)" % game_state.lives)
+	check(game_state.armor_hits == 5, "the armor does not help and is not worn")
+	check(game_state.coins == coins and player.is_on_floor(), "no coin and no bounce")
+	check(main.hud._toast.text == "You stepped on a squirrel. Shame on you.", "message: %s" % main.hud._toast.text)
+	check(player.get_node("Bubble").text == "I'm a monster.", "Arnold knows what he did")
+	check(sq.mode == sq.Mode.POOF or sq.mode == sq.Mode.GONE, "it vanishes in a little dust cloud")
+	await frames(20)
+	check(sq.mode == sq.Mode.GONE, "and is gone for now")
+
+	game_state.reset("relaxed")
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(5)
+	sq = main.room.get_node("Props/Squirrel")
+	sq.flee_distance = 0.0
+	await place(player, Vector2(sq.position.x, 560))
+	await frames(20)
+	check(game_state.has_infinite_lives() and not game_state.game_over and sq.mode != sq.Mode.IDLE
+			and main.hud._toast.text == "You stepped on a squirrel. Shame on you.", "relaxed: only the message")
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -2623,6 +2681,7 @@ func _run() -> void:
 	await test_door_looks()
 	test_key_coin_looks()
 	await test_fireplace(player)
+	await test_squirrel(player)
 
 	print()
 	print("== No engine or script errors during the run")
