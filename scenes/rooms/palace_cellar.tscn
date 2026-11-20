@@ -139,6 +139,7 @@ item_id = "salt_shaker"
 position = Vector2(976, 32)
 script = ExtResource("17_ar05f")
 drop = 560.0
+variant = "cave"
 wait_top = 1.5
 
 [node name="CellarWalker1" type="CharacterBody2D" parent="Enemies" unique_id=260341816 instance=ExtResource("18_74goe")]

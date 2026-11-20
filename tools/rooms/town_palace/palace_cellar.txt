@@ -34,5 +34,5 @@ item Pie at=32,19 id=pie
 item SaltShaker at=32,11 id=salt_shaker
 spawn from_kitchen at=7,19
 spawn from_wine_cellar at=35,19
-enemy CellarSpider spider at=30,1 drop=560 wait_top=1.5 wait_bottom=1.0
+enemy CellarSpider spider at=30,1 drop=560 wait_top=1.5 wait_bottom=1.0 variant=cave
 enemy CellarWalker1 walker at=3,19 direction=1
