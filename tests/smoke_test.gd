@@ -2068,6 +2068,15 @@ func test_ramps(player: CharacterBody2D) -> void:
 	main.room.get_node("Enemies/WalkerRamp").queue_free()  # Arnold first; the walker has its own test below
 	var gentle: Node = main.room.get_node("Ramps/RampGentle")
 	check(gentle.width() == 256.0 and gentle.height() == 128.0, "a 4-step ramp of 64 x 32 is 256 x 128 px")
+	var band: PackedVector2Array = gentle.polygon()
+	var lowest_at_top := -INF
+	for pt in band:
+		if absf(pt.x) >= gentle.width():
+			lowest_at_top = maxf(lowest_at_top, pt.y)
+	check(band.size() == 5 and is_equal_approx(lowest_at_top, -gentle.height() + gentle.THICKNESS),
+			"the ramp is a stone band, not a wedge: open below the high end")
+	check((gentle.material as ShaderMaterial).get_shader_parameter("fill").resource_path.ends_with("stone_light.png"),
+			"the ramp uses the stone of the room's tone")
 	var up: Dictionary = await walk(player, "move_right", 200, 480.0)
 	check(player.global_position.x > 470.0 and absf(player.global_position.y - 512.0) < 1.0 and player.is_on_floor(),
 			"Arnold walks up the gentle ramp onto the level (%s)" % player.global_position)

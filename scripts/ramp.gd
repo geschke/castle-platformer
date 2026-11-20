@@ -25,10 +25,18 @@ extends StaticBody2D
 		_rebuild()
 
 const EDGE_OVERLAP := 1.0      # px into the floor and the platform at both ends
+## Stone stairs, not a solid wedge: a slab THICKNESS px (vertically) under the slope carries the
+## steps, below it is open (you can walk under free-standing stairs). Collision = the same band.
+const THICKNESS := 20.0
 ## The drawn steps are finer than the slope steps, so the feet never seem to sink far in.
 const DRAWN_STEPS_PER_STEP := 2
-const COLOR_STONE := Color(0.36, 0.34, 0.38)
-const COLOR_EDGE := Color(0.55, 0.53, 0.58)
+## Brightness factors on the stone texture of the room's tone (ramp_fill.gdshader).
+const SHADE_BODY := Color(0.72, 0.72, 0.72)
+const SHADE_TREAD := Color(1.08, 1.06, 1.03)    # lit top edge of each step
+const SHADE_RISER := Color(0.42, 0.42, 0.44)    # front face of each step
+const SHADE_UNDER := Color(0.40, 0.40, 0.42)    # underside of the slab
+const FILL_PATH := "res://assets/tiles/src/stone_%s.png"
+const SHADER := preload("res://assets/tiles/ramp_fill.gdshader")
 
 var _shape: CollisionPolygon2D
 
@@ -36,7 +44,21 @@ var _shape: CollisionPolygon2D
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("fill", load(FILL_PATH % _tone()))
+	material = mat
 	_rebuild()
+
+
+## The tone of the room this ramp is in (light/mid/dark), "light" outside a room.
+func _tone() -> String:
+	var n: Node = get_parent()
+	while n != null:
+		if "tone" in n:
+			return n.tone
+		n = n.get_parent()
+	return "light"
 
 
 ## Horizontal sign: +1 = up to the right.
@@ -52,17 +74,35 @@ func height() -> float:
 	return steps * step_height
 
 
-## The collision polygon in local coordinates (pure, also used by the map).
+## Height of the slope at distance u (px) from the low end, negative = up.
+func _slope_y(u: float) -> float:
+	return -height() * u / width()
+
+
+## Underside of the slab at distance u: THICKNESS below the slope, never below the floor.
+func _under_y(u: float) -> float:
+	return minf(_slope_y(u) + THICKNESS, 0.0)
+
+
+## Where the underside of the slab meets the floor (distance from the low end).
+func _under_floor_u() -> float:
+	return THICKNESS * width() / height()
+
+
+## The collision polygon in local coordinates (pure): a band under the slope.
 func polygon() -> PackedVector2Array:
 	var d := _dir()
 	var w := width()
 	var h := height()
-	return PackedVector2Array([
+	var pts := PackedVector2Array([
 		Vector2(-EDGE_OVERLAP * d, 0),
 		Vector2(w * d, -h),
 		Vector2((w + EDGE_OVERLAP) * d, -h),
-		Vector2((w + EDGE_OVERLAP) * d, 0),
+		Vector2((w + EDGE_OVERLAP) * d, _under_y(w)),
 	])
+	if _under_floor_u() < w:
+		pts.append(Vector2(_under_floor_u() * d, 0))
+	return pts
 
 
 func _rebuild() -> void:
@@ -75,16 +115,25 @@ func _rebuild() -> void:
 	queue_redraw()
 
 
-## Placeholder look: stone steps (finer than the slope).
+## Stone steps (finer than the slope) on a slab.
 func _draw() -> void:
 	var d := _dir()
 	var n := steps * DRAWN_STEPS_PER_STEP
 	var sw := step_width / DRAWN_STEPS_PER_STEP
 	var sh := step_height / DRAWN_STEPS_PER_STEP
+	var ub := _under_floor_u()
 	for i in n:
 		# Each drawn step sits with its top in the middle of the slope above it.
 		var top := -(i + 0.5) * sh
-		var x0 := i * sw * d
-		var rect := Rect2(minf(x0, x0 + sw * d), top, sw, -top).abs()
-		draw_rect(rect, COLOR_STONE)
-		draw_line(Vector2(x0, top), Vector2(x0 + sw * d, top), COLOR_EDGE, 2.0)
+		var u0 := i * sw
+		var u1 := u0 + sw
+		var pts := PackedVector2Array([Vector2(u0 * d, top), Vector2(u1 * d, top), Vector2(u1 * d, _under_y(u1))])
+		if ub > u0 and ub < u1:
+			pts.append(Vector2(ub * d, 0))
+		pts.append(Vector2(u0 * d, _under_y(u0)))
+		draw_colored_polygon(pts, SHADE_BODY)
+		# Riser: front face down to the step below; tread: lit top edge; underside edge.
+		var below := -(i - 0.5) * sh if i > 0 else 0.0
+		draw_line(Vector2(u0 * d, top), Vector2(u0 * d, minf(below, _under_y(u0))), SHADE_RISER, 3.0)
+		draw_line(Vector2(u0 * d, top + 1.0), Vector2(u1 * d, top + 1.0), SHADE_TREAD, 2.0)
+		draw_line(Vector2(u0 * d, _under_y(u0)), Vector2(u1 * d, _under_y(u1)), SHADE_UNDER, 2.0)

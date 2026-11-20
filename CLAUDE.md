@@ -71,7 +71,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Rampe** (Treppe im Raum, `ramp.gd`, `scenes/ramp.tscn`, StaticBody2D Ebene 1, Ursprung = untere Ecke am tiefen Ende):
   `steps`, `step_width` (64 = ca. 27 Grad, 32 = 45 Grad), `step_height`, `direction` (`right` = steigt nach rechts).
   Kollision ist eine glatte Schräge (`polygon()`, ragt `EDGE_OVERLAP` 1 px in Boden und Plattform), gezeichnet werden
-  feinere Stufen (`DRAWN_STEPS_PER_STEP`). Arnold (`player._ready()`): `FLOOR_MAX_ANGLE_DEG` 50, `FLOOR_SNAP` 16 px,
+  feinere Stufen (`DRAWN_STEPS_PER_STEP`). Aussehen (Ralf 20.11.2026): dünne Steintreppe statt Keil, Stufen auf einer
+  schrägen Platte (`THICKNESS` 20 px), darunter offen; die Kollision ist dasselbe Band, unter einer frei stehenden Treppe
+  kann man durchgehen. Fläche = Mauertextur `stone_<tone>` des Raums in Welt-Koordinaten (`ramp_fill.gdshader`,
+  Helligkeit über `SHADE_*`). Arnold (`player._ready()`): `FLOOR_MAX_ANGLE_DEG` 50, `FLOOR_SNAP` 16 px,
   `floor_stop_on_slope`, `floor_constant_speed`: bergab bleibt er am Boden (keine Landung, kein Fallschaden), auf der
   Rampe rutscht er nicht. Die Bodenhaftung zieht ihn auch über kleine Stufen bis 16 px hinunter. Karte: pro Stufe ein Wandstück.
   Im Generator: `/` und `\` im Raster (45 Grad) oder die Objektzeile `ramp` (flacher).
