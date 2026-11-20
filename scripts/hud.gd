@@ -25,6 +25,7 @@ func _ready() -> void:
 	GameState.hint_changed.connect(func(text: String) -> void: _hint.text = text)
 	GameState.toast.connect(show_toast)
 	SaveManager.saved.connect(_on_saved)
+	Settings.changed.connect(_refresh_stats)   # language
 	_refresh_stats()
 
 

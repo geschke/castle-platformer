@@ -83,10 +83,12 @@ func tap(action: String) -> void:
 	await frames(2)
 
 
+## Deletes the save games and progress, never the settings (they are not save games).
 func wipe_saves() -> void:
 	var dir := DirAccess.open("user://")
 	for f in dir.get_files():
-		dir.remove(f)
+		if not f.begins_with("settings."):
+			dir.remove(f)
 
 
 func wait_idle() -> void:
@@ -2397,6 +2399,52 @@ func test_squirrel(player: CharacterBody2D) -> void:
 			and main.hud._toast.text == "You stepped on a squirrel. Shame on you.", "relaxed: only the message")
 
 
+func test_options() -> void:
+	print("== Settings and options menu")
+	var settings: Node = root.get_node("Settings")
+	check(settings.system_language("de_AT") == "de" and settings.system_language("en_US") == "en"
+			and settings.system_language("fr") == "en", "the system language picks German or English")
+	var menu: Node = main.menu
+	menu._open()
+	var pause_texts := []
+	for child in menu._pause_box.get_children():
+		check(not child is CheckButton, "the autosave switch moved out of the pause menu")
+		if child is Button:
+			pause_texts.append(child.text)
+	check(pause_texts.find("Options") == pause_texts.find("Load …") + 1
+			and pause_texts.find("New Game") == pause_texts.find("Options") + 1, "pause menu: Load, Options, New Game")
+	var main_texts: Array = menu._main_box.get_children().filter(func(c: Node) -> bool: return c is Button).map(
+			func(c: Button) -> String: return c.text)
+	check(main_texts.has("Options"), "the main menu has Options")
+	menu._show_options()
+	check(menu._options_box.visible and menu._language_select.has_focus(), "Options opens with the language focused")
+	check(menu._language_select.get_item_text(1) == "Deutsch", "languages are named in their own language")
+	menu._choose_language("de")
+	await frames(2)
+	check(settings.language() == "de" and TranslationServer.get_locale() == "de", "choosing Deutsch switches at once")
+	check(stats_text().begins_with("Leben: "), "the HUD follows the language ('%s')" % stats_text())
+	check(menu._options_box.visible and menu._language_select.selected == 1, "the options stay open, Deutsch selected")
+	menu._choose_language("en")
+	await frames(2)
+	check(stats_text().begins_with("Lives: "), "and back to English")
+	var autosave: CheckButton = null
+	for child in menu._options_box.get_children():
+		if child is CheckButton:
+			autosave = child
+	check(autosave != null and autosave.button_pressed, "the autosave switch is in the options")
+	autosave.button_pressed = false
+	check(not save_manager.autosave_enabled, "autosave can be turned off in the options")
+	for child in menu._options_box.get_children():
+		if child is Button and child.text == "Reset to defaults":
+			child.pressed.emit()
+	check(save_manager.autosave_enabled and settings.language() == "en", "reset to defaults: autosave on, language kept")
+	for child in menu._options_box.get_children():
+		if child is Button and child.text == "Back":
+			child.pressed.emit()
+	check(menu._pause_box.visible, "Back returns to the pause menu")
+	menu._close()
+
+
 func test_translations() -> void:
 	print("== Translations")
 	var pot := read_po("res://translations/castle.pot")
@@ -2570,7 +2618,11 @@ func _pause_event() -> InputEvent:
 
 
 func _run() -> void:
-	TranslationServer.set_locale("en")   # the checks compare English texts
+	var settings: Node = root.get_node("Settings")
+	settings.persist = false   # the real settings file stays untouched
+	var settings_before := FileAccess.get_file_as_string(settings.PATH) if FileAccess.file_exists(settings.PATH) else "<none>"
+	settings.set_language("en", false)   # the checks compare English texts
+	settings.set_value("autosave", true)
 	wipe_saves()
 	game_state = root.get_node("GameState")
 	save_manager = root.get_node("SaveManager")
@@ -2783,6 +2835,10 @@ func _run() -> void:
 	await test_fireplace(player)
 	await test_squirrel(player)
 	test_translations()
+	await test_options()
+
+	var settings_after := FileAccess.get_file_as_string(settings.PATH) if FileAccess.file_exists(settings.PATH) else "<none>"
+	check(settings_after == settings_before, "the settings file is untouched by the test")
 
 	print()
 	print("== No engine or script errors during the run")

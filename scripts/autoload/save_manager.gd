@@ -19,13 +19,15 @@ signal loaded
 const SAVE_VERSION := 1
 const AUTOSAVE_SLOTS := 3
 const AUTOSAVE_INTERVAL := 30.0
-const SETTINGS_PATH := "user://settings.json"
 const PROGRESS_PATH := "user://progress.json"
 ## Save files from before buildings existed; they become the town palace's files.
 const OLD_MANUAL_PATH := "user://savegame_manual.json"
 const OLD_AUTOSAVE_PATH := "user://autosave_%d.json"
 
-var autosave_enabled: bool = true
+## On/off lives in Settings (user://settings.cfg), with the other settings.
+var autosave_enabled: bool:
+	get:
+		return bool(Settings.get_value("autosave"))
 ## Ids of the buildings whose treasure was found (in any game).
 var buildings_done: Array[String] = []
 ## Set by Main once a game is running. Nothing is saved before that.
@@ -35,7 +37,6 @@ var _timer: Timer
 
 
 func _ready() -> void:
-	_load_settings()
 	migrate_old_files()
 	_load_progress()
 	_timer = Timer.new()
@@ -54,14 +55,7 @@ func _notification(what: int) -> void:
 # --- Settings ----------------------------------------------------------------
 
 func set_autosave_enabled(value: bool) -> void:
-	autosave_enabled = value
-	_write_json(SETTINGS_PATH, {"autosave_enabled": value})
-
-
-func _load_settings() -> void:
-	var data := _read_json(SETTINGS_PATH)
-	if data.has("autosave_enabled"):
-		autosave_enabled = bool(data["autosave_enabled"])
+	Settings.set_value("autosave", value)
 
 
 # --- Progress over all games -------------------------------------------------

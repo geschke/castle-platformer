@@ -174,6 +174,15 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `item_in_sentence()` (Englisch klein, sonst wie der Titel). Nicht übersetzt: Warnungen, Dev-Label, Testraum-Texte.
   Der Smoke-Test setzt zu Beginn `en` und prüft: jeder `.pot`-Eintrag in `de.po`, nicht leer, gleiche Platzhalter,
   keine Extras, alle Datentexte (Gegenstände, Gebäude, Modi, Schlüssel, Raumtitel, Türbeschriftungen) in der `.pot`.
+- **Einstellungen** (`scripts/autoload/settings.gd`, Autoload `Settings`, `user://settings.cfg`, kein Spielstand):
+  `language`, `music`, `sfx`, `voice`, `muted`, `autosave` (`get_value()`/`set_value()`, `set_language()`, Signal
+  `changed`). Ohne gespeicherte Sprache gilt die Systemsprache (`system_language()`: `de*` → Deutsch, sonst
+  Englisch). Autosave an/aus stand früher in `user://settings.json` und wird einmalig übernommen;
+  `SaveManager.autosave_enabled` liest es aus `Settings`. `reset_to_defaults()` lässt die Sprache stehen.
+  Die Lautstärken werden nur gespeichert, bis es die Audio-Busse gibt. Sprachnamen in `LANGUAGES` nie übersetzen.
+- **Optionen** (`menu.gd` `_show_options`, aus Pausen- und Hauptmenü): Sprache (`OptionButton`, Links/Rechts
+  schaltet direkt um), Autosave (aus dem Pausenmenü hierher umgezogen), „Reset to defaults“, „Back“ zurück
+  nach `_home`. Ein Sprachwechsel baut HUD, Inventar und Gebäudeliste neu auf; die Regler kommen mit dem Audio-Auftrag.
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -417,7 +426,8 @@ godot --headless --path . -s tests/smoke_test.gd
 
 - `godot` ist bei Ralf eine `godot.cmd`, die auf die `_console`-Exe zeigt. Die Datei **nicht umbenennen**,
   der Starter sucht sich die normale exe über seinen eigenen Namen.
-- Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts (auch `progress.json`).
+- Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts (auch `progress.json`), aber nie
+  `settings.*`: Er setzt `Settings.persist = false`, schaltet auf Englisch und prüft am Ende, dass die Datei unverändert ist.
 - Jeder Engine- oder Skriptfehler während des Laufs (`SCRIPT ERROR`, `push_error`) macht den Test rot (`ErrorLog`,
   ein `Logger`, ab Godot 4.5). Warnungen zählen nicht. Bricht `_run()` selbst durch einen Fehler ab, beendet ein
   Watchdog den Test nach `WATCHDOG_SECONDS` (300 s, normaler Lauf ca. 100 s) als fehlgeschlagen, statt zu hängen.
@@ -1279,14 +1289,14 @@ Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, wei
    - `map_view.gd`: die `draw_string`-Texte („Tab / Esc: close“, Titel) mit `tr()`, die Schriftgröße darf bei längeren deutschen Titeln nicht überlaufen.
 5. **Neue Texte in Zukunft:** neuer sichtbarer Text = englischer Satz im Code mit `tr()` **und** Eintrag in `castle.pot` und `de.po` im selben Commit (Claude liefert die deutsche Fassung auf Zuruf). Die Einträge für den Kamin-Gag, das Eichhörnchen und die Optionen stehen schon in beiden Dateien.
 
-### Teil 2: Einstellungen und Sprachwahl
+### Teil 2: Einstellungen und Sprachwahl (erledigt, 20.11.2026, siehe Architektur „Einstellungen“)
 
 1. Neuer Autoload `scripts/autoload/settings.gd` (`Settings`, Einstellungen sind **keine Spielstände**): liest und schreibt `user://settings.cfg` (`ConfigFile`; dieselbe Datei, die Teil 3 des Audio-Auftrags für Lautstärke und Stumm vorsieht, nicht eine zweite anlegen). Felder: `language` (`"en"`/`"de"`), `music`, `sfx`, `voice` (0 bis 1, Standard 0,7 / 0,9 / 0,9), `muted`. Signal `changed`.
 2. `const LANGUAGES := {"en": "English", "de": "Deutsch"}`: die Sprachnamen werden **nie** übersetzt, jede Sprache heißt in ihrer eigenen. Eine weitere Sprache = Eintrag hier, `xx.po` aus `castle.pot` kopieren, in `project.godot` eintragen.
 3. Beim Start: fehlt `language` in der Datei, wird die Systemsprache genommen (`OS.get_locale_language()`: beginnt mit `de` → Deutsch, sonst Englisch). Danach `TranslationServer.set_locale(language)`. Bei Wechsel sofort umschalten und speichern.
 4. Nach einem Sprachwechsel müssen sich neu aufbauen: HUD (`_refresh_stats()`), Inventar und Karte, falls offen. Normale Menü-Buttons und Labels aktualisieren sich von selbst (`NOTIFICATION_TRANSLATION_CHANGED`).
 
-### Teil 3: Optionenmenü
+### Teil 3: Optionenmenü (erledigt bis auf die Regler, 20.11.2026, siehe Architektur „Optionen“)
 
 1. In `menu.gd` eine neue Box `_options_box` („Options“), erreichbar über einen Button **„Options“** im **Hauptmenü** und im **Pausenmenü** (zwischen „Load …“ und „New Game“ im Pausenmenü). „Back“ führt dorthin zurück, woher man gekommen ist (`_home`).
 2. Inhalt: **Sprache** (Auswahl mit den Namen aus `Settings.LANGUAGES`, `OptionButton` oder Links/Rechts-Umschalter), **Musik**, **Soundeffekte**, **Stimme** (je ein Schieberegler 0 bis 100 in 5er-Schritten, wirkt sofort auf den jeweiligen Bus über `AudioManager`), **Alles stumm** (CheckButton), **Autosave** (der CheckButton, der heute im Pausenmenü sitzt, darf dorthin umziehen, dann aus dem Pausenmenü entfernen) und **„Reset to defaults“**. Alles mit Tastatur und Gamepad bedienbar (Fokus, Links/Rechts verstellt die Regler). Beim Loslassen eines Reglers spielt ein kurzer Beispielton (falls die Audio-Grundlage schon da ist, sonst weglassen).

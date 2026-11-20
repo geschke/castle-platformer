@@ -1,12 +1,13 @@
 extends CanvasLayer
 ## Menu with these views:
-##   pause     (Esc): Resume, Inventory, Save, Load, Autosave on/off, New Game, Main menu, Quit
+##   pause     (Esc): Resume, Inventory, Save, Load, Options, New Game, Main menu, Quit
+##   options   language, autosave, reset to defaults (from pause and main menu)
 ##   inventory (I or from the pause menu): lives, coins, armor, keys, items
 ##   load      list of save games (all buildings)
 ##   buildings choose the building for a new game (also shown on the very first start)
 ##   mode      then choose the game mode
 ##   game_over New Game, Load, Quit (quitting does NOT autosave here)
-##   main      main menu: New Game, Load, Quit (nothing is saved while it is open)
+##   main      main menu: New Game, Load, Options, Quit (nothing is saved while it is open)
 ##   cleared   end view after taking a building's treasure: Keep exploring, Main menu
 ## Keeps running while the game is paused (process_mode = Always in main.tscn).
 
@@ -27,7 +28,8 @@ var _mode_title: Label
 var _over_box: VBoxContainer
 var _main_box: VBoxContainer
 var _cleared_box: VBoxContainer
-var _autosave_check: CheckButton
+var _options_box: VBoxContainer
+var _language_select: OptionButton
 ## The view that "Back" returns to: "pause", "game_over", "main" or "" (first start: none).
 var _home: String = "pause"
 ## Game over, first start, main menu, end view: Esc does not close the menu.
@@ -43,6 +45,7 @@ var _inventory_scroll: ScrollContainer
 func _ready() -> void:
 	visible = false
 	_build()
+	Settings.changed.connect(_on_settings_changed)
 
 
 ## Up/Down scrolls the inventory list. In _input, before the buttons use the keys to move
@@ -104,10 +107,7 @@ func _build() -> void:
 	_add_button(_pause_box, "Inventory (I)", _show_inventory)
 	_add_button(_pause_box, "Save (F5)", _on_save_pressed)
 	_add_button(_pause_box, "Load …", _show_load)
-	_autosave_check = CheckButton.new()
-	_autosave_check.text = "Autosave"
-	_autosave_check.toggled.connect(func(on: bool) -> void: SaveManager.set_autosave_enabled(on))
-	_pause_box.add_child(_autosave_check)
+	_add_button(_pause_box, "Options", _show_options)
 	_add_button(_pause_box, "New Game", _show_buildings)
 	_add_button(_pause_box, "Main menu", _on_main_menu_pressed)
 	_add_button(_pause_box, "Quit", _on_quit_pressed)
@@ -130,6 +130,7 @@ func _build() -> void:
 	_main_box = _make_box(stack, "Main Menu")
 	_add_button(_main_box, "New Game", _show_buildings)
 	_add_button(_main_box, "Load …", _show_load)
+	_add_button(_main_box, "Options", _show_options)
 	_add_button(_main_box, "Quit", func() -> void: get_tree().quit())  # saved when it opened
 
 	# Rebuilt every time they are shown:
@@ -137,6 +138,7 @@ func _build() -> void:
 	_inventory_box = _make_box(stack, "")
 	_building_box = _make_box(stack, "")
 	_cleared_box = _make_box(stack, "")
+	_options_box = _make_box(stack, "")
 	_show_only(null)
 
 
@@ -174,7 +176,8 @@ func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 
 
 func _show_only(box: VBoxContainer) -> void:
-	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box]:
+	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box,
+			_options_box]:
 		b.visible = b == box
 	if box != null:
 		for child in box.get_children():
@@ -191,7 +194,6 @@ func _open() -> void:
 	_home = "pause"
 	_locked = false
 	_inventory_direct = false
-	_autosave_check.set_pressed_no_signal(SaveManager.autosave_enabled)
 	_show_main()
 
 
@@ -281,6 +283,69 @@ func _show_home() -> void:
 
 
 ## New game, step 1: the building (title, number of rooms, check mark when cleared).
+## Options (pause menu and main menu): language, autosave, reset. Rebuilt on every opening and
+## after a language change. The volume sliders come with the audio buses.
+func _show_options() -> void:
+	_clear(_options_box)
+	_add_title(_options_box, "Options")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var caption := Label.new()
+	caption.text = "Language"
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	_language_select = OptionButton.new()
+	_language_select.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # names in their own language
+	_language_select.custom_minimum_size.x = 160
+	var ids := Settings.LANGUAGES.keys()
+	for i in ids.size():
+		_language_select.add_item(Settings.LANGUAGES[ids[i]], i)
+		if ids[i] == Settings.language():
+			_language_select.select(i)
+	_language_select.item_selected.connect(func(i: int) -> void: _choose_language(ids[i]))
+	# Left/Right switches the language directly (keyboard and gamepad), Enter opens the list.
+	_language_select.gui_input.connect(func(event: InputEvent) -> void:
+		var step := 0
+		if event.is_action_pressed("ui_right"):
+			step = 1
+		elif event.is_action_pressed("ui_left"):
+			step = -1
+		if step != 0:
+			_language_select.accept_event()
+			_choose_language(ids[posmod(_language_select.selected + step, ids.size())]))
+	row.add_child(_language_select)
+	_options_box.add_child(row)
+
+	var autosave := CheckButton.new()
+	autosave.text = "Autosave"
+	autosave.button_pressed = SaveManager.autosave_enabled
+	autosave.toggled.connect(func(on: bool) -> void: SaveManager.set_autosave_enabled(on))
+	_options_box.add_child(autosave)
+	_add_button(_options_box, "Reset to defaults", func() -> void:
+		Settings.reset_to_defaults()
+		_show_options())
+	_add_button(_options_box, "Back", _show_home)
+	_show_only(_options_box)
+	_language_select.grab_focus()
+
+
+func _choose_language(id: String) -> void:
+	if id == Settings.language():
+		return
+	Settings.set_language(id)   # Settings.changed rebuilds what shows formatted texts
+	_show_options()
+
+
+## After a language change: views with formatted texts are built again.
+func _on_settings_changed() -> void:
+	if not visible:
+		return
+	if _inventory_box.visible:
+		_show_inventory()
+	elif _building_box.visible:
+		_show_buildings()
+
+
 func _show_buildings() -> void:
 	_clear(_building_box)
 	_add_title(_building_box, "New Game")
