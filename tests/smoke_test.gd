@@ -485,6 +485,25 @@ func test_enemies(player: CharacterBody2D) -> void:
 	spider._time = spider.wait_top + travel + 0.1
 	check(spider.progress() == 1.0, "after waiting and dropping it is at the bottom")
 
+	print("== Spider look: cross, widow, cave")
+	var spider_script: Script = spider.get_script()
+	var spider_frames_ok := true
+	for look in spider_script.VARIANTS:
+		var list: Array = spider_script.frames_of(look)
+		spider_frames_ok = spider_frames_ok and list.size() == 4
+		for tex in list:
+			spider_frames_ok = spider_frames_ok and tex.get_size() == Vector2(112, 100)
+	check(spider_frames_ok, "all spider frames load (3 looks, 4 frames, 112 x 100 drawn at half size)")
+	var room_looks := {}
+	for enemy in enemies.get_children():
+		room_looks[enemy._look] = true
+	check(room_looks.size() >= 2 and spider_script.look_for("widow", "a", "b") == "widow"
+			and spider_script.look_for("auto", "a", "b") == spider_script.look_for("auto", "a", "b"),
+			"auto picks are stable and the spiders of a room differ %s" % [room_looks.keys()])
+	check(spider_script.frame_for(0.0, 0.0) == 0 and spider_script.frame_for(0.125, 0.0) == 1
+			and spider_script.frame_for(0.0, 1.0) == 3, "legs wriggle 8 frames per second, shifted by the phase")
+	check(spider.TOP_OFFSET >= spider.ANCHOR.y, "at the top the picture does not poke into the ceiling")
+
 	print("== Grace time after entering")
 	check(player.is_invulnerable(), "player is protected right after entering")
 	player.hit_by_enemy()

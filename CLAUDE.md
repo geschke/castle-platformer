@@ -156,6 +156,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Spinne** (`spider.gd`, `scenes/spider.tscn`): fester Gegner, Ursprung = Aufhängepunkt. Position rein aus
   der Zeit (oben warten, runter, unten warten, rauf), `phase = -1` verteilt die Startphasen automatisch.
   Nur der Körper trifft.
+  Aussehen: Kreuzspinne, Witwe, Höhlenspinne (`variant`, `auto` wie beim Läufer), 4 Bilder
+  `assets/enemies/spider_<variant>_<n>_2x.png` mit halber Größe, Frontansicht, nicht gespiegelt, Körpermitte bei `ANCHOR`
+  (28, 28), der Faden endet am Hinterleib (`THREAD_END`). Beine zappeln mit 8 Bildern/s (`frame_for()`), versetzt nach
+  `phase`. `TOP_OFFSET` 28, damit das Bild oben nicht in die Decke ragt. Ohne Bilder die alte gezeichnete Spinne.
 - **Läufer** (`walker.gd`, `scenes/walker.tscn`, CharacterBody2D, Ursprung = Füße): besiegbar, läuft in Richtung
   `direction` und dreht an Wänden und Kanten um (Strahl vor den Füßen, von `EDGE_RAY_UP` über bis `EDGE_RAY_DOWN` unter
   den Füßen, damit er auf Rampen Boden findet), fällt also nie in Gruben. Gleiche Bodeneinstellungen wie Arnold (Rampen). Tempo: Der Raum
@@ -1171,7 +1175,7 @@ Der Flieger (`flyer.gd`) ist bisher eine lila Kugel mit Flügeln. Ersatz: drei V
 5. `scare()` (Rückwärtsflug) bleibt, `_facing` dreht sich dann automatisch mit.
 6. Smoke-Test: alle drei Varianten in einem Testraum, Stomp, Scare und Defeat prüfen, kein Parse-Fehler.
 
-## Spinnen-Grafik: Kreuzspinne, Witwe, Höhlenspinne (Auftrag, Entscheidung von Ralf 20.11.2026)
+## Spinnen-Grafik: Kreuzspinne, Witwe, Höhlenspinne (erledigt, 20.11.2026, siehe Architektur „Spinne“)
 
 Die Spinne (`spider.gd`) ist bisher aus Kreisen und Linien in `_draw()` gebaut. Ersatz: drei Varianten, Ralf hat alle abgenommen.
 

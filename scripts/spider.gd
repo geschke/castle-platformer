@@ -12,9 +12,24 @@ extends Node2D
 @export var speed: float = 260.0
 ## Start phase in seconds. -1 = automatic (spiders in a room get spread phases).
 @export var phase: float = -1.0
+## Look. "auto" picks one from room id and node name (stable, nothing is saved).
+@export_enum("auto", "cross", "widow", "cave") var variant: String = "auto"
 
-const TOP_OFFSET := 24.0   # body hangs this far below the anchor when at the top
+## Body hangs this far below the anchor when at the top (the picture reaches 28 px above the
+## body center, so it never pokes into the ceiling).
+const TOP_OFFSET := 28.0
 const BODY_RADIUS := 14.0
+const VARIANTS := ["cross", "widow", "cave"]
+## 4 frames (legs wriggling), front view, not mirrored; drawn from the _2x files at half size.
+## The body center is at ANCHOR px of the 56 x 50 picture, the thread ends at THREAD_END.
+const FRAME_PATH := "res://assets/enemies/spider_%s_%d_2x.png"
+const FRAMES := 4
+const ANCHOR := Vector2(28, 28)
+const THREAD_END := Vector2(28, 9)
+const FRAME_RATE := 8.0     # frames per second
+const THREAD_COLOR := Color(0.85, 0.85, 0.9, 0.6)
+
+static var _textures := {}  # variant -> Array (empty when the pictures are missing)
 const SCARE_LIFT := 0.6        # posthorn: pulls itself up this share of its current drop
 const SCARE_LIFT_TIME := 0.25  # seconds to pull up (and to come back)
 
@@ -22,6 +37,7 @@ var _time: float = 0.0
 var _scared: float = 0.0   # > 0: scared (posthorn), seconds left
 var _lift: float = 0.0     # 0..1, how far it has pulled itself up
 var _body: Area2D
+var _look: String = ""
 
 
 func _ready() -> void:
@@ -35,7 +51,44 @@ func _ready() -> void:
 	cs.shape = shape
 	_body.add_child(cs)
 	add_child(_body)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_look = look_for(variant, _room_id(), name)
 	_update_body()
+
+
+## The look of a spider (pure): an explicit variant, or a stable pick from room and node name.
+static func look_for(wanted: String, room_id: String, node_name: String) -> String:
+	if wanted in VARIANTS:
+		return wanted
+	return VARIANTS[absi(hash(room_id + "/" + node_name)) % VARIANTS.size()]
+
+
+## Leg frame at time t (pure); the start phase shifts it, so spiders don't wriggle in step.
+static func frame_for(t: float, start_phase: float) -> int:
+	return posmod(int(floorf(t * FRAME_RATE + start_phase * 3.0)), FRAMES)
+
+
+## The frames of a look, loaded once; empty if a picture is missing (then it is drawn by hand).
+static func frames_of(look: String) -> Array:
+	if not _textures.has(look):
+		var list := []
+		for i in FRAMES:
+			var path := FRAME_PATH % [look, i]
+			if not ResourceLoader.exists(path):
+				list = []
+				break
+			list.append(load(path))
+		_textures[look] = list
+	return _textures[look]
+
+
+func _room_id() -> String:
+	var n := get_parent()
+	while n != null:
+		if "room_id" in n:
+			return n.room_id
+		n = n.get_parent()
+	return ""
 
 
 func cycle_time() -> float:
@@ -92,8 +145,22 @@ func _update_body() -> void:
 
 
 func _draw() -> void:
+	var frames := frames_of(_look)
+	if frames.is_empty():
+		_draw_by_hand()
+		return
 	var c := body_offset()
-	draw_line(Vector2.ZERO, c, Color(0.85, 0.85, 0.9, 0.6), 1.5)
+	# Thread from the anchor to the top of the abdomen, the picture over it (_2x at half size).
+	draw_line(Vector2.ZERO, c + THREAD_END - ANCHOR, THREAD_COLOR, 1.5)
+	draw_set_transform(c, 0.0, Vector2(0.5, 0.5))
+	draw_texture(frames[frame_for(_time, maxf(phase, 0.0))], -ANCHOR * 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Fallback without pictures: the old spider made of circles and lines.
+func _draw_by_hand() -> void:
+	var c := body_offset()
+	draw_line(Vector2.ZERO, c, THREAD_COLOR, 1.5)
 	var leg := Color(0.42, 0.30, 0.36)
 	for side in [-1.0, 1.0]:
 		for i in 4:
