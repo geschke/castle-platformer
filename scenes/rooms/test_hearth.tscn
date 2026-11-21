@@ -67,6 +67,7 @@ position = Vector2(560, 640)
 target_room = "test_courtyard"
 target_spawn = "from_hearth"
 label = "Courtyard"
+style = "oak_arched"
 
 [node name="Spawns" type="Node2D" parent="."]
 

@@ -45,10 +45,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
   (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
   Aussehen: `style` = eine der 11 Ids aus `assets/doors/doors.json` (nur Einträge mit `lock`, die Datei beschreibt auch
-  die Gitterkacheln) oder `auto` (stabil aus `hash(room_id/Knotenname)`). Gezeichnet `door_<id>_2x.png` mit halber
+  die Gitterkacheln) oder `auto` (stabil aus den beiden verbundenen Räumen, sortiert: **beide Seiten einer Tür sehen
+  gleich aus**, Ralf 21.11.2026; der Smoke-Test prüft das für alle Räume, auch feste Stile). Gezeichnet `door_<id>_2x.png` mit halber
   Größe; hatte die Tür ein Schloss (Schlüssel oder `required_item`) und ist offen, das Bild `_open`. Schlüsseltür:
   Schild in der Schlüsselfarbe an der `lock`-Position und `KEY_TINT` 15 % Farbstich. Werkzeugtür: Medaillon an der
-  `lock`-Position, vernagelt: Bretter. Treppen unverändert. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
+  `lock`-Position, vernagelt: Bretter. **Rückseite:** Eine Tür ohne eigenes Schloss, deren Gegentür im Zielraum eins
+  hat, zeigt dasselbe Schild, Medaillon bzw. Bretter und deren Zustand (`_find_mirror()`, liest die Zielraum-Szene einmal,
+  pro Tür zwischengespeichert; `_look()`). Sie schließt nie ab; wer sie öffnet, schließt die Gegentür mit auf. Treppen unverändert. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
   wurde das Gitter sonst weiß), sondern in `_ready()`/Setter.
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.

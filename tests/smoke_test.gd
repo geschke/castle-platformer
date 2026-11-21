@@ -2665,11 +2665,35 @@ func test_door_looks() -> void:
 	var stable := true
 	var picks := {}
 	for i in 60:
-		var pick: String = door_script.style_for("auto", "palace_gallery", "Door%d" % i)
-		stable = stable and pick == door_script.style_for("auto", "palace_gallery", "Door%d" % i) and styles.has(pick)
+		var pick: String = door_script.style_for("auto", "palace_gallery", "room_%d" % i)
+		stable = stable and pick == door_script.style_for("auto", "palace_gallery", "room_%d" % i) and styles.has(pick)
+		stable = stable and pick == door_script.style_for("auto", "room_%d" % i, "palace_gallery")
 		picks[pick] = true
 	check(stable and picks.size() >= 6 and door_script.style_for("iron_cross", "a", "b") == "iron_cross",
-			"auto picks a stable look, explicit looks are kept (%d different)" % picks.size())
+			"auto picks a stable look, the same from both rooms, explicit looks are kept (%d different)" % picks.size())
+
+	print("== Both sides of a door look the same")
+	# Every door (kind door) of every room, as room -> [[target room, look]].
+	var doors_of := {}
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() != "tscn":
+			continue
+		var r: Node = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+		var list := []
+		var holder: Node = r.get_node_or_null("Doors")
+		if holder != null:
+			for d in holder.get_children():
+				if d.get("kind") == "door":
+					list.append([str(d.target_room), str(door_script.style_for(d.style, r.room_id, d.target_room)), d.name])
+		doors_of[r.room_id] = list
+		r.free()
+	var mismatches := []
+	for room_id in doors_of:
+		for entry in doors_of[room_id]:
+			for back in doors_of.get(entry[0], []):
+				if back[0] == room_id and back[1] != entry[1]:
+					mismatches.append("%s/%s (%s) <> %s/%s (%s)" % [room_id, entry[2], entry[1], entry[0], back[2], back[1]])
+	check(mismatches.is_empty(), "a door and the door back look the same %s" % str(mismatches))
 	game_state.reset("beginner")
 	await main._transition("palace_gallery", "from_hall", false, false)
 	var all_ok := true
@@ -2691,6 +2715,38 @@ func test_door_looks() -> void:
 	check(not key_door._is_locked() and door_script.door_texture(key_door._style, true) != null
 			and door_script.door_texture(key_door._style, true) != door_script.door_texture(key_door._style, false),
 			"an unlocked key door has its own open picture")
+
+	print("== The door back shows the same lock")
+	game_state.reset("beginner")
+	await main._transition("palace_ballroom", "from_gallery", false, false)
+	var back: Node = main.room.get_node("Doors/ToGallery")
+	check(back._mirror.get("key") == "red" and back._mirror.get("id") == "palace_gallery/ToBallroom",
+			"the ballroom door knows the red lock of the gallery door")
+	check(back._look()["locked"] and back._look()["key"] == "red" and not back._is_locked(),
+			"it looks locked in red but never locks you in")
+	game_state.unlock_door("palace_gallery/ToBallroom")
+	check(not back._look()["locked"], "once the gallery door is unlocked, the back looks open too")
+	game_state.reset("beginner")
+	back.queue_redraw()
+	await frames(2)
+	back._try_open()
+	await wait_idle()
+	check(main.room.room_id == "palace_gallery" and game_state.is_door_unlocked("palace_gallery/ToBallroom"),
+			"opening it from the inside opens it on both sides")
+	await main._transition("palace_storeroom", "from_gallery", false, false)
+	var store_back: Node = null
+	for d in main.room.get_node("Doors").get_children():
+		if d.target_room == "palace_gallery":
+			store_back = d
+	check(store_back != null and store_back._mirror.get("boarded") == true and store_back._look()["item"] == "meat_hook",
+			"the storeroom side of the boarded door shows the boards too")
+	await main._transition("room_01", "start", false, false)
+	var plain_ok := true
+	for d in main.room.get_node("Doors").get_children():
+		if d.get("kind") == "door" and d.target_room == "palace_kitchen":
+			plain_ok = plain_ok and d._mirror.is_empty()
+	check(plain_ok, "a door without a lock on either side stays plain")
+
 	for st in ["lattice", "grid"]:
 		check(ResourceLoader.exists("res://assets/doors/gate_%s_2x.png" % st), "gate tile %s exists" % st)
 	await main._transition("test_mechanics", "from_hazards", false, false)
@@ -2746,7 +2802,8 @@ func _run() -> void:
 			func(c: Button) -> String: return c.text)
 	check(not start_buttons.has("Continue") and start_buttons.has("Switch player"), "no Continue without a save")
 	main.menu._require_player(main.menu._show_buildings)
-	check(main.menu._players_box.visible and _labels_text(main.menu._players_box).contains("Please choose your player name"),
+	# (Real profiles may exist on this computer: then the view asks "Who is playing?" with the list.)
+	check(main.menu._players_box.visible and main.menu._name_edit.is_inside_tree(),
 			"New Game without a player asks for the name first")
 	var ok_button: Button = null
 	for b in main.menu._players_box.find_children("*", "Button", true, false):

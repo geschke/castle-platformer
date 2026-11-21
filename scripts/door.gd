@@ -21,7 +21,9 @@ extends Area2D
 ## Only in debug builds (editor, smoke test): in release exports the door removes itself.
 @export var dev_only: bool = false
 ## Look of a door (assets/doors/doors.json): one of its ids, or "auto" = a stable pick from
-## room id and node name (nothing is saved). Stairs ignore it.
+## the two rooms it connects, so the door back looks the same (nothing is saved). Stairs ignore it.
+## A door without a lock whose door back has one (key, tool, boards) shows that lock too and its
+## state: it is the same door seen from the other side (see _find_mirror()).
 @export var style: String = "auto"
 
 const DOORS_JSON := "res://assets/doors/doors.json"
@@ -32,9 +34,12 @@ const PLATE_SIZE := Vector2(6, 8)                          # key color plate at 
 
 static var _doors: Dictionary = {}       # id -> data from doors.json (loaded once)
 static var _door_textures: Dictionary = {}
+static var _mirror_cache: Dictionary = {}   # "<room_id>/<name>" -> lock of the door back (or {})
 
 var _player_inside: bool = false
 var _style: String = ""
+## The lock of the door back: {key, item, boarded, id}, empty when it has none (or this door has its own).
+var _mirror: Dictionary = {}
 
 
 func _ready() -> void:
@@ -48,7 +53,9 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if kind == "door":
-		_style = style_for(style, _room_id(), name)
+		_style = style_for(style, _room_id(), target_room)
+		if required_key == "" and required_item == "":
+			_mirror = _find_mirror()
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		# Load the pictures here, not for the first time inside _draw() (see gate.gd).
 		door_texture(_style, false)
@@ -67,13 +74,16 @@ static func door_styles() -> Dictionary:
 	return _doors
 
 
-## The look of a door (pure): an explicit id, or a stable pick from room and node name.
-static func style_for(wanted: String, room_id: String, node_name: String) -> String:
+## The look of a door (pure): an explicit id, or a stable pick from the two rooms it connects.
+## The rooms are sorted, so both sides of a passage look the same (the door back is the same door).
+static func style_for(wanted: String, room_id: String, target: String) -> String:
 	var ids := door_styles().keys()
 	if ids.is_empty() or wanted in ids:
 		return wanted
 	ids.sort()
-	return ids[absi(hash(room_id + "/" + node_name)) % ids.size()]
+	var rooms := [room_id, target]
+	rooms.sort()
+	return ids[absi(hash("%s|%s" % rooms)) % ids.size()]
 
 
 ## Picture of a look, closed or open (null if missing; then the old rectangle is drawn).
@@ -85,12 +95,54 @@ static func door_texture(id: String, open: bool) -> Texture2D:
 
 
 func _room_id() -> String:
+	var room := _room_node()
+	return room.room_id if room != null else ""
+
+
+func _room_node() -> Node:
 	var n := get_parent()
 	while n != null:
 		if "room_id" in n:
-			return n.room_id
+			return n
 		n = n.get_parent()
-	return ""
+	return null
+
+
+## The locked door on the other side of this passage: a door in the target room that leads back
+## here and has a lock. With several, the one whose arrival spawn lies nearest to this door.
+## Read once per door from an instance of the target room scene (not in the tree), then cached.
+func _find_mirror() -> Dictionary:
+	var here := _room_id()
+	var cache_key := "%s/%s" % [here, name]
+	if _mirror_cache.has(cache_key):
+		return _mirror_cache[cache_key]
+	var out := {}
+	var path := "res://scenes/rooms/%s.tscn" % target_room
+	if target_room != "" and here != "" and ResourceLoader.exists(path):
+		var other: Node = (load(path) as PackedScene).instantiate()
+		var holder := other.get_node_or_null("Doors")
+		var room := _room_node()
+		var best := INF
+		for d in (holder.get_children() if holder != null else []):
+			if d.get("kind") != "door" or d.target_room != here or (d.required_key == "" and d.required_item == ""):
+				continue
+			var spawn: Node2D = room.get_node_or_null("Spawns/" + str(d.target_spawn))
+			var dist: float = spawn.position.distance_to(position) if spawn != null else 0.0
+			if dist < best:
+				best = dist
+				out = {"key": d.required_key, "item": d.required_item, "boarded": d.boarded,
+						"id": "%s/%s" % [target_room, d.name]}
+		other.free()
+	_mirror_cache[cache_key] = out
+	return out
+
+
+## What the door shows: its own lock or the one of the door back ({key, item, boarded, locked}).
+func _look() -> Dictionary:
+	if not _mirror.is_empty():
+		return {"key": _mirror["key"], "item": _mirror["item"], "boarded": _mirror["boarded"],
+				"locked": not GameState.is_door_unlocked(_mirror["id"])}
+	return {"key": required_key, "item": required_item, "boarded": boarded, "locked": _is_locked()}
 
 
 func _process(_delta: float) -> void:
@@ -140,6 +192,8 @@ func _try_open() -> void:
 		else:
 			GameState.toast.emit(tr("Unlocked!"))
 		queue_redraw()
+	if not _mirror.is_empty():
+		GameState.unlock_door(_mirror["id"])   # opened from the inside: open on both sides
 	GameState.hint_changed.emit("")
 	GameState.room_change_requested.emit(target_room, target_spawn)
 
@@ -169,15 +223,16 @@ func _on_body_exited(body: Node) -> void:
 
 
 func _draw() -> void:
-	var locked := _is_locked()
+	var look := _look()
+	var locked: bool = look["locked"]
 	if kind == "door":
-		_draw_door(locked)
+		_draw_door(look)
 	else:
 		var color := Color(0.42, 0.28, 0.17)
 		if required_key != "":
 			color = GameState.key_color(required_key).darkened(0.35)
 		_draw_stairs(color, kind == "stairs_up")
-	if locked and boarded:
+	if locked and look["boarded"]:
 		var plank := Color(0.55, 0.40, 0.24)
 		for y in [-66.0, -40.0, -16.0]:
 			draw_line(Vector2(-28, y - 6), Vector2(28, y + 6), plank, 7.0)
@@ -190,23 +245,26 @@ func _draw() -> void:
 
 ## The door picture: open once a lock (key or tool) is undone, otherwise closed. A key door is
 ## tinted a little toward its color and carries a plate in that color at the lock.
-func _draw_door(locked: bool) -> void:
-	var had_lock := required_key != "" or required_item != ""
+## `look` = _look(): the door's own lock or the one of the door back.
+func _draw_door(look: Dictionary) -> void:
+	var key: String = look["key"]
+	var locked: bool = look["locked"]
+	var had_lock: bool = key != "" or look["item"] != ""
 	var tex := door_texture(_style, had_lock and not locked)
 	if tex == null:
 		_draw_plain_door(locked)
 		return
 	var tint := Color.WHITE
-	if required_key != "":
-		tint = Color.WHITE.lerp(GameState.key_color(required_key), KEY_TINT)
+	if key != "":
+		tint = Color.WHITE.lerp(GameState.key_color(key), KEY_TINT)
 	draw_texture_rect(tex, DOOR_RECT, false, tint)
 	if not locked:
 		return
 	var lock: Array = door_styles().get(_style, {}).get("lock", [36, 42])
 	var at := DOOR_RECT.position + Vector2(lock[0], lock[1])
-	if required_key != "":
-		_draw_plate(at, GameState.key_color(required_key))
-	elif required_item != "" and not boarded:
+	if key != "":
+		_draw_plate(at, GameState.key_color(key))
+	elif look["item"] != "" and not look["boarded"]:
 		draw_circle(at, 5.0, Color(0.85, 0.75, 0.35))   # medallion: needs a tool
 		draw_circle(at, 3.0, Color(0.10, 0.08, 0.12))
 
