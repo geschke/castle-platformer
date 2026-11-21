@@ -195,7 +195,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
   Jede ist ein Platz. `room.setup_enemies(entry)` (aus `main._place_room`) behält nur die belegten und
   entfernt den Rest. Gewürfelt wird einmal beim ersten Betreten (Anzahl aus `GameState.MODES[mode]["enemies"]`,
-  nur Plätze mit mindestens `MIN_ENEMY_DISTANCE` px horizontalem Abstand zum Eingang) und das Ergebnis
+  nur Plätze mit mindestens `MIN_ENEMY_DISTANCE` (256) px horizontalem Abstand zum Eingang; feste Gegner mit
+  `is_fixed()`, also die Spinne, nur `MIN_FIXED_ENEMY_DISTANCE` (96), siehe `room.slot_allowed()`) und das Ergebnis
   steht in `GameState.enemy_rolls` (im Spielstand). Zufall über `GameState.rng` (im Test seedbar).
   Im Modus Entspannt gibt es nie Gegner. Testräume setzen `all_enemies = true` (alle Plätze belegt).
 - **Spinne** (`spider.gd`, `scenes/spider.tscn`): fester Gegner, Ursprung = Aufhängepunkt. Position rein aus
@@ -380,7 +381,8 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
   (später evtl. nur Wechsel zu leichter, noch nicht entschieden).
 - **Entspannt (relaxed):** keine Gegner (auch keine festen), unendlich Leben mit Unendlich-Anzeige. Feste Hindernisse
   wie Fallgruben sind da, kosten aber kein Leben, man wird nur zurückgesetzt.
-- **Anfänger (beginner):** 0 bis 4 Gegner pro Raum (feste und besiegbare zusammen).
+- **Anfänger (beginner):** 1 bis 4 Gegner pro Raum (feste und besiegbare zusammen; Ralf 21.11.2026: vorher 0 bis 4,
+  dann blieben zu viele Räume leer).
 - Später: Fortgeschritten (5 bis 10) und Experte (10 bis 20). Zahlen sind beliebig und werden an einer einzigen Stelle gepflegt.
 - Zuerst werden nur Entspannt und Anfänger gebaut.
 
@@ -872,7 +874,7 @@ Raum). Längere Wege werden mit Ebenen gebaut: Rampe zu einer Ebene in der Mitte
 Leiter. Der Smoke-Test **warnt** (kein Fehlschlag) für echte Räume, wenn ein `Climbable` länger ist (Testräume
 ausgenommen), ebenso der Generator beim Bau. Die Länge steht an der Höhe der Kollisionsform des `Climbable`.
 
-## Musik und Soundeffekte (aktueller Auftrag)
+## Musik und Soundeffekte (Auftrag, noch nicht gebaut, Stand 20.11.2026: es gibt weder `assets/audio/` noch `AudioManager`; Ralf liefert die Klänge nach und nach)
 
 Das Spiel bekommt Hintergrundmusik und Effekte. **Ralf liefert die Klänge selbst** (Musik mit Suno, Effekte per eigener
 Aufnahme oder freier Bibliothek) und tut das nach und nach. Du baust deshalb die Technik so, dass sie **ohne eine einzige
@@ -1044,6 +1046,26 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | `new_game` | Spielstart | kurzes Startsignal | 1 | 1,0 bis 2,0 | 3 |
 | `extra_life` | später: Extraleben | helles kurzes Motiv | 1 | 1,0 | 3 |
 
+**Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte** (gleiche Regeln wie oben: `id` = Dateiname, fehlt die Datei, bleibt es still).
+
+| id | Wann | Klang | Var. | Länge | Prio |
+|---|---|---|---|---|---|
+| `lighter_click` | Feuerzeug klickt, Holz zu feucht (Kamin Schritt 2) | Feuerzeug-Schnipsen ohne Flamme, zweimal kurz hintereinander | 2 | 0,4 bis 0,8 | 1 |
+| `fire_burst` | Stichflamme im Kamin | tiefes "Wumm" und Fauchen, kurze Gasflamme | 2 | 0,5 bis 0,9 | 1 |
+| `wood_stack` | Holz in den Kamin gelegt | dumpfes Klappern von Holzscheiten | 2 | 0,5 bis 0,9 | 2 |
+| `arnold_fire_oops` | direkt nach der Stichflamme (V) | erschrockenes "uh-oh" und Zurückzucken, dann Seufzer | 2 | 0,5 bis 1,0 | 2 |
+| `squirrel_chitter` | Eichhörnchen taucht auf oder flieht | Keckern und schnelles Trippeln | 3 | 0,3 bis 0,8 | 2 |
+| `squirrel_squeak` | Arnold springt auf das Eichhörnchen | kurzes kleines Quieken, eher Quietschtier als Drama | 2 | 0,2 bis 0,4 | 2 |
+| `arnold_squirrel_oops` | direkt danach, Leben weg (V) | betroffenes, schuldbewusstes "oh neee" ohne Wörter | 2 | 0,6 bis 1,2 | 2 |
+| `treasure_get` | Schatz genommen, Gebäude geschafft | triumphierendes Synth-Motiv, kurz, mit Pomp | 1 | 3,0 bis 5,0 | 1 |
+| `map_open` | Karte auf oder zu | Papierrascheln | 1 | 0,2 bis 0,4 | 3 |
+| `fire_crackle` | brennender Kamin im Raum (Schleife) | leises Holzknistern, loopfähig | 1 | 8,0 bis 10,0 | 3 |
+
+Hinweise für den Bau: Beim Eichhörnchen **nicht** `enemy_stomp` und kein Gegner-`coin_drop` spielen, sondern `squirrel_squeak`
+und `arnold_squirrel_oops` (es ist kein Gegner). `fire_crackle` ist der einzige Dauerton: dafür `AudioManager.play_loop(id)` und
+`stop_loop(id)` (ein eigener Player, nur wenn der Kamin im aktuellen Raum brennt, beim Raumwechsel stoppen). Der Rest sind
+Einzelklänge über `play_sfx`.
+
 **Atmosphäre (L oder F, loopfähig, leise, Prio 3).** `ambient_castle` (Raumklang, ferner Wind, selten Tropfen),
 `ambient_courtyard` (Wind, ferne Vögel). Kommen nicht in Teil 1, erst auf Ralfs Wunsch.
 
@@ -1054,6 +1076,12 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
   mono, als WAV exportieren, Dateiname = `id` plus Variantennummer.
 - Foley-Ideen: Türscharnier oder Schranktür (`door_open`), Schlüsselbund (`key_pickup`, `door_unlock`), Seil oder Gürtel
   (`rope_*`), Holzbrett oder Treppe (`ladder_step`, `stairs_step`), Topfdeckel (`armor_*`), Wasserschüssel (`water_splash`).
+- Schwierige Klänge ohne Aufnahme: **Zugbrücke** (`drawbridge_move`): Fahrradkette langsam über die Tischkante ziehen oder
+  eine knarzende Schranktür, beides übereinander legen und in Audacity etwas tiefer stellen; `drawbridge_land`: dickes Buch oder
+  Schneidebrett flach auf den Boden fallen lassen. **Gitter** (`gate_move`): Fahrradkette oder Schlüsselbund über Metall
+  schleifen. **Stichflamme** (`fire_burst`): Feuerzeug-Gasstrahl kurz anzünden (draußen, mit Abstand!) oder in der Bibliothek nach
+  "whoosh", "flame burst" suchen. **Geheimwand** (`secret_wall`): Stein auf Stein schieben (Blumentopf auf Fliese) plus tiefes
+  Rumpeln. Suchbegriffe für Freesound (Filter CC0): "drawbridge", "portcullis", "chain rattle", "wooden creak", "stone slide".
 - Aus freien Bibliotheken nur **CC0** oder **CC BY** nehmen (Freesound-Filter, Kenney, OpenGameArt: Lizenz jeder Datei
   prüfen), nie NC. Quelle, Autor und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
 
@@ -1332,6 +1360,87 @@ Bisher wird Arnold mit Rüstung nur dunkler getönt (`ARMOR_TINT` in `player_vis
 
 Lizenz: Zeilen sind in `assets/LICENSE-ASSETS.md` schon eingetragen, die Herkunft steht in `tools/art/armor/README.md`.
 
+## Außenbereich: Muster-Hof (Auftrag, Entscheidung von Ralf 20.11.2026, Grafik fertig, Einbau offen)
+
+Ralf hat die Vorschau gesehen und freigegeben („kann erstmal so rein“). Gebaut werden soll **ein einziger Muster-Raum**, an dem
+sich der Stil zeigt, nicht gleich ein ganzes Gebäude. Ralf spielt ihn an, danach wird entschieden, wie es weitergeht.
+
+**Grafik (alles schon im Projekt, nichts neu zeichnen), alles unter `assets/outdoor/`, Skripte unter `tools/art/outdoor/` (README dort):**
+- `backdrop_day.png` (1280×720): Himmel plus Berg, flach gemalt. Liegt als eigene Ebene **hinter** allem, ohne Kachelfüllung,
+  nicht scrollend (Raum = 1 Bildschirm). Es gibt nur diese **eine** Version. Abendstimmung = dasselbe Bild per Farbton
+  (`CanvasModulate` oder Shader: Szene ×0.78 leicht warm, Himmel durch Verlauf Lila→Orange ersetzt, Himmel = Pixel mit B−R > 45).
+  Das ist optional und nur nötig, wenn ein Raum „Abend“ sein soll. Keine zweite Bergversion bauen.
+- `stone_out.png` (Bruchsteinmauer) und `cobble.png` (Pflaster): nahtlose 640×448-Texturen für den `tile_fill.gdshader`, **neuer
+  Tile-Satz „außen“** neben dem Innen-Satz (siehe „Grafik und Lizenzen“, „einer für innen, einer für außen“). Erst einmal nur ein
+  Ton (mid); light/dark nur, wenn der Muster-Raum sie braucht. Steine sind absichtlich klein (Mauerstein ≈ 12 px, Pflaster ≈ 10 px,
+  Arnold 96 px). Nicht größer skalieren, das war Ralfs Hauptkritikpunkt.
+- `props/`: `well`, `fence_iron`, `grass_top`, `spruce`, `thuja`, `plane`, `plane_autumn`, `bush`, `boulder` (je nativ + `_2x`).
+  Anker = Unterkante Mitte. Reine Dekoration ohne Kollision, außer Brunnen und Felsbrocken (optional als Hindernis zum Draufspringen,
+  nur wenn es sich einfach ergibt). `grass_top` ist ein 64-px-Streifen, der entlang der Bodenkante gekachelt wird.
+
+**Muster-Raum (Vorschlag, so sah die Vorschau aus):** Boden = Pflaster ab Zeile 19 (y = 608), 3,5 Zeilen tief bis unten; Grasstreifen
+oben auf der Kante. Rechts ein Mauerstück (Bruchstein) von y = 352 bis zum Boden, x ab 1056, darin eine bestehende Tür
+(z. B. `door_oak_arched` als Zugang ins Gebäude, Skalierung 0,8 passt zu Arnold). Im Hintergrund vor dem Berg: Fichte, Laubbaum,
+Thuja, zwei Büsche, Felsbrocken, Zaunstück, Brunnen. Hintergrundobjekte stehen hinter Arnold (Z-Reihenfolge) und bewegen sich nicht.
+
+**Musik und Ton:** Musikgruppe `courtyard` und `ambient_courtyard` (Wind, ferne Vögel) wie im Audio-Auftrag. Gibt es den
+`AudioManager` noch nicht, die Zuordnung nur vormerken.
+
+**Nicht tun:** keine Schilder, Schrift oder moderne Gebäude hineinbauen, keine Fotos aus Ralfs Ordner ins Repo legen. Texturen bei Bedarf
+mit den Skripten neu erzeugen (die Fotos hat nur Ralf), Änderungen am Aussehen vorher mit Ralf abstimmen.
+
+**Erledigt-Kriterium:** Raum startet über das Hub-/Raumsystem, Backdrop hinter dem Raum, Boden und Mauer mit den neuen Texturen, Props
+stehen, Arnold passt im Maßstab, nichts flackert beim Raumwechsel. Danach hier „erledigt“ eintragen.
+
+## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
+
+**Als Nächstes, höhere Priorität als die Gegenstände unten: Außenbereich.** Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
+aus ein bis zwei Bildschirmen, der den Burghof stilisiert: freier Himmel statt Mauerwand, ein paar Bäumchen und Grün im
+Hintergrund, vielleicht ein Brunnen. Er hängt entweder ganz oben am Gebäude oder geht von einem Hof- oder Wohnraum aus. Es muss
+nicht viel sein, es soll nur für Abwechslung in der Gestaltung sorgen. Ralf liefert dafür noch Fotos als Vorlage (Grün, Baum,
+Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen (siehe Abschnitt „Grafik und Lizenzen“, dort ist
+„einer für innen, einer für außen“ schon vorgesehen), Himmel- und Baum-Hintergrund statt Wandtextur, Musikgruppe `courtyard`
+(steht schon im Audio-Auftrag), `ambient_courtyard`. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
+
+**Neue Gegenstände und Dekoration:**
+- **Wasserspeier:** feste Dekoration irgendwo im Schloss. Aus dem Maul fließt dauerhaft Wasser und fließt unten wieder ab
+  (kleine Animation, evtl. Plätschern als Dauerton). Keine Spielwirkung.
+- **Klobürste:** liegt irgendwo als Kuriosität herum (Gegenstand, kein Nutzen).
+- **Gummibärchen:** eine Tüte als Gegenstand (Kuriosität oder Essen, noch offen).
+- **Chips:** eine Tüte (oder Rolle) Chips als Gegenstand (Kuriosität oder Essen, noch offen).
+- **Kürbis mit Kerze:** Der Kürbis liegt irgendwo, eine Kerze ist ein zweiter Gegenstand. Kerze in den Kürbis gesteckt ergibt eine
+  Laterne, die man an einem Ort ablegen kann. **Gegner betreten diesen Ort nicht** (Schutzzone, Gegner drehen vor ihr um).
+  Noch offen: Radius, ob sie wieder aufgenommen werden kann, ob die Kerze abbrennt.
+- **Lindwurm-Statue:** reine Dekoration in einem Raum, **kein Gegner**. Ein Drache mit Schlangenleib in Stein, wie ein Lindwurm,
+  aber bewusst **keine Kopie des Klagenfurter Lindwurms** (der ist zu bekannt und das Denkmal ist ein geschütztes Werk):
+  andere Haltung, andere Proportionen, eigene Details (z. B. kürzere Beine, gewundener Schwanz, Flügelstummel). Grafik entsteht
+  nach Rücksprache mit Ralf.
+- **Grafik für Maske, Rüstung und Holzstapel ist fertig** (`assets/outdoor/props/mask_helm`, `armor_stand`, `woodpile`, Ralf hat sie am 20.11.2026 abgenommen), eingebaut ist noch nichts.
+- **Kreditkarte:** Gegenstand, reiner Spaß (Ralf 20.11.2026). **Erfundene** Karte: kein echtes Bank- oder Kartenlogo, keine echten
+  Namen oder Nummern. Nutzen offen (Kuriosität; später evtl. etwas, das sich damit öffnen lässt).
+- **Geldscheine (zwei, drei Stück):** Gegenstand, Kuriosität. **Erfundenes** Aussehen, keine Nachbildung echter Banknoten (das ist
+  rechtlich heikel). Eher Fantasie-Währung mit eigenen Motiven (Burg, Eichhörnchen o. Ä.).
+- **Cremedose:** Gegenstand (Ralf 20.11.2026), Nutzen offen. Kleine runde Dose ohne Markennamen.
+- Ausdrücklich gestrichen: Cola- oder Kaffeeautomat (passt nicht).
+- **Medizinball und Wippe (Rätsel-Idee, Ralf 20.11.2026, nur für den Hinterkopf):** Der Medizinball ist ein schwerer Gegenstand. Man legt ihn
+  auf eine Seite einer Wippe oder Waage, die andere Seite geht hoch und gibt einen Eingang zu einem Raum frei. Evtl. zwei Bälle
+  (Gewichtsrätsel). Noch offen: wie schwer der Ball ist (z. B. verlangsamt er Arnold beim Tragen), ob die Wippe nur mit einem oder
+  mit zwei Bällen kippt. Nicht jetzt bauen.
+- Ausdrücklich gestrichen: Sonnenbrille (würde neue Arnold-Bilder brauchen), Zahnbürste/Seife. Besteck mit Teller nur, falls es ein
+  Rätsel oder eine Aufgabe dazu gibt.
+- **Maske (Eisenhelm mit Sehschlitzen):** liegt oder steht irgendwo als Kuriosität herum (Ralf 20.11.2026). Vorlage: ein
+  eiförmiger dunkler Eisenhelm, durch dessen Sehschlitze Licht scheint, sodass er grimmig lächelt. Gegenstand ohne Nutzen
+  oder Dekoration, noch offen. Eigene Zeichnung, nicht abpausen.
+- **Ritterrüstung in der Ecke:** reine Dekoration, eine Rüstung auf Holzständer steht in einem Raum oder in einer Nische (Halbrüstung
+  mit Helm, Hellebarde dazu). Keine Spielwirkung, kein Gegner. Passt farblich zur Rüstung von Arnold (`assets/characters/armor/`),
+  darf aber nicht wie ein Gegner aussehen.
+- **Burghof-Elemente für spätere Höfe** (aus Ralfs Fotos, nur als lose Anregung, nichts abpausen, keine Schilder oder Schrift, keine
+  modernen Dinge wie Rasentraktor oder Windrad): Holzstapel mit Plane, Außentreppe mit Holzgeländer, Zinnenmauer,
+  Rundturm mit Spitzdach, Rundbögen mit Gitter, Mauerruine mit rundem Fenster, Brunnen mit großem Holzrad unter Schindeldach.
+
+Beim Bau jeweils: Grafik, Eintrag in `GameState.ITEMS` mit Text im Ton der anderen (Englisch, dazu Deutsch in `de.po`),
+Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
+
 ## Nächste Schritte
 
 Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbauen**, siehe Abschnitt oben.
@@ -1351,7 +1460,8 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    besten vor oder zwischen Teil 2 und 3, weil die Raumentwürfe damit planen.
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
-9. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
+9. **Außenbereich** (Muster-Hof, Grafik fertig, siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
+10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

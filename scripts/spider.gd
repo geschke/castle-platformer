@@ -91,6 +91,11 @@ func _room_id() -> String:
 	return ""
 
 
+## A fixed enemy: it never comes toward Arnold (room.gd lets it hang closer to an entry).
+func is_fixed() -> bool:
+	return true
+
+
 func cycle_time() -> float:
 	return wait_top + wait_bottom + 2.0 * drop / speed
 

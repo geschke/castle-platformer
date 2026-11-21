@@ -37,8 +37,11 @@ extends Node2D
 ## Every room is exactly one screen, always shown in full. There is no camera and no
 ## scrolling: (0, 0) is the top left corner of the screen.
 const ROOM_SIZE := Vector2(1280, 720)
-## Enemy slots closer than this (horizontally) to the entry point are not used in a roll.
+## Moving enemy slots closer than this (horizontally) to the entry point are not used in a roll.
 const MIN_ENEMY_DISTANCE := 256.0
+## Fixed enemies (spider) never come toward Arnold, so they only must not hang right above
+## the entry point.
+const MIN_FIXED_ENEMY_DISTANCE := 96.0
 const COIN_SCENE := preload("res://scenes/coin.tscn")
 const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
 const TILESET_PATH := "res://assets/tiles/castle_tileset_%s.tres"
@@ -159,10 +162,18 @@ func _drop_coin(enemy: Node, pos: Vector2, from: Variant = null) -> void:
 	add_child.call_deferred(coin)  # may be called during a physics step
 
 
+## May this slot be rolled for an entry at entry_x? Fixed enemies (method is_fixed) may be
+## closer than moving ones.
+static func slot_allowed(slot: Node, entry_x: float) -> bool:
+	var fixed: bool = slot.has_method("is_fixed") and slot.is_fixed()
+	var min_distance := MIN_FIXED_ENEMY_DISTANCE if fixed else MIN_ENEMY_DISTANCE
+	return absf(slot.position.x - entry_x) >= min_distance
+
+
 func _roll(slots: Array[Node], entry: Vector2) -> Array[String]:
 	var candidates: Array[String] = []
 	for slot in slots:
-		if absf(slot.position.x - entry.x) >= MIN_ENEMY_DISTANCE:
+		if slot_allowed(slot, entry.x):
 			candidates.append(str(slot.name))
 	# Shuffle with the game's own generator (seedable in tests).
 	var rng: RandomNumberGenerator = GameState.rng

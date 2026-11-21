@@ -34,7 +34,7 @@ const BUILDINGS := {
 ##   enemies:           [min, max] occupied enemy slots per room (used from step 3 on)
 const MODES := {
 	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies": [0, 0]},
-	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies": [0, 4]},
+	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies": [1, 4]},
 }
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.

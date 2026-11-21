@@ -445,14 +445,34 @@ func test_enemies(player: CharacterBody2D) -> void:
 		game_state.rng.seed = seed_value
 		var names := roll_enemies()
 		counts[names.size()] = true
-		in_range = in_range and names.size() <= 4
+		in_range = in_range and names.size() >= 1 and names.size() <= 4
 		far_enough = far_enough and not names.has("SpiderEntrance")
 		var rolled: Array = game_state.enemy_rolls.get("test_enemies", []).duplicate()
 		rolled.sort()
 		names.sort()
 		stored = stored and rolled == names
-	check(in_range, "never more than 4 enemies")
+	check(in_range, "beginner: 1 to 4 enemies")
 	check(far_enough, "no enemy next to the entrance")
+
+	print("== Entry distance: spiders may hang closer than moving enemies")
+	var room_script: Script = load("res://scripts/room.gd")
+	var near_spider: Node = (load("res://scenes/spider.tscn") as PackedScene).instantiate()
+	var near_walker: Node = (load("res://scenes/walker.tscn") as PackedScene).instantiate()
+	near_spider.position = Vector2(160, 32)
+	near_walker.position = Vector2(160, 640)
+	check(room_script.slot_allowed(near_spider, 0.0), "a spider 160 px from the entry can be rolled")
+	check(not room_script.slot_allowed(near_walker, 0.0), "a walker 160 px from the entry cannot")
+	near_spider.position.x = 80
+	check(not room_script.slot_allowed(near_spider, 0.0), "a spider right above the entry cannot")
+	near_spider.free()
+	near_walker.free()
+	var cellar: Node = (load("res://scenes/rooms/palace_cellar.tscn") as PackedScene).instantiate()
+	var cellar_spider: Node = cellar.get_node("Enemies/CellarSpider")
+	check(room_script.slot_allowed(cellar_spider, cellar.get_node("Spawns/from_wine_cellar").position.x),
+			"cellar: the spider can be rolled when coming from the wine cellar")
+	check(room_script.slot_allowed(cellar_spider, cellar.get_node("Spawns/from_kitchen").position.x),
+			"cellar: the spider can be rolled when coming from the kitchen")
+	cellar.free()
 	check(stored, "the roll is stored per room")
 	check(counts.size() >= 3, "the number of enemies varies (%s)" % str(counts.keys()))
 
@@ -1734,7 +1754,7 @@ func test_palace() -> void:
 		for m in spawns.get_children():
 			var usable := 0
 			for e in enemies.get_children():
-				if absf(e.position.x - m.position.x) >= rooms[id].MIN_ENEMY_DISTANCE:
+				if rooms[id].slot_allowed(e, m.position.x):
 					usable += 1
 			if usable == 0:
 				crowded.append("%s/%s" % [id, m.name])
