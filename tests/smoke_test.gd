@@ -2,12 +2,14 @@ extends SceneTree
 ## Headless smoke test:
 ##   godot --headless --path . -s tests/smoke_test.gd
 ## Exits with code 0 (all good) or 1 (at least one check failed).
-## WARNING: deletes the save games in this project's user:// folder.
+## Plays as the test players __test__ and __test_b__ and only ever deletes their folders;
+## real player profiles and user://players.cfg stay untouched (checked at the end).
 
 var failures: int = 0
 var main: Node
 var game_state: Node
 var save_manager: Node
+var profiles: Node
 var error_log := ErrorLog.new()
 
 ## A normal run takes about 100 s. A script error directly in _run() aborts it before quit(),
@@ -83,12 +85,32 @@ func tap(action: String) -> void:
 	await frames(2)
 
 
-## Deletes the save games and progress, never the settings (they are not save games).
+const TEST_PLAYERS := ["__test__", "__test_b__"]
+
+
+## Deletes the test players' folders (saves, settings, progress), nothing else.
 func wipe_saves() -> void:
-	var dir := DirAccess.open("user://")
-	for f in dir.get_files():
-		if not f.begins_with("settings."):
-			dir.remove(f)
+	for n in TEST_PLAYERS:
+		profiles.delete(profiles.id_for(n))
+
+
+## The active (test) player's folder.
+func ud() -> String:
+	return profiles.dir()
+
+
+## Every file of the real player profiles with its modification time (to prove the test leaves them alone).
+func real_profiles_snapshot() -> Dictionary:
+	var out := {}
+	var test_ids: Array = TEST_PLAYERS.map(func(n: String) -> String: return profiles.id_for(n))
+	if not DirAccess.dir_exists_absolute(profiles.ROOT):
+		return out
+	for id in DirAccess.get_directories_at(profiles.ROOT):
+		if test_ids.has(id):
+			continue
+		for f in DirAccess.get_files_at(profiles.ROOT + id):
+			out[id + "/" + f] = FileAccess.get_modified_time(profiles.ROOT + id + "/" + f)
+	return out
 
 
 func wait_idle() -> void:
@@ -395,11 +417,11 @@ func test_rules(player: CharacterBody2D) -> void:
 	check(not player.is_knocked_down() and player.controls_enabled, "no knockdown in relaxed mode")
 
 	print("== Old save game without mode")
-	var f := FileAccess.open("user://old_save.json", FileAccess.WRITE)
+	var f := FileAccess.open(ud() + "old_save.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "saved_at": 1.0,
 			"state": {"current_room": "room_01", "keys": ["red"]}}))
 	f.close()
-	check(save_manager.load_path("user://old_save.json", false), "old save loads")
+	check(save_manager.load_path(ud() + "old_save.json", false), "old save loads")
 	check(game_state.mode == "beginner" and game_state.lives == 5 and game_state.coins == 0,
 			"old save becomes beginner with 5 lives")
 	await wait_idle()
@@ -1446,7 +1468,7 @@ func test_inventory(player: CharacterBody2D) -> void:
 func test_buildings(player: CharacterBody2D) -> void:
 	var menu: CanvasLayer = main.menu
 	save_manager.buildings_done.clear()
-	DirAccess.remove_absolute("user://progress.json")
+	DirAccess.remove_absolute(ud() + "progress.json")
 
 	print("== Buildings: data")
 	for id in game_state.BUILDINGS:
@@ -1484,12 +1506,12 @@ func test_buildings(player: CharacterBody2D) -> void:
 	print("== Buildings: separate save files")
 	game_state.reset("relaxed", "town_palace")
 	await main._transition("room_01", "start", false, false)
-	check(save_manager.save_manual() and FileAccess.file_exists("user://town_palace_manual.json"),
+	check(save_manager.save_manual() and FileAccess.file_exists(ud() + "town_palace_manual.json"),
 			"the town palace saves into its own file")
 	var palace_files := {}
-	for f in DirAccess.get_files_at("user://"):
+	for f in DirAccess.get_files_at(ud()):
 		if f.begins_with("town_palace_"):
-			palace_files[f] = FileAccess.get_file_as_string("user://" + f)
+			palace_files[f] = FileAccess.get_file_as_string(ud() + f)
 	game_state.reset("relaxed", "test")
 	await main._transition("test_climb_upper", "start", false, false)
 	for i in 4:
@@ -1497,9 +1519,9 @@ func test_buildings(player: CharacterBody2D) -> void:
 	save_manager.save_manual()
 	var unchanged := true
 	for f in palace_files:
-		unchanged = unchanged and FileAccess.get_file_as_string("user://" + f) == palace_files[f]
+		unchanged = unchanged and FileAccess.get_file_as_string(ud() + f) == palace_files[f]
 	check(unchanged and not palace_files.is_empty(), "saving in the test building leaves the town palace files alone")
-	check(FileAccess.file_exists("user://test_autosave_2.json") and FileAccess.file_exists("user://test_manual.json"),
+	check(FileAccess.file_exists(ud() + "test_autosave_2.json") and FileAccess.file_exists(ud() + "test_manual.json"),
 			"the test building has its own autosave slots and manual save")
 	var titles := []
 	for e in save_manager.list_saves():
@@ -1512,22 +1534,6 @@ func test_buildings(player: CharacterBody2D) -> void:
 			func(c: Node) -> bool: return c is Button and c.text.begins_with("Test Rooms · ")),
 			"load list entries start with the building title")
 	menu._close()
-
-	print("== Buildings: old save files are taken over")
-	DirAccess.remove_absolute("user://town_palace_manual.json")
-	var old := FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
-	old.store_string(JSON.stringify({"version": 1, "saved_at": 5.0, "state": {"current_room": "room_02"}}))
-	old.close()
-	save_manager.migrate_old_files()
-	check(FileAccess.file_exists("user://town_palace_manual.json") and not FileAccess.file_exists("user://savegame_manual.json"),
-			"savegame_manual.json becomes town_palace_manual.json")
-	old = FileAccess.open("user://savegame_manual.json", FileAccess.WRITE)
-	old.store_string("{}")
-	old.close()
-	save_manager.migrate_old_files()
-	check(FileAccess.get_file_as_string("user://town_palace_manual.json").contains("room_02")
-			and FileAccess.file_exists("user://savegame_manual.json"), "an existing file is never overwritten")
-	DirAccess.remove_absolute("user://savegame_manual.json")
 
 	print("== Buildings: play time")
 	await wait_idle()
@@ -1563,7 +1569,7 @@ func test_buildings(player: CharacterBody2D) -> void:
 	var treasure: Node = main.room.get_node("Items/Treasure")
 	await place(player, Vector2(treasure.position.x, 544))  # on the dais
 	check(save_manager.is_building_done("town_palace"), "the treasure clears the town palace")
-	check(FileAccess.get_file_as_string("user://progress.json").contains("town_palace"), "progress.json remembers it")
+	check(FileAccess.get_file_as_string(ud() + "progress.json").contains("town_palace"), "progress.json remembers it")
 	check(main.hud._toast.text == "Town Palace cleared!", "message: %s" % main.hud._toast.text)
 	await create_timer(main.CLEARED_VIEW_DELAY + 0.3).timeout
 	check(menu.visible and paused and menu._cleared_box.visible, "the end view opens and pauses the game")
@@ -1585,7 +1591,7 @@ func test_buildings(player: CharacterBody2D) -> void:
 			"the building list shows a check mark for the cleared building")
 	menu._close()
 	save_manager.buildings_done.clear()
-	save_manager._load_progress()
+	save_manager.load_progress()
 	check(save_manager.is_building_done("town_palace"), "the progress is read back from progress.json")
 
 	print("== Buildings: main menu")
@@ -2705,11 +2711,15 @@ func _pause_event() -> InputEvent:
 
 func _run() -> void:
 	var settings: Node = root.get_node("Settings")
-	settings.persist = false   # the real settings file stays untouched
-	var settings_before := FileAccess.get_file_as_string(settings.PATH) if FileAccess.file_exists(settings.PATH) else "<none>"
+	profiles = root.get_node("PlayerProfiles")
+	profiles.remember = false   # user://players.cfg (the real last player) stays untouched
+	var players_cfg_before := FileAccess.get_file_as_string(profiles.GLOBAL_PATH) \
+			if FileAccess.file_exists(profiles.GLOBAL_PATH) else "<none>"
+	var real_before := real_profiles_snapshot()
+	wipe_saves()
+	profiles.active = ""   # start without a player (only in memory)
 	settings.set_language("en", false)   # the checks compare English texts
 	settings.set_value("autosave", true)
-	wipe_saves()
 	game_state = root.get_node("GameState")
 	save_manager = root.get_node("SaveManager")
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -2717,11 +2727,31 @@ func _run() -> void:
 	await frames(10)
 	var player: CharacterBody2D = main.player
 
-	print("== First start: choose building and mode")
-	check(main.menu.visible and paused and main.menu._building_box.visible, "building selection is shown")
+	print("== First start: main menu, player name, building and mode")
+	check(main.menu.visible and paused and main.menu._main_box.visible, "the game starts in the main menu")
+	var start_texts := _labels_text(main.menu._main_box)
+	check(start_texts.contains("Player: -"), "no player yet: 'Player: -' ('%s')" % start_texts)
+	var start_buttons: Array = main.menu._main_box.get_children().filter(func(c: Node) -> bool: return c is Button).map(
+			func(c: Button) -> String: return c.text)
+	check(not start_buttons.has("Continue") and start_buttons.has("Switch player"), "no Continue without a save")
+	main.menu._require_player(main.menu._show_buildings)
+	check(main.menu._players_box.visible and _labels_text(main.menu._players_box).contains("Please choose your player name"),
+			"New Game without a player asks for the name first")
+	var ok_button: Button = null
+	for b in main.menu._players_box.find_children("*", "Button", true, false):
+		if b.text == "OK":
+			ok_button = b
+	main.menu._name_edit.text = "   "
+	ok_button.pressed.emit()
+	check(main.menu._players_box.visible and main.menu._name_error.text == "Please enter a name.", "an empty name is refused")
+	check(main.menu._name_edit.max_length == 20, "the name input takes at most 20 characters")
+	main.menu._name_edit.text = "__test__"
+	ok_button.pressed.emit()
+	check(profiles.has_active() and profiles.display_name() == "__test__", "the player is created and active")
+	check(main.menu.visible and paused and main.menu._building_box.visible, "then the building selection")
 	var first_texts := _labels_text(main.menu._building_box)
 	var first_buttons: Array = main.menu._building_box.get_children().filter(func(c: Node) -> bool: return c is Button)
-	check(first_buttons.size() == game_state.menu_buildings().size(), "one button per building, no way back on the very first start")
+	check(first_buttons.size() == game_state.menu_buildings().size() + 1, "one button per building and Back")
 	check(first_buttons[0].text.begins_with("Town Palace") and first_buttons[0].text.contains("rooms"),
 			"buildings show title and room count ('%s')" % first_buttons[0].text)
 	check(first_texts.contains("New Game"), "the view is titled New Game")
@@ -2811,8 +2841,8 @@ func _run() -> void:
 
 	print("== Saving and loading")
 	check(save_manager.save_manual(), "manual save")
-	check(FileAccess.file_exists("user://town_palace_manual.json"), "town_palace_manual.json exists")
-	check(not FileAccess.file_exists("user://town_palace_manual.json.tmp"), "no .tmp leftovers")
+	check(FileAccess.file_exists(ud() + "town_palace_manual.json"), "town_palace_manual.json exists")
+	check(not FileAccess.file_exists(ud() + "town_palace_manual.json.tmp"), "no .tmp leftovers")
 	var saved_room: String = game_state.current_room
 	game_state.reset()
 	check(not game_state.has_key("green"), "state reset")
@@ -2833,15 +2863,15 @@ func _run() -> void:
 		await create_timer(0.05).timeout
 	var count := 0
 	for slot in 3:
-		if FileAccess.file_exists("user://town_palace_autosave_%d.json" % slot):
+		if FileAccess.file_exists(ud() + "town_palace_autosave_%d.json" % slot):
 			count += 1
 	check(count == 3, "exactly 3 autosave slots used (%d)" % count)
-	check(not FileAccess.file_exists("user://town_palace_autosave_3.json"), "no fourth slot")
+	check(not FileAccess.file_exists(ud() + "town_palace_autosave_3.json"), "no fourth slot")
 	save_manager.set_autosave_enabled(false)
-	var before := FileAccess.get_modified_time("user://town_palace_autosave_0.json")
+	var before := FileAccess.get_modified_time(ud() + "town_palace_autosave_0.json")
 	check(not save_manager.autosave(), "autosave can be turned off")
 	save_manager.set_autosave_enabled(true)
-	check(FileAccess.get_modified_time("user://town_palace_autosave_0.json") == before, "nothing changes while autosave is off")
+	check(FileAccess.get_modified_time(ud() + "town_palace_autosave_0.json") == before, "nothing changes while autosave is off")
 
 	print("== Safe position when saving mid-jump")
 	var floor_pos: Vector2 = game_state.player_position
@@ -2849,7 +2879,7 @@ func _run() -> void:
 	await frames(15)
 	check(not player.is_on_floor(), "player is in the air")
 	save_manager.save_manual()
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://town_palace_manual.json"))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ud() + "town_palace_manual.json"))
 	var p: Array = data["state"]["player_position"]
 	check(absf(float(p[1]) - floor_pos.y) < 1.0, "the floor position is saved, not the air position")
 	Input.action_release("jump")
@@ -2869,7 +2899,7 @@ func _run() -> void:
 	check(game_state.has_key("blue"), "F9 during the fade was ignored")
 
 	print("== Broken files")
-	var f := FileAccess.open("user://town_palace_manual.json", FileAccess.WRITE)
+	var f := FileAccess.open(ud() + "town_palace_manual.json", FileAccess.WRITE)
 	f.store_string("{ this is not json")
 	f.close()
 	var entries: Array = save_manager.list_saves()
@@ -2924,8 +2954,13 @@ func _run() -> void:
 	test_translations()
 	await test_options()
 
-	var settings_after := FileAccess.get_file_as_string(settings.PATH) if FileAccess.file_exists(settings.PATH) else "<none>"
-	check(settings_after == settings_before, "the settings file is untouched by the test")
+	await test_profiles()
+
+	print("== Real player profiles are untouched")
+	var players_cfg_after := FileAccess.get_file_as_string(profiles.GLOBAL_PATH) \
+			if FileAccess.file_exists(profiles.GLOBAL_PATH) else "<none>"
+	check(players_cfg_after == players_cfg_before, "user://players.cfg is untouched by the test")
+	check(real_profiles_snapshot() == real_before, "no file of a real player changed")
 
 	print()
 	print("== No engine or script errors during the run")
@@ -2940,3 +2975,92 @@ func _run() -> void:
 		print("%d TEST(S) FAILED" % failures)
 	wipe_saves()
 	quit(1 if failures > 0 else 0)
+
+
+func test_profiles() -> void:
+	var settings: Node = root.get_node("Settings")
+	var menu: Node = main.menu
+	print("== Player profiles: names")
+	check(profiles.id_for("Ralf") == profiles.id_for("  rALF ") and profiles.id_for("Ralf").length() == 16,
+			"the folder id ignores case and spaces at the edges")
+	check(profiles.id_for("Ralf") != profiles.id_for("Ralph"), "different names, different folders")
+	check(profiles.id_for("Ralf") == "ralf".sha256_text().substr(0, 16), "id = first 16 hex characters of SHA-256")
+	check(profiles.clean_name(" Ra\tlf\n ") == "Ralf", "control characters and edge spaces are removed")
+	check(profiles.name_error("") == "empty" and profiles.name_error("  \t ") == "empty", "an empty name is refused")
+	check(profiles.name_error("x".repeat(20)) == "" and profiles.name_error("x".repeat(21)) == "too_long",
+			"20 characters are fine, 21 are refused")
+	check(profiles.name_error("Ömer ß 🙂") == "", "everything else is allowed")
+
+	print("== Player profiles: separate players")
+	var a_id: String = profiles.active
+	check(a_id == profiles.id_for("__test__") and profiles.dir() == "user://players/%s/" % a_id, "the test player's folder")
+	check(profiles.find("__TEST__") == a_id, "an existing name is found, whatever the case")
+	check(profiles.create("__Test__") == "", "an existing name is not created twice")
+	settings.set_value("autosave", false)
+	check(FileAccess.file_exists(ud() + "settings.cfg"), "the settings lie in the player's folder")
+	check(FileAccess.file_exists(ud() + "town_palace_manual.json"), "the saves lie in the player's folder")
+	var a_saves: int = save_manager.list_saves().size()
+	var b_id: String = profiles.create("__Test_B__")
+	check(b_id == profiles.id_for("__test_b__") and profiles.active == b_id, "a second player is created and active")
+	check(profiles.display_name() == "__Test_B__", "the display name keeps how it was typed")
+	check(not bool(settings.get_value("autosave")), "a new player takes over the settings in use")
+	check(save_manager.list_saves().is_empty() and save_manager.buildings_done.is_empty(),
+			"the new player has no saves and no progress")
+	settings.set_value("autosave", true)
+	settings.set_language("de")
+	profiles.activate(a_id)
+	check(not bool(settings.get_value("autosave")) and settings.language() == "en",
+			"switching back loads the first player's settings")
+	check(save_manager.list_saves().size() == a_saves and save_manager.is_building_done("town_palace"),
+			"and the first player's saves and progress")
+	profiles.activate(b_id)
+	check(bool(settings.get_value("autosave")) and settings.language() == "de", "each player keeps their own settings")
+	settings.set_language("en")
+	var names: Array = profiles.list().map(func(p: Dictionary) -> String: return p["name"])
+	check(names.has("__test__") and names.has("__Test_B__") and names[0] == "__Test_B__",
+			"the list shows both, the last active first")
+
+	print("== Player profiles: menu")
+	menu.open_main_menu()
+	check(_labels_text(menu._main_box).contains("Player: __Test_B__"), "the main menu shows the active player")
+	menu._show_players(menu._show_main_menu)
+	check(_labels_text(menu._players_box).contains("Who is playing?"), "Switch player lists the players")
+	menu._name_edit.text = " __TEST__ "
+	menu._on_name_entered(menu._show_main_menu)
+	check(menu._confirm_box.visible and _labels_text(menu._confirm_box).contains("There is already a player '__test__'"),
+			"a known name asks whether to play as that player")
+	_press(menu._confirm_box, "No")
+	check(menu._players_box.visible and profiles.active == b_id, "No goes back to the name input")
+	menu._on_name_entered(menu._show_main_menu)
+	_press(menu._confirm_box, "Yes")
+	check(profiles.active == a_id and menu._main_box.visible, "Yes plays as the existing player")
+	check(menu._main_box.get_children().any(func(c: Node) -> bool: return c is Button and c.text == "Continue"),
+			"Continue appears for a player with saves")
+	menu._show_options()
+	check(menu._options_box.get_children().any(func(c: Node) -> bool: return c is Button and c.text == "Delete player …"),
+			"Delete player is in the options of the main menu")
+	menu._show_delete_players()
+	_press(menu._players_box, "__Test_B__")
+	check(menu._confirm_box.visible and _labels_text(menu._confirm_box).contains("All saves of '__Test_B__' will be lost"),
+			"deleting asks first")
+	_press(menu._confirm_box, "Yes")
+	check(not DirAccess.dir_exists_absolute(profiles.ROOT + b_id) and DirAccess.dir_exists_absolute(profiles.ROOT + a_id),
+			"only the chosen player's folder is gone")
+	check(profiles.active == a_id and menu._options_box.visible, "the active player stays, back in the options")
+
+	print("== Player profiles: deleting the active player")
+	profiles.delete(a_id)
+	check(not profiles.has_active() and profiles.dir() == "", "nobody is active after deleting the active player")
+	check(save_manager.list_saves().is_empty() and not save_manager.save_manual(), "no saves without a player")
+	menu._show_main_menu()
+	check(_labels_text(menu._main_box).contains("Player: -"), "the main menu shows '-' again")
+	menu._close()
+
+
+## Presses the button with this text in a menu box.
+func _press(box: Node, text: String) -> void:
+	for b in box.find_children("*", "Button", true, false):
+		if b.text == text:
+			b.pressed.emit()
+			return
+	check(false, "button '%s' not found" % text)

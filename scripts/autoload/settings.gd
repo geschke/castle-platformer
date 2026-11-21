@@ -1,40 +1,48 @@
 extends Node
 ## Settings (not part of any save game): language, volumes, mute, autosave.
-## Stored in user://settings.cfg (ConfigFile). A new game or a deleted save never touches it.
+## Every player has their own: <player folder>/settings.cfg (ConfigFile, see PlayerProfiles).
+## Without an active player the values only live in memory; a new player takes them over.
 ## The volumes are only stored for now; they take effect once the audio buses exist.
 
 signal changed
 
-const PATH := "user://settings.cfg"
+const FILE := "settings.cfg"
 const SECTION := "settings"
-## Before this file existed, autosave on/off lived here (read once, then left alone).
-const OLD_PATH := "user://settings.json"
 ## Language id -> its name in its own language (never translated). A new language: a line
 ## here, translations/<id>.po copied from castle.pot, and the file in project.godot.
 const LANGUAGES := {"en": "English", "de": "Deutsch"}
 const DEFAULTS := {"music": 0.7, "sfx": 0.9, "voice": 0.9, "muted": false, "autosave": true}
 
-## false: changes are not written to disk (the smoke test, so it never changes real settings).
+## false: changes are not written to disk (screenshot scripts and other tools).
 var persist: bool = true
 
-var _values := {}
+var _values := DEFAULTS.duplicate()
 var _language: String = ""
 
 
 func _ready() -> void:
+	set_language(system_language(OS.get_locale_language()), false)
 	load_settings()
 
 
+## The active player's settings file, "" without an active player.
+func path() -> String:
+	var d: String = PlayerProfiles.dir()
+	return "" if d == "" else d + FILE
+
+
+## Reads the active player's settings. Without a file (a new player) the values in use stay
+## and are written to the new file.
 func load_settings() -> void:
-	_values = DEFAULTS.duplicate()
 	var cfg := ConfigFile.new()
-	var found := cfg.load(PATH) == OK
-	if found:
-		for key in DEFAULTS:
-			_values[key] = cfg.get_value(SECTION, key, DEFAULTS[key])
-	else:
-		_values["autosave"] = _old_autosave()
-	var lang: String = cfg.get_value(SECTION, "language", "") if found else ""
+	if path() == "" or cfg.load(path()) != OK:
+		_save()
+		changed.emit()
+		return
+	_values = DEFAULTS.duplicate()
+	for key in DEFAULTS:
+		_values[key] = cfg.get_value(SECTION, key, DEFAULTS[key])
+	var lang: String = cfg.get_value(SECTION, "language", "")
 	set_language(lang if LANGUAGES.has(lang) else system_language(OS.get_locale_language()), false)
 
 
@@ -78,17 +86,10 @@ func reset_to_defaults() -> void:
 
 
 func _save() -> void:
-	if not persist:
+	if not persist or path() == "":
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, "language", _language)
 	for key in DEFAULTS:
 		cfg.set_value(SECTION, key, _values[key])
-	cfg.save(PATH)
-
-
-func _old_autosave() -> bool:
-	if not FileAccess.file_exists(OLD_PATH):
-		return DEFAULTS["autosave"]
-	var data = JSON.parse_string(FileAccess.get_file_as_string(OLD_PATH))
-	return bool(data.get("autosave_enabled", true)) if data is Dictionary else DEFAULTS["autosave"]
+	cfg.save(path())

@@ -56,9 +56,13 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   aktuelle. So landet man nach dem Laden nie mitten im Sprung über einer Gefahr.
 - Geschrieben wird erst in eine `.tmp`-Datei und dann umbenannt, ein Absturz beim Speichern
   zerstört keinen Spielstand.
+- **Spielerprofile:** Mehrere Leute am selben Rechner spielen unter ihrem Namen (kein Passwort, nur Ordnung).
+  Jeder Spieler hat einen eigenen Ordner `players/<id>/` mit Spielständen, Einstellungen und `progress.json`.
+  Spieler wechseln im Hauptmenü, löschen in den Optionen des Hauptmenüs.
 - Jedes Gebäude hat eigene Spielstände (`<gebäude>_manual.json`, `<gebäude>_autosave_0..2.json`).
   Geschaffte Gebäude stehen in `progress.json`.
-- Beim Spielstart wird automatisch der neueste Stand geladen (über alle Gebäude).
+- Das Spiel startet im Hauptmenü, „Continue“ lädt den neuesten Stand des aktiven Spielers.
+- Alles bleibt auf dem eigenen Rechner, das Spiel sendet nichts.
 - Im Pausenmenü führt „Main menu“ (nach dem Speichern) zum Hauptmenü, z. B. um das Gebäude zu wechseln.
 - Speicherort: der `user://`-Ordner des Projekts (in Godot: *Projekt → Projektdatenordner öffnen*).
 
@@ -74,7 +78,7 @@ scenes/
   secret_wall.tscn     Geheimgang (sieht aus wie Wand, ohne Kollision)
   rooms/room_XX.tscn   ein Raum pro Datei
 scripts/
-  autoload/            GameState (Spielstand als Daten), SaveManager, InputSetup
+  autoload/            GameState (Spielstand als Daten), SaveManager, PlayerProfiles, Settings, InputSetup
 tests/smoke_test.gd    automatischer Test ohne Fenster
 assets/                später Grafik, Sound (mit Lizenznotiz, siehe unten)
 ```
@@ -112,7 +116,7 @@ godot --headless --path . -s tests/smoke_test.gd
 ```
 
 Prüft Laufen, Springen, Klettern (Leiter, Seil), Treppen, Türen, Schlüssel, Geheimgang, Speichern/Laden, Autosave-Rotation und defekte Dateien.
-**Achtung:** Der Test löscht die Spielstände im `user://`-Ordner.
+Der Test spielt als Test-Spieler `__test__` und löscht nur dessen Ordner, echte Spielerprofile bleiben unberührt.
 
 ## Lizenz
 

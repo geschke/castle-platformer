@@ -1,13 +1,16 @@
 extends CanvasLayer
 ## Menu with these views:
 ##   pause     (Esc): Resume, Inventory, Save, Load, Options, New Game, Main menu, Quit
-##   options   language, autosave, reset to defaults (from pause and main menu)
+##   options   language, autosave, reset to defaults, delete player (from pause and main menu)
 ##   inventory (I or from the pause menu): lives, coins, armor, keys, items
 ##   load      list of save games (all buildings)
 ##   buildings choose the building for a new game (also shown on the very first start)
 ##   mode      then choose the game mode
 ##   game_over New Game, Load, Quit (quitting does NOT autosave here)
-##   main      main menu: New Game, Load, Options, Quit (nothing is saved while it is open)
+##   main      main menu with the active player: Continue, New Game, Load, Switch player, Options, Quit
+##             (the game starts here; nothing is saved while it is open)
+##   players   choose a player or type a new name (before the first game, or Switch player)
+##   confirm   a question with Yes/No (existing name, delete player)
 ##   cleared   end view after taking a building's treasure: Keep exploring, Main menu
 ## Keeps running while the game is paused (process_mode = Always in main.tscn).
 
@@ -29,10 +32,15 @@ var _over_box: VBoxContainer
 var _main_box: VBoxContainer
 var _cleared_box: VBoxContainer
 var _options_box: VBoxContainer
+var _players_box: VBoxContainer
+var _confirm_box: VBoxContainer
+## Name input and its error line in the players view.
+var _name_edit: LineEdit
+var _name_error: Label
 var _language_select: OptionButton
-## The view that "Back" returns to: "pause", "game_over", "main" or "" (first start: none).
+## The view that "Back" returns to: "pause", "game_over" or "main".
 var _home: String = "pause"
-## Game over, first start, main menu, end view: Esc does not close the menu.
+## Game over, main menu, end view: Esc does not close the menu.
 var _locked: bool = false
 ## Building chosen for the next new game.
 var _chosen_building: String = GameState.DEFAULT_BUILDING
@@ -127,13 +135,10 @@ func _build() -> void:
 	_add_button(_over_box, "Load …", _show_load)
 	_add_button(_over_box, "Quit", func() -> void: get_tree().quit())  # no autosave in game over
 
-	_main_box = _make_box(stack, "Main Menu")
-	_add_button(_main_box, "New Game", _show_buildings)
-	_add_button(_main_box, "Load …", _show_load)
-	_add_button(_main_box, "Options", _show_options)
-	_add_button(_main_box, "Quit", func() -> void: get_tree().quit())  # saved when it opened
-
 	# Rebuilt every time they are shown:
+	_main_box = _make_box(stack, "")
+	_players_box = _make_box(stack, "")
+	_confirm_box = _make_box(stack, "")
 	_load_box = _make_box(stack, "")
 	_inventory_box = _make_box(stack, "")
 	_building_box = _make_box(stack, "")
@@ -177,7 +182,7 @@ func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 
 func _show_only(box: VBoxContainer) -> void:
 	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box,
-			_options_box]:
+			_options_box, _players_box, _confirm_box]:
 		b.visible = b == box
 	if box != null:
 		for child in box.get_children():
@@ -197,23 +202,14 @@ func _open() -> void:
 	_show_main()
 
 
-## Very first start without any save game: choose building and mode, no way back.
-func open_first_start() -> void:
-	visible = true
-	get_tree().paused = true
-	_home = ""
-	_locked = true
-	_show_buildings()
-
-
-## Main menu (from the pause menu or the end view). Nothing is saved while it is open,
-## not even when quitting: the game was saved when it opened.
+## Main menu (at the start, from the pause menu or the end view). Nothing is saved while it is
+## open, not even when quitting: the game was saved when it opened.
 func open_main_menu() -> void:
 	visible = true
 	get_tree().paused = true
 	_home = "main"
 	_locked = true
-	_show_only(_main_box)
+	_show_main_menu()
 
 
 ## End view after taking the treasure: Keep exploring or Main menu.
@@ -277,7 +273,7 @@ func _show_home() -> void:
 		"game_over":
 			_show_only(_over_box)
 		"main":
-			_show_only(_main_box)
+			_show_main_menu()
 		_:
 			_show_main()
 
@@ -324,6 +320,15 @@ func _show_options() -> void:
 	_add_button(_options_box, "Reset to defaults", func() -> void:
 		Settings.reset_to_defaults()
 		_show_options())
+	# Only from the main menu: never pull the folder away under a running game.
+	if _home == "main" and not PlayerProfiles.list().is_empty():
+		_add_button(_options_box, "Delete player …", _show_delete_players)
+	var privacy := Label.new()
+	privacy.text = "Everything stays on this computer. Nothing is sent."
+	privacy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	privacy.add_theme_font_size_override("font_size", 14)
+	privacy.modulate = Color(1, 1, 1, 0.7)
+	_options_box.add_child(privacy)
 	_add_button(_options_box, "Back", _show_home)
 	_show_only(_options_box)
 	_language_select.grab_focus()
@@ -355,8 +360,7 @@ func _show_buildings() -> void:
 		if SaveManager.is_building_done(id):
 			text += "  ✓"
 		_add_button(_building_box, text, _on_building_chosen.bind(id))
-	if _home != "":
-		_add_button(_building_box, "Back", _show_home)
+	_add_button(_building_box, "Back", _show_home)
 	_show_only(_building_box)
 
 
@@ -490,7 +494,138 @@ func _format_time(unix: float) -> String:
 	return "%04d-%02d-%02d %02d:%02d" % [d["year"], d["month"], d["day"], d["hour"], d["minute"]]
 
 
+# --- Players -----------------------------------------------------------------
+
+## Main menu: the active player on top, Continue only with a save of this player.
+func _show_main_menu() -> void:
+	_clear(_main_box)
+	_add_title(_main_box, "Main Menu")
+	var who := Label.new()
+	who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # contains the player's name
+	var player_name: String = PlayerProfiles.display_name() if PlayerProfiles.has_active() else "-"
+	who.text = tr("Player: %s") % player_name
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.add_theme_font_size_override("font_size", 20)
+	_main_box.add_child(who)
+	if SaveManager.has_any_save():
+		_add_button(_main_box, "Continue", _on_continue_pressed)
+	_add_button(_main_box, "New Game", _require_player.bind(_show_buildings))
+	_add_button(_main_box, "Load …", _require_player.bind(_show_load))
+	_add_button(_main_box, "Switch player", _show_players.bind(_show_main_menu))
+	_add_button(_main_box, "Options", _show_options)
+	_add_button(_main_box, "Quit", func() -> void: get_tree().quit())  # saved when it opened
+	_show_only(_main_box)
+
+
+## Runs `next` right away when a player is active, otherwise asks for the player first.
+func _require_player(next: Callable) -> void:
+	if PlayerProfiles.has_active():
+		next.call()
+	else:
+		_show_players(next)
+
+
+## Players: existing ones to choose from (newest first) and a name input for a new one.
+## After choosing, `next` runs.
+func _show_players(next: Callable) -> void:
+	_clear(_players_box)
+	var players := PlayerProfiles.list()
+	_add_title(_players_box, "Please choose your player name" if players.is_empty() else "Who is playing?")
+	for p in players:
+		var text := "%s  ·  %s  ·  %s  ·  %d ✓" % [p["name"], _format_time(p["last_played"]).substr(0, 10),
+				GameState.format_play_time(p["play_time_total"]), p["buildings_done"]]
+		var b := _add_button(_players_box, text, _on_player_chosen.bind(p["id"], next))
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # names are never translated
+	var caption := Label.new()
+	caption.text = "New player:" if not players.is_empty() else "Your name:"
+	_players_box.add_child(caption)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_name_edit = LineEdit.new()
+	_name_edit.max_length = PlayerProfiles.MAX_NAME_LENGTH
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.text_submitted.connect(func(_t: String) -> void: _on_name_entered(next))
+	row.add_child(_name_edit)
+	_add_button(row, "OK", _on_name_entered.bind(next))
+	_players_box.add_child(row)
+	_name_error = Label.new()
+	_name_error.modulate = Color(1.0, 0.6, 0.5)
+	_name_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_players_box.add_child(_name_error)
+	_add_button(_players_box, "Back", _show_home)
+	_show_only(_players_box)
+	if players.is_empty():
+		_name_edit.grab_focus()
+
+
+func _on_player_chosen(id: String, next: Callable) -> void:
+	PlayerProfiles.activate(id)
+	next.call()
+
+
+## A typed name: new player, or the question whether to play as the existing one.
+func _on_name_entered(next: Callable) -> void:
+	var raw := _name_edit.text
+	match PlayerProfiles.name_error(raw):
+		"empty":
+			_name_error.text = tr("Please enter a name.")
+			return
+		"too_long":
+			_name_error.text = tr("At most %d characters.") % PlayerProfiles.MAX_NAME_LENGTH
+			return
+	var id := PlayerProfiles.find(raw)
+	if id == "!":
+		_name_error.text = tr("This name cannot be used. Please choose another one.")
+	elif id != "":
+		_show_confirm(tr("There is already a player '%s'. Play as this player?") % PlayerProfiles.display_name(id),
+				_on_player_chosen.bind(id, next), _show_players.bind(next))
+	else:
+		PlayerProfiles.create(raw)
+		next.call()
+
+
+## Options: Delete player, step 1: which one.
+func _show_delete_players() -> void:
+	_clear(_players_box)
+	_add_title(_players_box, "Delete player")
+	for p in PlayerProfiles.list():
+		var b := _add_button(_players_box, p["name"], func() -> void:
+			_show_confirm(tr("Really delete? All saves of '%s' will be lost.") % p["name"],
+					_on_delete_confirmed.bind(p["id"]), _show_delete_players))
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_add_button(_players_box, "Back", _show_options)
+	_show_only(_players_box)
+
+
+func _on_delete_confirmed(id: String) -> void:
+	PlayerProfiles.delete(id)
+	_show_options()
+
+
+## A question with Yes and No (No is focused, so Enter never deletes by accident).
+func _show_confirm(question: String, yes: Callable, no: Callable) -> void:
+	_clear(_confirm_box)
+	var label := Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # already translated, contains a name
+	label.text = question
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 380
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_confirm_box.add_child(label)
+	_add_button(_confirm_box, "Yes", yes)
+	var no_button := _add_button(_confirm_box, "No", no)
+	_show_only(_confirm_box)
+	no_button.grab_focus()
+
+
 # --- Actions -----------------------------------------------------------------
+
+## Loads the active player's newest save.
+func _on_continue_pressed() -> void:
+	var saves := SaveManager.list_saves()
+	if not saves.is_empty():
+		_on_load_pressed(saves[0]["path"])
+
 
 func _on_load_pressed(path: String) -> void:
 	_close()

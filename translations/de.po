@@ -592,3 +592,58 @@ msgid ""
 msgstr ""
 "Gehen: Pfeiltasten / A D    Springen: Leertaste    Klettern, Treppen: Hoch / Runter\n"
 "Tür: E    Karte: Tab    Inventar: I    Menü: Esc"
+
+#. Player profiles
+msgid "Player: %s"
+msgstr "Spieler: %s"
+
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgid "Switch player"
+msgstr "Spieler wechseln"
+
+msgid "Please choose your player name"
+msgstr "Bitte wähle deinen Spielernamen"
+
+msgid "Who is playing?"
+msgstr "Wer spielt?"
+
+msgid "New player:"
+msgstr "Neuer Spieler:"
+
+msgid "Your name:"
+msgstr "Dein Name:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Please enter a name."
+msgstr "Bitte gib einen Namen ein."
+
+msgid "At most %d characters."
+msgstr "Höchstens %d Zeichen."
+
+msgid "This name cannot be used. Please choose another one."
+msgstr "Diesen Namen gibt es so leider nicht. Bitte wähle einen anderen."
+
+msgid "There is already a player '%s'. Play as this player?"
+msgstr "Es gibt schon einen Spieler „%s“. Mit diesem Spieler spielen?"
+
+msgid "Delete player …"
+msgstr "Spieler löschen …"
+
+msgid "Delete player"
+msgstr "Spieler löschen"
+
+msgid "Really delete? All saves of '%s' will be lost."
+msgstr "Wirklich löschen? Alle Spielstände von „%s“ gehen verloren."
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Everything stays on this computer. Nothing is sent."
+msgstr "Alles bleibt auf diesem Rechner. Es wird nichts gesendet."

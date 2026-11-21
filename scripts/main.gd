@@ -39,15 +39,10 @@ func _ready() -> void:
 	GameState.building_cleared.connect(_on_building_cleared)
 	GameState.stats_changed.connect(_update_darkness)  # the lantern widens the light
 
+	# The game starts in the main menu (Continue, New Game, Load ... build the room).
 	hud.set_black()
-	if SaveManager.load_latest():
-		_place_room(GameState.current_room, "", true)
-		SaveManager.game_running = true
-		await hud.fade_in()
-	else:
-		# Very first start: choose building and mode first (new_game builds the room).
-		player.controls_enabled = false
-		menu.open_first_start()
+	player.controls_enabled = false
+	menu.open_main_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,6 +63,7 @@ func _physics_process(delta: float) -> void:
 	# Only runs while the game is not paused (menu, map, inventory pause the tree).
 	if SaveManager.game_running and not GameState.game_over:
 		GameState.play_time += delta
+		PlayerProfiles.unsaved_time += delta
 	# Falling out of the bottom of the room counts like a pit.
 	if player.global_position.y > room.ROOM_SIZE.y + 64.0:
 		_on_player_hurt(true, "hazard")

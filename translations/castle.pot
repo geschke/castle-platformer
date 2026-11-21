@@ -588,3 +588,58 @@ msgid ""
 "Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down\n"
 "Door: E    Map: Tab    Inventory: I    Menu: Esc"
 msgstr ""
+
+#. Player profiles
+msgid "Player: %s"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Switch player"
+msgstr ""
+
+msgid "Please choose your player name"
+msgstr ""
+
+msgid "Who is playing?"
+msgstr ""
+
+msgid "New player:"
+msgstr ""
+
+msgid "Your name:"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Please enter a name."
+msgstr ""
+
+msgid "At most %d characters."
+msgstr ""
+
+msgid "This name cannot be used. Please choose another one."
+msgstr ""
+
+msgid "There is already a player '%s'. Play as this player?"
+msgstr ""
+
+msgid "Delete player …"
+msgstr ""
+
+msgid "Delete player"
+msgstr ""
+
+msgid "Really delete? All saves of '%s' will be lost."
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "Everything stays on this computer. Nothing is sent."
+msgstr ""

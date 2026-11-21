@@ -174,10 +174,22 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `item_in_sentence()` (Englisch klein, sonst wie der Titel). Nicht übersetzt: Warnungen, Dev-Label, Testraum-Texte.
   Der Smoke-Test setzt zu Beginn `en` und prüft: jeder `.pot`-Eintrag in `de.po`, nicht leer, gleiche Platzhalter,
   keine Extras, alle Datentexte (Gegenstände, Gebäude, Modi, Schlüssel, Raumtitel, Türbeschriftungen) in der `.pot`.
-- **Einstellungen** (`scripts/autoload/settings.gd`, Autoload `Settings`, `user://settings.cfg`, kein Spielstand):
+- **Spielerprofile** (`scripts/autoload/player_profiles.gd`, Autoload `PlayerProfiles`, vor `Settings` und `SaveManager`):
+  ein Profil = Name + Ordner `user://players/<id>/`, `id` = erste 16 Zeichen von SHA-256 des getrimmten, kleingeschriebenen
+  Namens (`id_for()`, `clean_name()`, `name_error()` → `""`/`empty`/`too_long`, `MAX_NAME_LENGTH` 20, alles rein). Im
+  Ordner `profile.cfg` (`display_name` wie getippt, `created`, `last_played`, `play_time_total`), `settings.cfg`,
+  `progress.json`, die Spielstände. `user://players.cfg` merkt nur `last_player`. `dir()` ist die einzige Pfadquelle
+  (`""` ohne aktiven Spieler: dann wird nichts geschrieben, keine Stände). `create()` übernimmt die gerade eingestellten
+  Werte, `activate()` lädt Einstellungen und `progress.json` neu, `delete()` löscht den Ordner (aktiver Spieler → keiner
+  aktiv). Spielzeit über alle Gebäude: `main` zählt `unsaved_time`, jedes Speichern ruft `flush_play_time()`.
+  Menü: Das Spiel startet im Hauptmenü („Player: Ralf“ bzw. „-“, **Continue** lädt den neuesten Stand des Spielers, nur
+  wenn es einen gibt). New Game, Load und Continue brauchen einen Spieler (`_require_player()` → `_show_players()`:
+  Liste plus Namensfeld, bekannter Name → Ja/Nein-Frage). „Switch player“ nur im Hauptmenü, „Delete player …“ nur in
+  den Optionen des Hauptmenüs (nie unter einem laufenden Spiel). Keine Übernahme alter Dateien aus `user://`.
+- **Einstellungen** (`scripts/autoload/settings.gd`, Autoload `Settings`, `<Spielerordner>/settings.cfg`, kein Spielstand):
   `language`, `music`, `sfx`, `voice`, `muted`, `autosave` (`get_value()`/`set_value()`, `set_language()`, Signal
   `changed`). Ohne gespeicherte Sprache gilt die Systemsprache (`system_language()`: `de*` → Deutsch, sonst
-  Englisch). Autosave an/aus stand früher in `user://settings.json` und wird einmalig übernommen;
+  Englisch). Ohne aktiven Spieler gelten Änderungen nur im Speicher.
   `SaveManager.autosave_enabled` liest es aus `Settings`. `reset_to_defaults()` lässt die Sprache stehen.
   Die Lautstärken werden nur gespeichert, bis es die Audio-Busse gibt. Sprachnamen in `LANGUAGES` nie übersetzen.
 - **Optionen** (`menu.gd` `_show_options`, aus Pausen- und Hauptmenü): Sprache (`OptionButton`, Links/Rechts
@@ -191,7 +203,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `assets/characters/armor/` (`TEXTURES_ARMOR`, `PART_TEXTURES_ARMOR`, gleiche Leinwand, Pivots und Anker), nur wenn
   sich `has_armor()` ändert. Liegt in `test_hazards`, `test_stomp` und `room_03`.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
-  Spielstand) und Game Over (New Game, Load, Quit ohne Autosave; Esc schließt nicht).
+  Spielstand) und Game Over (Letzten Stand laden, New Game, Hauptmenü, ohne Autosave; Esc schließt nicht, Details im Musik-Auftrag, Teil 2, Punkt 4).
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
   Jede ist ein Platz. `room.setup_enemies(entry)` (aus `main._place_room`) behält nur die belegten und
   entfernt den Rest. Gewürfelt wird einmal beim ersten Betreten (Anzahl aus `GameState.MODES[mode]["enemies"]`,
@@ -333,10 +345,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 
 - Speichern überall möglich, Autosave als Standard, in den Optionen abschaltbar.
 - Autosave: bei Raumwechsel, alle 30 s und beim Beenden. Drei rotierende Slots, der älteste wird überschrieben.
-- **Pro Gebäude eigene Dateien:** `user://<building>_manual.json`, `user://<building>_autosave_0..2.json`. Die Ladeliste zeigt
-  alle Gebäude, beim Spielstart wird der neueste Stand über alle Gebäude geladen. Alte Dateien (`savegame_manual.json`,
-  `autosave_N.json`) werden beim Start einmalig zu `town_palace_*` umbenannt (`migrate_old_files()`, überschreibt nie).
-- Geschaffte Gebäude stehen getrennt in `user://progress.json` (nicht im Spielstand).
+- **Pro Spieler ein Ordner** (siehe Architektur „Spielerprofile“), darin **pro Gebäude eigene Dateien:**
+  `<building>_manual.json`, `<building>_autosave_0..2.json`. Die Ladeliste zeigt alle Gebäude des aktiven Spielers,
+  „Continue“ im Hauptmenü lädt seinen neuesten Stand (kein automatisches Laden beim Start).
+- Geschaffte Gebäude stehen getrennt in `progress.json` im Spielerordner (nicht im Spielstand).
 - Gespeichert wird immer die **letzte sichere Position** (Figur stand stabil am Boden), nicht die aktuelle.
 - Dateien werden erst als `.tmp` geschrieben und dann umbenannt. Beim Laden wird bei Defekt auf `.tmp` zurückgegriffen.
 - Nach dem Laden kein sofortiger Autosave.
@@ -383,7 +395,7 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
 - Fallschaden: Wer von zu hoch stürzt, verliert ein Leben. Die Höhe ist ein einstellbarer Wert.
 - Fallgrube, Wasserloch, Gitter: Leben verloren, Neustart an der letzten sicheren Position.
 - **Bei 0 Leben ist das Spiel zu Ende** (Game Over, außer im Modus Entspannt). Game-Over-Bildschirm
-  mit New game, Load, Quit. Im Game Over kein Autosave.
+  mit "Letzten Spielstand laden", "Neues Spiel" und "Hauptmenü" (siehe Musik-Auftrag, Teil 2, Punkt 4). Im Game Over kein Autosave.
 - **Münzen:** werden gezählt, angezeigt und gespeichert. Geldsäcke und Schriftrolle erst später.
 - **Karte (gebaut):** füllt sich beim Betreten der Räume automatisch (kein Zeichnen), siehe Architektur.
 
@@ -442,8 +454,9 @@ godot --headless --path . -s tests/smoke_test.gd
 
 - `godot` ist bei Ralf eine `godot.cmd`, die auf die `_console`-Exe zeigt. Die Datei **nicht umbenennen**,
   der Starter sucht sich die normale exe über seinen eigenen Namen.
-- Der Test **löscht die Spielstände** im `user://`-Ordner des Projekts (auch `progress.json`), aber nie
-  `settings.*`: Er setzt `Settings.persist = false`, schaltet auf Englisch und prüft am Ende, dass die Datei unverändert ist.
+- Der Test spielt als **Test-Spieler** `__test__` (und `__test_b__`) und löscht nur deren Ordner, nie echte Profile:
+  `PlayerProfiles.remember = false`, am Ende prüft er, dass `user://players.cfg` und alle Dateien echter Profile
+  unverändert sind. Er schaltet zu Beginn auf Englisch.
 - Jeder Engine- oder Skriptfehler während des Laufs (`SCRIPT ERROR`, `push_error`) macht den Test rot (`ErrorLog`,
   ein `Logger`, ab Godot 4.5). Warnungen zählen nicht. Bricht `_run()` selbst durch einen Fehler ab, beendet ein
   Watchdog den Test nach `WATCHDOG_SECONDS` (300 s, normaler Lauf ca. 100 s) als fehlgeschlagen, statt zu hängen.
@@ -904,7 +917,7 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 - **Game-Over-Stück** `gameover_01.ogg`: ein eigenes, **vollwertiges Stück (ruhig 2 bis 3 Minuten oder länger), das auf dem Game-Over-Screen in Dauerschleife
   läuft**, solange der Spieler dort bleibt (kein Überblenden in andere Stücke, keine Playlist). Es soll so gut sein, dass man es gern hört (Vorbild: Great Giana Sisters). Es ersetzt den kurzen
   Effekt `game_over` (der bleibt nur als Ersatz, falls die Datei fehlt).
-- **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist in zufälliger Reihenfolge, ohne direkte Wiederholung,
+- **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist, nicht als Schleife (Ablauf siehe Teil 2, Punkt 7: "Mischbeutel"),
   mit Überblendung (`MUSIC_CROSSFADE := 2.0` s). Bei nur einem Stück läuft es nach der Pause wieder von vorn.
 - **Modus Entspannt:** spielt immer die Gruppe `relaxed`, egal in welchem Raum (Konstante `RELAXED_MODE_MUSIC := true`,
   Ralf kann es abschalten).
@@ -959,14 +972,48 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 2. Raumszenen bekommen ein Exportfeld `music` (Standard `castle`); `main._place_room` ruft `play_music` auf. Das Titelmenü
    spielt `menu`. Im Modus Entspannt gilt `relaxed` (siehe oben).
 3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`).
-4. **Game-Over-Szene:** Raumszene und Raummusik stoppen (Musik blendet in 0,5 s aus), dann ein Vollbild
-   `assets/ui/game_over.png` (Ralf liefert es, bis dahin ein Platzhalter mit Text "GAME OVER"), das über ca. 1 s einblendet.
-   Danach spielt `gameover_01.ogg` in Schleife (am Ende von vorn, ein kurzer Übergang ist okay). Raus kommt man mit
-   Leertaste, Enter oder Esc, erst nach 1,5 s, damit niemand das Bild wegdrückt, bevor es gesehen wurde. Wer nichts
-   drückt, bleibt auf dem Bild und hört weiter zu. Später können hier Credits laufen, dann bleibt die Musik dieselbe. Beim Verlassen blendet die Musik in 0,5 s aus.
-5. **Titelbild:** Vollbild `assets/ui/title.png` (Ralf liefert es, bis dahin Platzhalter) mit dem Menü darüber, dazu die
-   Gruppe `menu`. Das Titelstück darf langsam einsetzen (Fade-in 1 s). Falls es schon ein Titelbild im Code gibt, nur die
-   Musik und das Bild austauschbar machen, nicht neu bauen.
+4. **Game-Over-Szene** (Ralf 21.11.2026, erweitert): Kommt nur im Modus Anfänger, wenn die Leben aufgebraucht sind (Entspannt hat kein
+   Game Over). Raumszene und Raummusik stoppen (Musik blendet in 0,5 s aus), dann ein Vollbild `assets/ui/game_over.png` (Ralf
+   liefert es, bis dahin ein Platzhalter mit Text "GAME OVER"), das über ca. 1 s einblendet. Dazu `arnold_game_over` (Stimme) und danach
+   `gameover_01.ogg` in Schleife (am Ende von vorn, ein kurzer Übergang ist okay).
+   - **Spruch:** Unter "GAME OVER" eine trockene Zeile, zufällig aus einer kleinen Liste (Übersetzungsschlüssel `gameover.quip_1..4`,
+     nie zweimal derselbe direkt hintereinander), z. B. EN "Arnold needs a coffee first." / DE "Arnold braucht erstmal einen Kaffee.",
+     weitere im selben Ton (müde, trocken, nie böse). Ralf ergänzt oder ändert sie später.
+   - **Zahlen des aktiven Spielers aus diesem Spielstand** (drei bis fünf, schlicht untereinander oder in einer Reihe, nicht überladen):
+     Spielzeit, gesammelte Münzen, besiegte Gegner, besuchte Räume, geschaffte Gebäude. Spielzeit (`play_time`), Münzen und
+     `buildings_done` gibt es schon. **Neu** im Spielstand: `GameState.enemies_defeated` (Zähler, beim Draufspringen/Besiegen) und
+     Zahl der besuchten Räume (aus der Karten-Liste der besuchten Räume, falls dort schon geführt, sonst eigener Zähler). Alte Stände
+     laden mit 0. Fehlt ein Wert, wird die Zeile weggelassen.
+   - **Weiter:** erst nach 1,5 s (damit niemand das Bild wegdrückt, bevor es gesehen wurde) erscheint das kleine Menü, vorher reagiert
+     keine Taste. Einträge: **"Letzten Spielstand laden"** (der neueste Spielstand dieses Spielers, nur wenn es einen gibt, sonst
+     ausgegraut oder weggelassen), **"Neues Spiel"** und **"Hauptmenü"** (kein "Beenden" mehr, das ersetzt der Weg über das Hauptmenü).
+     Esc schließt das Menü nicht. Beim Verlassen blendet die Musik in 0,5 s aus. Wer nichts drückt, bleibt auf dem Bild und hört weiter zu.
+     Im Game Over wird weiterhin **nicht** autogespeichert.
+   - Später können hier Credits laufen (derselbe Baustein wie auf dem Titelbild, siehe "Titelbild und Credits"), die Musik bliebe dieselbe.
+   - Tests: Spruchauswahl ohne direkte Wiederholung, Zahlenzeilen fehlen bei fehlendem Wert, "Letzten Spielstand laden" nur mit Spielstand,
+     Smoke-Test ohne `game_over.png` und ohne Musik grün.
+5. **Titelbild:** siehe eigenen Abschnitt "Titelbild und Credits" weiter unten (ersetzt die frühere Fassung: erst Titelbild, nach Tastendruck das Menü).
+7. **Playlist als Mischbeutel (Ralf 21.11.2026).** Ralf liefert für die Gruppe `castle` etwa **10 Stücke von je ca. 3 Minuten**
+   (`castle_01.ogg` bis `castle_10.ogg`, elektronisch, ruhig, Dur, gedacht als Hintergrund). Ablauf:
+   - Beim Spielstart wird die Reihenfolge **einmal gewürfelt** (Fisher-Yates, jedes Stück genau einmal) und dann der Reihe nach
+     gespielt. Ist der Beutel leer, wird **neu gewürfelt**. Dabei darf das erste Stück der neuen Runde **nicht** das letzte
+     der alten sein (bei einem Treffer das erste mit einem beliebigen anderen tauschen). Kein Stück läuft also je zweimal direkt
+     hintereinander.
+   - Jedes Stück läuft **einmal ganz durch** (keine Schleife, `loop = false`), am Ende Überblendung ins nächste. Das Wechseln
+     der Räume innerhalb derselben Gruppe unterbricht die Musik **nicht**. Beim Gruppenwechsel (z. B. `courtyard` und `castle`)
+     hat jede Gruppe ihren **eigenen Beutel**. Kehrt man zurück, geht es beim nächsten Stück des Beutels weiter, nicht von vorn.
+   - Reine Funktion `next_track(bag: Array, last: String, rng) -> Dictionary` (liefert Stück und neuen Beutel), im Smoke-Test
+     prüfen: jedes Stück genau einmal pro Runde, nie dasselbe direkt nach sich selbst, auch nicht über die Rundengrenze, bei nur
+     einem Stück läuft es immer wieder dasselbe, bei zwei Stücken wechseln sie sich ab.
+   - Der Stand des Beutels gehört **nicht** in den Spielstand, bei jedem Programmstart wird neu gewürfelt.
+   - Es sind auch weniger als 10 Stücke erlaubt (Ralf liefert nach und nach). Die Zahl steht nirgends fest im Code, es gilt
+     "alle Dateien der Gruppe".
+   - **Dateiformat: OGG Vorbis** (`.ogg`). Godot 4 spielt OGG, MP3 und WAV, aber **kein M4A/AAC**. OGG ist dafür das Format der
+     Wahl (frei, gut zum Streamen, klein). Ralf liefert am liebsten **WAV** (Suno Premium), daraus wird mit `ffmpeg` OGG, q5
+     (ca. 160 kbit/s, rund 3,6 MB pro Stück, bei zehn Stücken ca. 36 MB): `ffmpeg -i in.wav -c:a libvorbis -q:a 5 -af loudnorm=I=-16:TP=-1.5:LRA=11 castle_01.ogg`.
+     Gibt es nur MP3, geht es genauso (doppelt verlustbehaftet, aber hörbar kein Problem). Dazu ein kleines Werkzeug
+     `tools/convert_music.sh` oder `.ps1` (Windows), das alle Dateien in `assets/audio/music_src/` nach `assets/audio/music/` wandelt
+     und normalisiert. Die Quelldateien kommen **nicht** ins Repository (zu groß), nur in `.gitignore`.
 6. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Reine Funktionen für die Auswahl
    (`music_group_for(room_music, mode)`, Playlist-Reihenfolge ohne direkte Wiederholung) im Smoke-Test prüfen.
 
@@ -1409,6 +1456,96 @@ Türgröße statt 0,8, die Mauer rechts ist eine Fassade ohne Kollision mit eine
 Mauerstück den Hof. Brunnen und Felsbrocken sind reine Deko. Zum Spielen zwei Holzplattformen mit Münzen, ein Läufer und ein
 Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen, Übernahme ins Stadtschloss.
 
+## Spielerprofile (erledigt, 21.11.2026, siehe Architektur „Spielerprofile“)
+
+Das Spiel bleibt rein lokal (kein Konto, kein Internet). Mehrere Menschen am selben Rechner (z. B. eine Familie) sollen sich
+nicht gegenseitig die Spielstände und Einstellungen überschreiben. Ein **Spielerprofil** ist ein Name plus ein eigener Ordner.
+Das ist **Ordnung, keine Sicherheit** (kein Passwort). Vorhandene Spielstände und Einstellungen aus der Entwicklungszeit
+sind **egal**: keine Übernahme, keine Migration, alte Dateien im `user://`-Wurzelordner werden einfach ignoriert.
+
+**Ablauf (nichts vor dem Hauptmenü):**
+- Das Spiel startet wie bisher im Hauptmenü. Dort steht gut sichtbar der **aktive Spieler** ("Spieler: Ralf"). Aktiv ist der, der
+  **zuletzt gespielt** hat. Gibt es noch keinen, steht dort ein Strich ("Spieler: -").
+- **Neues Spiel / Laden / Weiter** brauchen einen Spieler. Ist noch keiner aktiv, erscheint statt des Spiels die Aufforderung
+  "Bitte wähle deinen Spielernamen" (Texteingabe, `LineEdit`, **höchstens 20 Zeichen**, nicht leer, Leerzeichen am Rand werden
+  entfernt, Steuerzeichen werden verworfen, sonst ist alles erlaubt). Existieren schon Profile, zeigt dieselbe Maske zusätzlich
+  die **Liste der vorhandenen Spieler** (Name, "zuletzt gespielt am", Spielzeit gesamt, Zahl der geschafften Gebäude), man wählt
+  einen aus oder gibt einen neuen Namen ein.
+- Menüpunkt **"Spieler wechseln"** im Hauptmenü öffnet dieselbe Maske (Liste plus "Neuer Spieler"). Wer ihn wählt, ist ab dann
+  aktiv und wird als "zuletzt gespielt" gemerkt.
+- **Gibt es den eingegebenen Namen schon** (Groß/Klein egal, siehe unten), kommt die Frage: "Es gibt schon einen Spieler
+  'Ralf'. Mit diesem Spieler spielen?" mit **Ja** (dieser Spieler wird aktiv, seine Stände bleiben) und **Nein** (zurück zur
+  Eingabe, anderen Namen wählen).
+- Die **Ladeliste** zeigt nur die Spielstände des aktiven Spielers.
+- **Spieler löschen:** tief im Optionenmenü ("Spieler löschen", wählt aus der Liste), mit Sicherheitsabfrage ("Wirklich löschen?
+  Alle Spielstände von 'Ralf' gehen verloren."). Wird der **aktive** Spieler gelöscht, ist danach keiner aktiv (Anzeige "-"),
+  der Ordner ist samt Inhalt weg.
+
+**Name und Ordner:**
+- Der **Anzeigename** wird so gespeichert und angezeigt, wie er **bei der Anlage getippt** wurde ("ralf" bleibt "ralf",
+  "Ralf" bleibt "Ralf", keine Normalisierung der Schreibweise).
+- Zum **Vergleich und für den Ordnernamen** gilt: Name trimmen, in Kleinbuchstaben wandeln (Godot `to_lower()`), UTF-8,
+  **SHA-256** (`String.sha256_text()`), die ersten 16 Hexzeichen als Ordnername: `user://players/<hash>/`. Derselbe Name (egal
+  wie geschrieben) ergibt immer denselben Ordner, so erkennt das Spiel "gibt es schon" von selbst. Kein Datum im Hash. Kollision
+  bei verschiedenen Namen wird trotzdem geprüft: gehört der Ordner zu einem anderen `display_name`, ist das ein Fehler mit Meldung.
+- Inhalt des Ordners: `profile.cfg` (`display_name`, `created`, `last_played`, `play_time_total`), `settings.cfg`, `progress.json`
+  (geschaffte Gebäude, wie bisher, aber pro Spieler), die Spielstände (manuell und die drei Autosave-Slots pro Gebäude, Namen wie
+  bisher).
+- Global (außerhalb der Profile, `user://players.cfg`): nur `last_player` (der Hash). Sonst nichts.
+
+**Pro Spieler gespeichert (nicht mehr global):** Sprache, Lautstärken (`music`, `sfx`, `voice`), Stumm (`muted`) und Autosave
+an/aus. Ein neuer Spieler bekommt die Werte, die **gerade** im Spiel eingestellt sind (hat jemand vor der Spielerwahl im
+Optionenmenü etwas verstellt, wird das übernommen), sonst die Standardwerte (Sprache aus dem System, sonst Englisch).
+Ohne aktiven Spieler gelten Änderungen im Optionenmenü vorläufig im Speicher und werden beim Anlegen des ersten Spielers
+übernommen. `Settings` und `SaveManager` bauen ihre Pfade aus dem **Profilordner** des aktiven Spielers, dazu eine einzige
+Funktion `PlayerProfiles.dir()` (neuer Autoload, reine Hilfsfunktionen für Hash, Name prüfen und Pfade testbar ohne Szene).
+Bei jedem Spielerwechsel werden Einstellungen neu geladen (Sprache und Lautstärke wirken sofort).
+
+**Tests:** Der Test spielt immer mit einem **Test-Spieler** (eigener Ordner, z. B. Name `__test__`) und löscht **nur dessen**
+Ordner, niemals echte Profile (der bisherige Test, der `user://` löscht, wird darauf umgestellt). Prüfen: Hash ist stabil und
+unabhängig von Groß/Klein und Randleerzeichen, Anzeigename behält die Schreibweise, 21 Zeichen werden abgelehnt (bzw. beim Tippen
+abgeschnitten), leerer Name abgelehnt, doppelter Name wird erkannt, zwei Spieler haben getrennte Spielstände, Einstellungen und
+`progress.json`, Löschen entfernt nur den gewählten Ordner, `last_player` zeigt nach dem Löschen nicht ins Leere.
+
+**Hinweis im Spiel/README:** Alles bleibt auf dem eigenen Rechner, es wird nichts gesendet (ein Satz im Optionenmenü oder README).
+
+## Titelbild und Credits (Auftrag, Entscheidung von Ralf 21.11.2026)
+
+Ersetzt Teil 2, Punkt 5 des Musik-Auftrags ("Menü über dem Titelbild"): Das Spiel zeigt beim Programmstart zuerst ein **Titelbild**
+(ohne Menü), dazu die Titelmusik. Mit einer Taste geht es ins **Hauptmenü**. Das Titelbild kommt nur beim Programmstart, nicht
+nach Game Over und nicht beim Verlassen ins Hauptmenü aus dem Spiel (dort geht es direkt ins Hauptmenü).
+
+**Ablauf:**
+- Vollbild `assets/ui/title.png` (1280×720, Ralf liefert es, **der Spielname ist Teil des Bildes**). Fehlt die Datei: dunkler Platzhalter
+  mit dem Spielnamen als Text. Fade-in des Bildes und der Musik in ca. 1 s.
+- Darüber, unten mittig, der Text **"Taste drücken"** bzw. **"Press any key"** (Übersetzungsschlüssel, Sprache vom zuletzt aktiven
+  Spieler, sonst System, sonst Englisch). Der Text **faded langsam ein und aus** (Sinus, ca. 2,5 s pro Zyklus, Deckkraft
+  zwischen 0,25 und 1,0), kein Blinken.
+- **Weiter** mit jeder Taste, Mausklick oder Gamepad-Knopf, **erst nach 0,5 s** (damit nichts versehentlich weggedrückt wird). Esc
+  macht dasselbe wie jede andere Taste (kein Beenden). Danach Überblenden (ca. 0,5 s) ins Hauptmenü. **Kein Zeitlimit**: wer nichts
+  tut, bleibt auf dem Bild und hört weiter zu.
+- **Musik:** Gruppe `menu` (Titelstück `menu_01.ogg`). Sie läuft im Hauptmenü **ohne Unterbrechung weiter** (gleiche Gruppe, kein
+  Neustart). Bei nur einem Stück: am Ende sofort von vorn, ohne Pause.
+
+**Credits bei Untätigkeit:**
+- Passiert auf dem Titelbild **30 s lang keine Eingabe** (`TITLE_IDLE_TO_CREDITS := 30.0`), laufen die Credits **einmal** durch:
+  Textblöcke blenden **einer nach dem anderen** ein und aus (je Block ca. 4,5 s sichtbar, 1 s Ein-/Ausblenden, im unteren
+  Drittel, gut lesbar mit leichtem dunklem Schatten oder Band). Während eines Blocks ist "Taste drücken" ausgeblendet.
+- Nach dem letzten Block ist wieder nur das Bild zu sehen, nach weiteren 30 s ohne Eingabe laufen sie **erneut**, und so weiter,
+  bis jemand eine Taste drückt. Eine Taste während der Credits bricht sie ab und geht **direkt ins Hauptmenü** (gleiche Regel wie oben).
+- Die Credits stehen in **einer Textdatei** `assets/ui/credits.txt`: Blöcke durch eine Leerzeile getrennt, jede Zeile ein Textstück,
+  reiner Text (Namen und Rollen werden nicht übersetzt, Rollenwörter wie "Music", "Graphics" auf Englisch). Ein eigener
+  kleiner Baustein (Szene oder Control `credits_overlay`, **wiederverwendbar**): Das Game-Over-Bild (siehe Musik, Teil 2,
+  Punkt 4, "später Credits") und ein späterer Menüpunkt "Credits" sollen dieselbe Datei und denselben Baustein nutzen. Ein
+  Menüpunkt ist **nicht** Teil dieses Auftrags.
+- Erster Inhalt (Ralf ändert ihn später): "Concept: Ralf Geschke", "Music: Suno AI", "Visuals: Gemini", dazu "Code: Claude Code"
+  und die **Namensnennung der CC-BY-Klänge** aus dem Lizenzlog. Kommt eine CC-BY-Datei dazu, gehört ihre Zeile **auch** in
+  `credits.txt`.
+
+**Tests (reine Funktionen):** Parser für `credits.txt` (Blöcke, Leerzeilen am Rand, leere Datei ergibt keine Blöcke und keinen
+Absturz), Leerlauf-Zeitgeber (nach 30 s Start, nach Durchlauf wieder 30 s, Eingabe setzt zurück), Eingabesperre 0,5 s,
+Smoke-Test: Spiel startet ohne `title.png`, `credits.txt` und ohne Musikdatei grün.
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
 **Als Nächstes, höhere Priorität als die Gegenstände unten: Außenbereich.** Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
@@ -1478,6 +1615,8 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
 9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, wartet auf Ralfs Spieltest; siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
+9b. **Titelbild mit Titelmusik und Credits** (Abschnitt „Titelbild und Credits“, Ralf 21.11.2026).
+9a. ~~**Spielerprofile**~~ Erledigt (Abschnitt „Spielerprofile“).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
