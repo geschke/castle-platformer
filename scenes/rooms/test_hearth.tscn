@@ -62,10 +62,19 @@ target_room = "test_ramp"
 target_spawn = "from_hearth"
 label = "Ramps"
 
+[node name="ToCourtyard" parent="Doors" instance=ExtResource("3")]
+position = Vector2(560, 640)
+target_room = "test_courtyard"
+target_spawn = "from_hearth"
+label = "Courtyard"
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_ramp" type="Marker2D" parent="Spawns"]
 position = Vector2(150, 640)
+
+[node name="from_courtyard" type="Marker2D" parent="Spawns"]
+position = Vector2(600, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 60.0

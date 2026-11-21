@@ -1,6 +1,7 @@
 @warning_ignore_start("integer_division")
 extends SceneTree
-## Builds the tile edge atlas and the three TileSets (one per tone: light, mid, dark).
+## Builds the tile edge atlas and the TileSets: one per tone (light, mid, dark) and one for
+## outdoor rooms (tone "outdoor": rubble wall, cobblestones as an alternative stone tile, wood).
 ##
 ##   godot --headless --path . -s tools/build_tiles.gd               -> assets/tiles/atlas.png
 ##   godot --headless --path . --import                              -> Godot imports the new PNG
@@ -52,6 +53,16 @@ const PROFILES := 6          # outline profiles per side kind
 ## Background surface: about 25 % darker and a touch cooler than the texture, so Arnold's
 ## dark trousers stand out (the texture files stay as they are). Color.WHITE = unchanged.
 const BG_TINT := Color(0.70, 0.74, 0.84)
+## Outdoor: the textures at game scale (tools/art/outdoor/scale_for_game.py). Cobblestones are
+## alternative tile COBBLE_ALT of every stone tile (same shape, other surface, no terrain, so
+## the terrain painter never picks them; tools/room_builder.gd swaps them in afterwards).
+const OUTDOOR := {
+	"stone": "res://assets/outdoor/stone_out_game.png",
+	"cobble": "res://assets/outdoor/cobble_game.png",
+	"wood": SRC_DIR + "wood_mid.png",
+	"background": SRC_DIR + "background_mid.png",
+}
+const COBBLE_ALT := 1
 
 
 func _initialize() -> void:
@@ -186,6 +197,18 @@ func _build_tilesets() -> void:
 			materials[kind] = mat
 		var err := ResourceSaver.save(_tileset(atlas, materials), DIR + "castle_tileset_%s.tres" % tone)
 		print("TileSet written: castle_tileset_%s.tres (%s)" % [tone, error_string(err)])
+	var outdoor := {}
+	for kind in OUTDOOR:
+		var fill: Texture2D = load(OUTDOOR[kind])
+		if fill == null:
+			push_error("missing texture %s (not imported?)" % OUTDOOR[kind])
+			return
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("fill", fill)
+		outdoor[kind] = mat
+	var err := ResourceSaver.save(_tileset(atlas, outdoor), DIR + "castle_tileset_outdoor.tres")
+	print("TileSet written: castle_tileset_outdoor.tres (%s)" % error_string(err))
 
 
 func _tileset(atlas: Texture2D, materials: Dictionary) -> TileSet:
@@ -223,6 +246,12 @@ func _tileset(atlas: Texture2D, materials: Dictionary) -> TileSet:
 			for bit in 4:
 				if mask & (1 << bit):
 					td.set_terrain_peering_bit(sides[bit], 0)
+			if materials.has("cobble"):
+				var alt := src.create_alternative_tile(Vector2i(mask, variant), COBBLE_ALT)
+				var cobble := src.get_tile_data(Vector2i(mask, variant), alt)
+				cobble.material = materials["cobble"]
+				cobble.add_collision_polygon(0)
+				cobble.set_collision_polygon_points(0, 0, square)
 		for type in 4:
 			var td := _create(src, Vector2i(type * VARIANTS + variant, WOOD_ROW), square, materials["wood"])
 			td.terrain_set = 0

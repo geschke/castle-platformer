@@ -275,8 +275,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein
   eigenes Spiel, auch die Testräume erreicht man nur über die Gebäude-Wahl.
 - Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp`, `test_mechanics`,
-  `test_ramp` und `test_hearth` (Greybox, Gebäude `test`, Nummern 90 bis 97; `test_ramp` über die Tür „Ramp“ links in
-  `test_climb_upper`, `test_hearth` über die Tür „Fireplace“ rechts in `test_ramp`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
+  `test_ramp`, `test_hearth` und `test_courtyard` (Greybox bis auf den Hof, Gebäude `test`, Nummern 90 bis 98; `test_ramp` über die Tür „Ramp“ links in
+  `test_climb_upper`, `test_hearth` über die Tür „Fireplace“ rechts in `test_ramp`, der Muster-Hof `test_courtyard` über die
+  Tür „Courtyard“ in `test_hearth`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
   Start in `test_climb_upper` (#91, Spawn `start`). Von dort
   Tür „Hazards“ (dort rechts Tür „Mechanics“, dort hinter dem Einweg-Gitter C eine Treppe runter nach
   „Stomp“) und die Leiter hinunter nach `test_climb` (#90), dort Tür „Enemies“
@@ -295,6 +296,17 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `.tscn` die Quelle der Wahrheit (Editor). Geheimwände sind beim Kachel-Setzen Stein (die Nachbarn bekommen keine
   verräterischen Kanten), danach wandern ihre Kacheln aus `Tiles` in eine eigene Ebene `Look` unter dem
   `SecretWall`-Knoten (ohne Kollision).
+- **Außenräume** (`tone = outdoor`, Muster: `test_courtyard`): `castle_tileset_outdoor.tres` (aus `build_tiles.gd`, gleicher
+  Atlas) füllt Stein mit der Bruchsteinmauer, Holz mit `wood_mid`; **Pflaster** ist die Alternativkachel 1 jeder Steinkachel
+  (ohne Terrain, der Generator tauscht sie nach dem Kachelsetzen ein, deshalb ohne Kante zwischen Mauer und Boden).
+  Texturen im Spielmaßstab `assets/outdoor/*_game.png` (`tools/art/outdoor/scale_for_game.py`): die Außengrafik ist für
+  Arnold = 96 px gemalt, im Spiel ist er 64 px, also alles mit 2/3 (Entscheidung Ralf 21.11.2026). `room.backdrop`
+  (`day`) legt `assets/outdoor/backdrop_<id>.png` zur Laufzeit als unterste Ebene `Backdrop`; Außenräume haben keine
+  Hintergrundkacheln. **Fassade** (`W` in der Skizze): Steinkacheln auf eigener Ebene `Facade` ohne Kollision (Kanten wie bei
+  der Geheimwand zusammen mit dem Stein gewählt), Arnold läuft davor, z. B. zur Tür in der Gebäudewand. **Deko**
+  (`prop.gd`, `scenes/prop.tscn`, Ursprung Füße, `kind` aus `KINDS`, `width` wiederholt das Bild, `flip`): zeichnet
+  `assets/outdoor/props/<kind>_2x.png` mit `DRAW_SCALE` 1/3 (Mipmaps an), keine Kollision. Der Generator legt `Props` vor
+  `Tiles`, Deko steht also hinter Plattformen und Bodenkante. Musik `courtyard` ist nur vorgemerkt (kein `AudioManager`).
 - **Stadtschloss** (10 Räume, Nummern 01 bis 10): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
   Schlüssel), Schatzkammer `room_03` (Schatz auf einem Podest, Spinne), `palace_kitchen`, `palace_cellar` (Wasser, zwei
   Seile, Insel, Spinne, roter Schlüssel), `palace_wine_cellar` (Rüstung), `palace_gallery` (rote und grüne Tür, Leiter
@@ -1360,7 +1372,7 @@ Bisher wird Arnold mit Rüstung nur dunkler getönt (`ARMOR_TINT` in `player_vis
 
 Lizenz: Zeilen sind in `assets/LICENSE-ASSETS.md` schon eingetragen, die Herkunft steht in `tools/art/armor/README.md`.
 
-## Außenbereich: Muster-Hof (Auftrag, Entscheidung von Ralf 20.11.2026, Grafik fertig, Einbau offen)
+## Außenbereich: Muster-Hof (erledigt, 21.11.2026, siehe Architektur „Außenräume“; Ralf spielt ihn an)
 
 Ralf hat die Vorschau gesehen und freigegeben („kann erstmal so rein“). Gebaut werden soll **ein einziger Muster-Raum**, an dem
 sich der Stil zeigt, nicht gleich ein ganzes Gebäude. Ralf spielt ihn an, danach wird entschieden, wie es weitergeht.
@@ -1391,6 +1403,11 @@ mit den Skripten neu erzeugen (die Fotos hat nur Ralf), Änderungen am Aussehen 
 
 **Erledigt-Kriterium:** Raum startet über das Hub-/Raumsystem, Backdrop hinter dem Raum, Boden und Mauer mit den neuen Texturen, Props
 stehen, Arnold passt im Maßstab, nichts flackert beim Raumwechsel. Danach hier „erledigt“ eintragen.
+
+Umgesetzt als `test_courtyard` (#98, Gebäude `test`). Abweichungen: Maßstab 2/3 (siehe Architektur), die Tür hat die normale
+Türgröße statt 0,8, die Mauer rechts ist eine Fassade ohne Kollision mit einer Steinspalte als Raumrand, links begrenzt ein
+Mauerstück den Hof. Brunnen und Felsbrocken sind reine Deko. Zum Spielen zwei Holzplattformen mit Münzen, ein Läufer und ein
+Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen, Übernahme ins Stadtschloss.
 
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
@@ -1460,7 +1477,7 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    besten vor oder zwischen Teil 2 und 3, weil die Raumentwürfe damit planen.
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
-9. **Außenbereich** (Muster-Hof, Grafik fertig, siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
+9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, wartet auf Ralfs Spieltest; siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen

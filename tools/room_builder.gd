@@ -11,7 +11,9 @@ const ROWS := 23
 const TILE := 32
 const ROOM_SIZE := Vector2(1280, 720)
 const TILESET := "res://assets/tiles/castle_tileset_%s.tres"   # per tone
-const TONES := ["light", "mid", "dark"]
+const TONES := ["light", "mid", "dark", "outdoor"]
+## Cobblestones (outdoor TileSet): alternative tile of the stone tiles (tools/build_tiles.gd).
+const COBBLE_ALT := 1
 const BG_TILE := Vector2i(0, 5)      # background in the atlas (tools/build_tiles.gd BG_POS)
 const TERRAIN_STONE := 0
 const TERRAIN_WOOD := 1
@@ -21,10 +23,11 @@ const MAX_JUMP_GAP := 5
 const LEGEND := {
 	".": "empty", "#": "stone", "=": "wood", "H": "ladder", "|": "rope",
 	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
-	"/": "ramp up to the right", "\\": "ramp up to the left",
+	"/": "ramp up to the right", "\\": "ramp up to the left", "%": "cobblestones (tone outdoor)",
+	"W": "wall look without collision (facade, Arnold walks in front of it)",
 }
 const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
-const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "tone"]
+const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "tone", "backdrop"]
 
 const SCENES := {
 	"door": "res://scenes/door.tscn",
@@ -45,12 +48,13 @@ const SCENES := {
 	"spider": "res://scenes/spider.tscn",
 	"fireplace": "res://scenes/fireplace.tscn",
 	"squirrel": "res://scenes/squirrel.tscn",
+	"prop": "res://scenes/prop.tscn",
 }
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
 	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
-	"fireplace": "Props", "squirrel": "Props",
+	"fireplace": "Props", "squirrel": "Props", "prop": "Props",
 }
 
 
@@ -176,7 +180,7 @@ func gap_hints(grid: Array) -> Array[String]:
 
 
 func _solid(grid: Array, c: int, r: int) -> bool:
-	return r >= 0 and r < ROWS and c >= 0 and c < COLS and grid[r][c] in ["#", "=", "S"]
+	return r >= 0 and r < ROWS and c >= 0 and c < COLS and grid[r][c] in ["#", "=", "S", "%"]
 
 
 # --- Building ----------------------------------------------------------------
@@ -205,10 +209,12 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		room.dark = true
 	var tone: String = h.get("tone", "light")
 	if not tone in TONES:
-		last_error = "tone must be light, mid or dark (not '%s')" % tone
+		last_error = "tone must be light, mid, dark or outdoor (not '%s')" % tone
 		room.free()
 		return null
 	room.tone = tone
+	room.backdrop = h.get("backdrop", "")
+	var outdoor := tone == "outdoor"
 
 	var tile_set: TileSet = load(TILESET % tone)
 	var bg := TileMapLayer.new()
@@ -224,21 +230,51 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 	var stone: Array[Vector2i] = []
 	var wood: Array[Vector2i] = []
 	var secret: Array[Vector2i] = []
+	var cobble: Array[Vector2i] = []
+	var facade: Array[Vector2i] = []
 	for r in ROWS:
 		for c in COLS:
-			bg.set_cell(Vector2i(c, r), 0, BG_TILE)
+			if not outdoor:
+				bg.set_cell(Vector2i(c, r), 0, BG_TILE)  # outdoors the backdrop shows through
 			match grid[r][c]:
 				"#":
 					stone.append(Vector2i(c, r))
+				"%":
+					cobble.append(Vector2i(c, r))
+				"W":
+					facade.append(Vector2i(c, r))
 				"=":
 					wood.append(Vector2i(c, r))
 				"S":
 					secret.append(Vector2i(c, r))
 	# Secret walls count as stone while the tiles pick their edges (so nothing gives the
 	# secret away). Their tiles then move from "Tiles" (collision) into the wall's own layer.
+	if not cobble.is_empty() and not outdoor:
+		last_error = "cobblestones (%) need tone: outdoor"
+		room.free()
+		return null
 	var stone_and_secret := stone.duplicate()
 	stone_and_secret.append_array(secret)
+	stone_and_secret.append_array(cobble)
+	stone_and_secret.append_array(facade)
 	tiles.set_cells_terrain_connect(stone_and_secret, 0, TERRAIN_STONE)
+	# Cobblestones: same shape as the stone tile there (so wall and ground join without an
+	# edge), but the alternative tile with the cobblestone surface.
+	for cc in cobble:
+		tiles.set_cell(cc, 0, tiles.get_cell_atlas_coords(cc), COBBLE_ALT)
+	# Facade: picked its edges together with the stone (it joins the ground and walls without an
+	# edge, like a secret wall), then its tiles move to their own layer without collision.
+	if not facade.is_empty():
+		var front := TileMapLayer.new()
+		front.name = "Facade"
+		front.tile_set = tile_set
+		front.collision_enabled = false
+		front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_add(room, room, front)
+		room.move_child(front, tiles.get_index())
+		for f in facade:
+			front.set_cell(f, 0, tiles.get_cell_atlas_coords(f))
+			tiles.erase_cell(f)
 	tiles.set_cells_terrain_connect(wood, 0, TERRAIN_WOOD)
 	var secret_tiles := {}
 	for s in secret:
@@ -251,6 +287,9 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		holder.name = g
 		_add(room, room, holder)
 		groups[g] = holder
+	# Props (trees, well, fireplace ...) stand behind the tiles: platforms and the ground edge
+	# are in front of them, Arnold anyway.
+	room.move_child(groups["Props"], tiles.get_index())
 
 	var secret_rects := _rects(grid, "S")
 	for i in secret_rects.size():
@@ -383,7 +422,7 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.direction = dir
 			args.erase("direction")
 			node.position = _ramp_origin(c, r, dir)
-		"lever", "fireplace", "squirrel":
+		"lever", "fireplace", "squirrel", "prop":
 			node = _instance(obj["type"], obj["name"])
 			node.position = _feet(c, r)
 		"gate":

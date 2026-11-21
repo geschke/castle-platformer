@@ -28,8 +28,9 @@ door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
 ```
 
 Kopfzeilen: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (Testräume) und
-`dark: true` (dunkler Raum, Lichtkreis um Arnold, größer mit Laterne) und `tone: light|mid|dark`
-(Tonstufe der Mauer, Vorgabe `light`: oben hell, Erdgeschoss mittel, Keller dunkel).
+`dark: true` (dunkler Raum, Lichtkreis um Arnold, größer mit Laterne) und `tone: light|mid|dark|outdoor`
+(Tonstufe der Mauer, Vorgabe `light`: oben hell, Erdgeschoss mittel, Keller dunkel; `outdoor` = Außenraum mit
+Bruchsteinmauer und Pflaster, ohne Hintergrundmauer) und `backdrop: day` (Bild hinter allem, für Außenräume).
 Kommentarzeilen beginnen mit `//`.
 
 ## Raster (ein Zeichen = eine Kachel, 32 px)
@@ -44,6 +45,8 @@ Kommentarzeilen beginnen mit `//`.
 | `~` `_` `x` | Wasser, Grube, Gitter (Gefahren; zusammenhängende Flächen werden ein Rechteck, unten am Raumrand abgeschnitten) |
 | `S` | Geheimwand (sieht aus wie Stein, man läuft hindurch) |
 | `c` | Münze |
+| `%` | Pflaster (Kollision, nur mit `tone: outdoor`), schließt ohne Kante an Stein an |
+| `W` | Fassade: sieht aus wie Stein, ohne Kollision (Arnold läuft davor, z. B. Gebäudewand mit Tür) |
 | `/` `\` | Rampe (Treppe im Raum), 45 Grad: eine schräge Kette wird **eine** Rampe, `/` steigt nach rechts, `\` nach links. Die Zellen unter der Schräge bleiben `.` |
 
 Die Bodenoberkante von Zeile 20 liegt bei y = 640. Ein Sprung schafft gut 3 Kacheln Höhe und
@@ -65,6 +68,7 @@ Gegenstände in der Kachelmitte).
 | `lever` | optional `one_way=true` |
 | `fireplace` | Füße = Mitte der Kamin-Unterkante (Kamin-Gag, braucht `firewood`, `lighter`, `fuel_can` in anderen Räumen) |
 | `squirrel` | Füße, in einer Raumecke, `facing=-1` schaut nach links (zur Raummitte), optional `flee_distance`, `flee_run` |
+| `prop` | Deko ohne Wirkung, Füße = Unterkante Mitte, `kind=spruce` (Arten in `prop.gd` `KINDS`), optional `width=960` (Bild nebeneinander wiederholt, z. B. `grass_top`, `fence_iron`), `flip=true` |
 | `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
 | `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |

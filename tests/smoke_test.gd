@@ -2384,6 +2384,49 @@ func test_fireplace(player: CharacterBody2D) -> void:
 	check(main.room.get_node_or_null("Items/Lighter") == null, "picked up items stay gone")
 
 
+func test_outdoor(player: CharacterBody2D) -> void:
+	print("== Outdoor: courtyard sample room")
+	var prop_script: Script = load("res://scripts/prop.gd")
+	var missing := []
+	for kind in prop_script.KINDS:
+		if prop_script.texture(kind) == null:
+			missing.append(kind)
+	check(missing.is_empty(), "every prop picture loads %s" % [missing])
+	check(is_equal_approx(prop_script.draw_size("well").y, 88.0), "props are drawn at game scale (well 88 px high)")
+	check(ResourceLoader.exists("res://assets/outdoor/backdrop_day.png"), "the day backdrop exists")
+
+	game_state.reset("beginner")
+	await main._transition("test_courtyard", "from_hearth", false, false)
+	await frames(5)
+	var room: Node = main.room
+	var tiles: TileMapLayer = room.get_node("Tiles")
+	var backdrop: Sprite2D = room.get_node_or_null("Backdrop")
+	check(backdrop != null and backdrop.get_index() == 0, "the backdrop lies behind everything")
+	check(tiles.tile_set.resource_path.ends_with("castle_tileset_outdoor.tres"), "tone outdoor picks the outdoor TileSet")
+	var ground := Vector2i(10, 19)
+	var ground_data := tiles.get_cell_tile_data(ground)
+	check(tiles.get_cell_alternative_tile(ground) == 1 and ground_data != null
+			and ground_data.get_collision_polygons_count(0) == 1, "cobblestones are solid ground")
+	check(((ground_data.material as ShaderMaterial).get_shader_parameter("fill") as Texture2D).resource_path
+			.ends_with("cobble_game.png"), "cobblestones use the cobble texture")
+	var facade: TileMapLayer = room.get_node("Facade")
+	check(not facade.collision_enabled and facade.get_cell_source_id(Vector2i(35, 15)) == 0
+			and tiles.get_cell_source_id(Vector2i(35, 15)) == -1, "the facade is a wall look without collision")
+	check(room.get_node("Props").get_index() < tiles.get_index(), "props stand behind the tiles")
+	# Arnold walks in front of the facade to the door.
+	player.global_position = room.get_spawn_position("from_hearth")
+	player.velocity = Vector2.ZERO
+	Input.action_press("move_right")
+	await frames(30)
+	Input.action_release("move_right")
+	check(player.global_position.x > 1100 and player.is_on_floor(), "Arnold walks along the facade on the cobblestones")
+
+	var builder: RefCounted = load("res://tools/room_builder.gd").new()
+	var text := FileAccess.get_file_as_string("res://tools/rooms/test/test_courtyard.txt")
+	check(builder.build(builder.parse(text.replace("tone: outdoor\n", "")), "x") == null,
+			"cobblestones without tone outdoor are an error")
+
+
 func test_squirrel(player: CharacterBody2D) -> void:
 	print("== Squirrel")
 	var sq_script: Script = load("res://scripts/squirrel.gd")
@@ -2877,6 +2920,7 @@ func _run() -> void:
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_squirrel(player)
+	await test_outdoor(player)
 	test_translations()
 	await test_options()
 

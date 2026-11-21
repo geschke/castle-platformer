@@ -36,6 +36,7 @@ const SHADE_TREAD := Color(1.08, 1.06, 1.03)    # lit top edge of each step
 const SHADE_RISER := Color(0.42, 0.42, 0.44)    # front face of each step
 const SHADE_UNDER := Color(0.40, 0.40, 0.42)    # underside of the slab
 const FILL_PATH := "res://assets/tiles/src/stone_%s.png"
+const OUTDOOR_FILL := "res://assets/outdoor/stone_out_game.png"   # tone "outdoor"
 const SHADER := preload("res://assets/tiles/ramp_fill.gdshader")
 
 var _shape: CollisionPolygon2D
@@ -46,7 +47,8 @@ func _ready() -> void:
 	collision_mask = 0
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter("fill", load(FILL_PATH % _tone()))
+	var tone := _tone()
+	mat.set_shader_parameter("fill", load(OUTDOOR_FILL if tone == "outdoor" else FILL_PATH % tone))
 	material = mat
 	_rebuild()
 

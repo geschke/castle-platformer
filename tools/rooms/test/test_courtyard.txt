@@ -1,0 +1,43 @@
+title: Test: Courtyard
+building: test
+map_cell: -2,2
+number: 98
+tone: outdoor
+backdrop: day
+all_enemies: true
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+.................................WWWWWW#
+......................c.c........WWWWWW#
+.....................=====.......WWWWWW#
+##...............................WWWWWW#
+##............c.c................WWWWWW#
+##...........=====...............WWWWWW#
+##...............................WWWWWW#
+##...............................WWWWWW#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToHearth at=35,18 target=test_hearth/from_courtyard label="Fireplace" style=oak_arched
+spawn from_hearth at=33,18
+prop Spruce at=4,18 kind=spruce
+prop Thuja at=9,18 kind=thuja
+prop Bush1 at=12,18 kind=bush
+prop Well at=19,18 kind=well
+prop Boulder at=24,18 kind=boulder
+prop Fence at=27,18 kind=fence_iron width=96
+prop Plane at=30,18 kind=plane
+prop Bush2 at=32,18 kind=bush flip=true
+prop Grass at=16,18 kind=grass_top width=960
+squirrel Squirrel at=6,18 facing=1
+enemy CourtWalker walker at=10,18

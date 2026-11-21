@@ -3,13 +3,15 @@ extends Node2D
 ## The file name MUST match room_id; doors find rooms that way.
 ##
 ## Room scene layout:
-##   Background - TileMapLayer, background wall (no collision)
+##   Backdrop   - (only at runtime, outdoor rooms) sky and mountains behind everything
+##   Background - TileMapLayer, background wall (no collision; outdoor rooms leave it empty)
 ##   Tiles      - TileMapLayer, stone and wood (collision layer 1)
 ##   Solids     - greybox blocks (rooms not yet converted to tiles)
 ##   Doors      - doors (target room, target spawn, optional key color)
 ##   Items      - keys, coins
 ##   Hazards    - pits, water, grates
 ##   Climbables - ladders, ropes
+##   Props      - decoration (trees, well, fireplace, squirrel ...)
 ##   Enemies    - enemy SLOTS: every child is a fully configured enemy. The roll on the
 ##                first visit decides which of them stay; the others are removed.
 ##                Defeated enemies are removed too and leave their coin behind.
@@ -30,9 +32,11 @@ extends Node2D
 @export var building: String = "town_palace"
 ## Dark room: only a circle of light around Arnold (bigger with the lantern), see main.gd.
 @export var dark: bool = false
-## Wall tone: light (upper floors), mid (ground floor), dark (cellars). Picks the TileSet
-## castle_tileset_<tone>.tres for all tile layers when the room is entered.
-@export_enum("light", "mid", "dark") var tone: String = "light"
+## Wall tone: light (upper floors), mid (ground floor), dark (cellars), outdoor (rubble wall,
+## cobblestones). Picks the TileSet castle_tileset_<tone>.tres for all tile layers.
+@export_enum("light", "mid", "dark", "outdoor") var tone: String = "light"
+## Outdoor rooms: picture behind everything (assets/outdoor/backdrop_<id>.png), "" = none.
+@export var backdrop: String = ""
 
 ## Every room is exactly one screen, always shown in full. There is no camera and no
 ## scrolling: (0, 0) is the top left corner of the screen.
@@ -45,6 +49,7 @@ const MIN_FIXED_ENEMY_DISTANCE := 96.0
 const COIN_SCENE := preload("res://scenes/coin.tscn")
 const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
 const TILESET_PATH := "res://assets/tiles/castle_tileset_%s.tres"
+const BACKDROP_PATH := "res://assets/outdoor/backdrop_%s.png"
 const TileShadow := preload("res://scripts/tile_shadow.gd")
 
 
@@ -55,6 +60,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if backdrop != "":
+		_add_backdrop()
 	var tiles := get_node_or_null("Tiles") as TileMapLayer
 	if tiles == null:
 		return  # greybox room
@@ -69,6 +76,20 @@ func _ready() -> void:
 	add_child(shadow)
 	move_child(shadow, tiles.get_index())  # between the background and the tiles
 	shadow.build(tiles, get_node_or_null("Secrets"))
+
+
+## The backdrop picture as the lowest layer (one screen, no scrolling).
+func _add_backdrop() -> void:
+	var path := BACKDROP_PATH % backdrop
+	if not ResourceLoader.exists(path):
+		push_warning("Room '%s': backdrop '%s' not found." % [room_id, backdrop])
+		return
+	var sprite := Sprite2D.new()
+	sprite.name = "Backdrop"
+	sprite.texture = load(path)
+	sprite.centered = false
+	add_child(sprite)
+	move_child(sprite, 0)
 
 
 func get_spawn_position(spawn_name: String) -> Vector2:
