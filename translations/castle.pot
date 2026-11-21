@@ -643,3 +643,7 @@ msgstr ""
 
 msgid "Everything stays on this computer. Nothing is sent."
 msgstr ""
+
+#. Title screen
+msgid "Press any key"
+msgstr ""

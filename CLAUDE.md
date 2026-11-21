@@ -186,6 +186,17 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   wenn es einen gibt). New Game, Load und Continue brauchen einen Spieler (`_require_player()` → `_show_players()`:
   Liste plus Namensfeld, bekannter Name → Ja/Nein-Frage). „Switch player“ nur im Hauptmenü, „Delete player …“ nur in
   den Optionen des Hauptmenüs (nie unter einem laufenden Spiel). Keine Übernahme alter Dateien aus `user://`.
+- **Titelbild** (`scripts/title_screen.gd`, eigene CanvasLayer `layer` 100, nur beim Programmstart aus `main._ready()`,
+  `main.title`, danach `null`): `assets/ui/title.png` (fehlt es: dunkler Platzhalter mit dem Namen aus `project.godot`),
+  „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
+  Gamepad-Knopf (auch Esc) nach `INPUT_LOCK` 0,5 s (`accepts_input()`) blendet in 0,5 s ab, Signal `finished` →
+  `menu.open_main_menu()`. Solange es zu sehen ist, schluckt es jede Eingabe. Leerlauf (`idle_step()`): nach
+  `TITLE_IDLE_TO_CREDITS` 30 s laufen die Credits einmal, danach wieder 30 s. Titelmusik (`menu`) fehlt noch (Audio).
+- **Credits** (`scripts/credits_overlay.gd`, Control, wiederverwendbar für Game Over und einen späteren Menüpunkt):
+  `assets/ui/credits.txt`, Blöcke durch Leerzeilen getrennt (`parse()`), je Block 1 s ein, 4,5 s sichtbar, 1 s aus
+  (`block_at()`), auf einem dunklen Band im unteren Drittel, nie übersetzt. `play()`, `stop()`, Signal `finished`.
+  Kommt eine CC-BY-Datei dazu, gehört ihre Namensnennung auch in `credits.txt`. **Export:** `.txt` ist keine
+  Ressource, beim Windows-Export `assets/ui/credits.txt` in die Filter für Nicht-Ressourcen aufnehmen.
 - **Einstellungen** (`scripts/autoload/settings.gd`, Autoload `Settings`, `<Spielerordner>/settings.cfg`, kein Spielstand):
   `language`, `music`, `sfx`, `voice`, `muted`, `autosave` (`get_value()`/`set_value()`, `set_language()`, Signal
   `changed`). Ohne gespeicherte Sprache gilt die Systemsprache (`system_language()`: `de*` → Deutsch, sonst
@@ -1509,7 +1520,7 @@ abgeschnitten), leerer Name abgelehnt, doppelter Name wird erkannt, zwei Spieler
 
 **Hinweis im Spiel/README:** Alles bleibt auf dem eigenen Rechner, es wird nichts gesendet (ein Satz im Optionenmenü oder README).
 
-## Titelbild und Credits (Auftrag, Entscheidung von Ralf 21.11.2026)
+## Titelbild und Credits (erledigt bis auf die Musik, 21.11.2026, siehe Architektur „Titelbild“ und „Credits“)
 
 Ersetzt Teil 2, Punkt 5 des Musik-Auftrags ("Menü über dem Titelbild"): Das Spiel zeigt beim Programmstart zuerst ein **Titelbild**
 (ohne Menü), dazu die Titelmusik. Mit einer Taste geht es ins **Hauptmenü**. Das Titelbild kommt nur beim Programmstart, nicht
@@ -1615,7 +1626,7 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
 9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, wartet auf Ralfs Spieltest; siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
-9b. **Titelbild mit Titelmusik und Credits** (Abschnitt „Titelbild und Credits“, Ralf 21.11.2026).
+9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
 9a. ~~**Spielerprofile**~~ Erledigt (Abschnitt „Spielerprofile“).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 

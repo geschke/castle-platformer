@@ -647,3 +647,7 @@ msgstr "Nein"
 
 msgid "Everything stays on this computer. Nothing is sent."
 msgstr "Alles bleibt auf diesem Rechner. Es wird nichts gesendet."
+
+#. Title screen
+msgid "Press any key"
+msgstr "Taste drücken"

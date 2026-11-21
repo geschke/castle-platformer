@@ -2727,6 +2727,17 @@ func _run() -> void:
 	await frames(10)
 	var player: CharacterBody2D = main.player
 
+	print("== Title screen at program start")
+	check(main.title != null and main.title.visible and not main.menu.visible, "the game starts with the title screen")
+	var title_ref: CanvasLayer = main.title
+	title_ref.press()
+	check(not title_ref._leaving, "a key within the first 0.5 s does nothing")
+	await create_timer(title_ref.INPUT_LOCK).timeout
+	await tap("jump")
+	check(title_ref._leaving, "then any key leaves the title")
+	await create_timer(title_ref.FADE_OUT_TIME + 0.3).timeout
+	check(main.title == null and main.menu.visible and main.menu._main_box.visible, "and the main menu opens")
+
 	print("== First start: main menu, player name, building and mode")
 	check(main.menu.visible and paused and main.menu._main_box.visible, "the game starts in the main menu")
 	var start_texts := _labels_text(main.menu._main_box)
@@ -2954,6 +2965,7 @@ func _run() -> void:
 	test_translations()
 	await test_options()
 
+	await test_title()
 	await test_profiles()
 
 	print("== Real player profiles are untouched")
@@ -3064,3 +3076,52 @@ func _press(box: Node, text: String) -> void:
 			b.pressed.emit()
 			return
 	check(false, "button '%s' not found" % text)
+
+
+func test_title() -> void:
+	var Title := load("res://scripts/title_screen.gd")
+	var Credits := load("res://scripts/credits_overlay.gd")
+	print("== Credits file")
+	var blocks: Array = Credits.parse("\n\nConcept: A\nMore\n\n\n\nMusic: B\r\n\n")
+	check(blocks.size() == 2 and blocks[0] == PackedStringArray(["Concept: A", "More"])
+			and blocks[1] == PackedStringArray(["Music: B"]), "blocks split at empty lines, edges ignored")
+	check(Credits.parse("").is_empty() and Credits.parse("\n \n").is_empty(), "an empty file gives no blocks")
+	check(not Credits.load_blocks().is_empty(), "assets/ui/credits.txt has blocks")
+	var length: float = Credits.FADE_TIME * 2.0 + Credits.SHOW_TIME
+	check(Credits.block_at(0.0, 2) == {"index": 0, "alpha": 0.0}, "the first block starts invisible")
+	check(Credits.block_at(Credits.FADE_TIME * 0.5, 2)["alpha"] == 0.5, "and fades in")
+	check(Credits.block_at(3.0, 2) == {"index": 0, "alpha": 1.0}, "then it is fully visible")
+	check(is_equal_approx(Credits.block_at(length - Credits.FADE_TIME * 0.25, 2)["alpha"], 0.25), "and fades out")
+	check(Credits.block_at(length + 0.1, 2)["index"] == 1, "then the next block")
+	check(Credits.block_at(length * 2.0, 2)["index"] == -1 and Credits.block_at(0.0, 0)["index"] == -1,
+			"done after the last block (at once without blocks)")
+
+	print("== Title screen rules")
+	check(not Title.accepts_input(0.2) and Title.accepts_input(0.6), "input only after 0.5 s")
+	var a: float = Title.prompt_alpha(0.0)
+	var top: float = Title.prompt_alpha(Title.PROMPT_CYCLE * 0.25)
+	var low: float = Title.prompt_alpha(Title.PROMPT_CYCLE * 0.75)
+	check(is_equal_approx(top, 1.0) and is_equal_approx(low, 0.25) and a > low and a < top,
+			"'Press any key' pulses between 0.25 and 1.0")
+	var st: Dictionary = Title.idle_step(29.0, 0.5, false)
+	check(not st["start_credits"] and st["idle"] == 29.5, "no credits before 30 s")
+	st = Title.idle_step(29.9, 0.2, false)
+	check(st["start_credits"] and st["idle"] == 0.0, "credits after 30 s idle, the timer starts again")
+	st = Title.idle_step(10.0, 0.5, true)
+	check(not st["start_credits"] and st["idle"] == 0.0, "no idle time counts while the credits run")
+
+	print("== Title screen: a key during the credits")
+	var t: CanvasLayer = Title.new()
+	var done := [false]
+	t.finished.connect(func() -> void: done[0] = true)
+	root.add_child(t)
+	await frames(2)
+	check(not t.credits.is_running() and t._prompt.visible, "the prompt shows, no credits yet")
+	t._idle = Title.TITLE_IDLE_TO_CREDITS - 0.01
+	await frames(3)
+	check(t.credits.is_running() and not t._prompt.visible, "after the idle time the credits run, the prompt hides")
+	t._time = 1.0
+	t.press()
+	check(not t.credits.is_running(), "a key stops the credits")
+	await create_timer(Title.FADE_OUT_TIME + 0.3).timeout
+	check(done[0] and not is_instance_valid(t), "and leaves the title")

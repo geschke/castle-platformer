@@ -61,7 +61,8 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   Spieler wechseln im Hauptmenü, löschen in den Optionen des Hauptmenüs.
 - Jedes Gebäude hat eigene Spielstände (`<gebäude>_manual.json`, `<gebäude>_autosave_0..2.json`).
   Geschaffte Gebäude stehen in `progress.json`.
-- Das Spiel startet im Hauptmenü, „Continue“ lädt den neuesten Stand des aktiven Spielers.
+- Das Spiel startet mit dem Titelbild (nach 30 s ohne Eingabe laufen die Credits aus `assets/ui/credits.txt`),
+  eine Taste führt ins Hauptmenü. „Continue“ lädt den neuesten Stand des aktiven Spielers.
 - Alles bleibt auf dem eigenen Rechner, das Spiel sendet nichts.
 - Im Pausenmenü führt „Main menu“ (nach dem Speichern) zum Hauptmenü, z. B. um das Gebäude zu wechseln.
 - Speicherort: der `user://`-Ordner des Projekts (in Godot: *Projekt → Projektdatenordner öffnen*).

@@ -14,6 +14,7 @@ const LIGHT_TEXTURE_SIZE := 256
 
 const ROOM_DIR := "res://scenes/rooms/"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const TITLE_SCRIPT := preload("res://scripts/title_screen.gd")
 
 @onready var world: Node2D = $World
 @onready var hud: CanvasLayer = $Hud
@@ -22,6 +23,8 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 var room: Node2D
 var player: CharacterBody2D
 
+## The title screen while it shows (only at program start), otherwise null.
+var title: CanvasLayer
 var _changing: bool = false
 var _darkness: CanvasModulate
 var _light: PointLight2D
@@ -39,10 +42,15 @@ func _ready() -> void:
 	GameState.building_cleared.connect(_on_building_cleared)
 	GameState.stats_changed.connect(_update_darkness)  # the lantern widens the light
 
-	# The game starts in the main menu (Continue, New Game, Load ... build the room).
+	# The game starts with the title screen, then the main menu (Continue, New Game, Load ...
+	# build the room).
 	hud.set_black()
 	player.controls_enabled = false
-	menu.open_main_menu()
+	title = TITLE_SCRIPT.new()
+	add_child(title)
+	title.finished.connect(func() -> void:
+		title = null
+		menu.open_main_menu())
 
 
 func _unhandled_input(event: InputEvent) -> void:
