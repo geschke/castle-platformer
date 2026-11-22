@@ -70,3 +70,5 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `extra_life` ×1: später: Extraleben (1,0 s; Spielablauf und Menü (S, kurze Motive eher aus Synth als aus Aufnahme)) – helles kurzes Motiv
 - [ ] `map_open` ×1: Karte auf oder zu (0,2 bis 0,4 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – Papierrascheln
 - [ ] `fire_crackle` ×1: brennender Kamin im Raum (Schleife) (8,0 bis 10,0 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – leises Holzknistern, loopfähig
+- [ ] `cow_moo` ×2: Kuh antwortet kurz oder wird angesprungen (0,5 bis 1,0 s; Kuh-Gag 22.11.2026) – kurzes Muhen, am liebsten Ralfs eigenes
+- [ ] `cow_moo_long` ×1: Kuh antwortet lang (1,5 bis 2,5 s; Kuh-Gag 22.11.2026) – langes, gemütliches Muuuuh

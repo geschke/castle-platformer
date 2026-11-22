@@ -40,4 +40,5 @@ prop Plane at=30,18 kind=plane
 prop Bush2 at=32,18 kind=bush flip=true
 prop Grass at=16,18 kind=grass_top width=960
 squirrel Squirrel at=6,18 facing=1
+cow Cow at=22,18 facing=-1
 enemy CourtWalker walker at=10,18

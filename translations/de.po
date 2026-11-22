@@ -686,3 +686,19 @@ msgstr "Ton aus"
 
 msgid "Sound on"
 msgstr "Ton an"
+
+# Cow (gag)
+msgid "Moo."
+msgstr "Muh."
+
+msgid "Mooooo."
+msgstr "Muuuuuh."
+
+msgid "Moo!"
+msgstr "Muh!"
+
+msgid "Sorry."
+msgstr "Entschuldigung."
+
+msgid "Say moo"
+msgstr "Muh sagen"

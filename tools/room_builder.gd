@@ -48,13 +48,14 @@ const SCENES := {
 	"spider": "res://scenes/spider.tscn",
 	"fireplace": "res://scenes/fireplace.tscn",
 	"squirrel": "res://scenes/squirrel.tscn",
+	"cow": "res://scenes/cow.tscn",
 	"prop": "res://scenes/prop.tscn",
 }
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
 	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
-	"fireplace": "Props", "squirrel": "Props", "prop": "Props",
+	"fireplace": "Props", "squirrel": "Props", "cow": "Props", "prop": "Props",
 }
 
 
@@ -422,7 +423,7 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.direction = dir
 			args.erase("direction")
 			node.position = _ramp_origin(c, r, dir)
-		"lever", "fireplace", "squirrel", "prop":
+		"lever", "fireplace", "squirrel", "cow", "prop":
 			node = _instance(obj["type"], obj["name"])
 			node.position = _feet(c, r)
 		"gate":

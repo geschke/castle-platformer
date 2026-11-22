@@ -2515,6 +2515,83 @@ func test_squirrel(player: CharacterBody2D) -> void:
 			and main.hud._toast.text == "You stepped on a squirrel. Shame on you.", "relaxed: only the message")
 
 
+func test_cow(player: CharacterBody2D) -> void:
+	print("== Cow")
+	var cow_script: Script = load("res://scripts/cow.gd")
+	var pics_ok := true
+	for i in cow_script.FRAMES:
+		pics_ok = pics_ok and cow_script.texture(i) != null
+	check(pics_ok, "the four cow pictures load")
+	check(is_equal_approx(cow_script.body_size().x, 100.0), "the cow is about 100 px wide in the game")
+	var replies := []
+	for roll in [0.0, 0.34, 0.35, 0.74, 0.75, 0.99]:
+		replies.append(cow_script.moo_reply(roll)["text"])
+	check(replies == ["", "", "Moo.", "Moo.", "Mooooo.", "Mooooo."], "moo replies: none, short, long %s" % [replies])
+	var delays_ok := true
+	for roll in [0.35, 0.5, 0.74, 0.75, 0.99]:
+		var d: float = cow_script.moo_reply(roll)["delay"]
+		delays_ok = delays_ok and d >= cow_script.REPLY_DELAY_MIN and d <= cow_script.REPLY_DELAY_MAX
+	check(delays_ok, "the answer comes after 0.8 to 2 s")
+	check(cow_script.chew_frame(0.1) == 0 and cow_script.chew_frame(0.4) == 1 and cow_script.chew_frame(0.75) == 0,
+			"chewing: frames 0 and 1 take turns")
+
+	game_state.reset("beginner")
+	await main._transition("test_courtyard", "from_hearth", false, false)
+	await frames(5)
+	for enemy in main.room.get_node("Enemies").get_children():
+		enemy.queue_free()   # nobody else bumps into Arnold here
+	var cow: Node = main.room.get_node("Props/Cow")
+	check(cow != null and not cow.is_in_group("enemy"), "the cow is not an enemy (the posthorn ignores it)")
+	var spot: Vector2 = cow.global_position
+	await place(player, Vector2(spot.x + 60, 608))
+	await frames(5)
+	check(main.hud._hint.text == "E: Say moo", "next to the cow: E says moo ('%s')" % main.hud._hint.text)
+	Input.action_press("interact")
+	await frames(2)
+	Input.action_release("interact")
+	check(player.get_node("Bubble").text == "Moo." and player.get_node("Bubble").modulate.a > 0.9, "Arnold says moo")
+	check(not cow.talk(), "no second conversation during the cooldown")
+	cow._reply_in = 0.05
+	cow._reply_text = "Mooooo."
+	await frames(10)
+	check(cow.bubble_text() == "Mooooo.", "the cow answers above its head")
+
+	var hurt := [0]
+	var count_hurt := func(_reset: bool, _cause: String) -> void: hurt[0] += 1
+	game_state.player_hurt.connect(count_hurt)
+	game_state.put_on_armor(5)
+	var lives: int = game_state.lives
+	await place(player, Vector2(spot.x - 20, 608))   # inside the cow, on the ground
+	await frames(10)
+	check(cow.bubble_text() != "Moo!", "touching it from the side does nothing")
+	await place(player, Vector2(spot.x, 520))   # falls onto it
+	await frames(25)
+	check(cow.bubble_text() == "Moo!" and player.get_node("Bubble").text == "Sorry.", "jumped on: Moo! and Sorry.")
+	check(game_state.lives == lives and game_state.armor_hits == 5 and hurt[0] == 0,
+			"jumping on the cow is harmless (no life, no armor, no hurt)")
+	check(player.is_on_floor(), "no bounce off the cow")
+	game_state.player_hurt.disconnect(count_hurt)
+
+	var builder: RefCounted = load("res://tools/room_builder.gd").new()
+	var text := FileAccess.get_file_as_string("res://tools/rooms/test/test_courtyard.txt")
+	var built: Node = builder.build(builder.parse(text), "test_courtyard")
+	var built_cow: Node = built.get_node_or_null("Props/Cow") if built else null
+	check(built_cow != null and built_cow.facing == -1 and built_cow.position == Vector2(720, 608),
+			"the room builder places a cow line")
+	if built:
+		built.free()
+	var cows := 0
+	var dir := "res://scenes/rooms/"
+	for file in ResourceLoader.list_directory(dir):
+		if file.ends_with(".tscn"):
+			var state: SceneState = (load(dir + file) as PackedScene).get_state()
+			for i in state.get_node_count():
+				var inst := state.get_node_instance(i)
+				if inst and inst.resource_path == "res://scenes/cow.tscn":
+					cows += 1
+	check(cows == 2, "one cow in the sample courtyard, one in the palace courtyard (%d)" % cows)
+
+
 func test_options() -> void:
 	print("== Settings and options menu")
 	var settings: Node = root.get_node("Settings")
@@ -3145,6 +3222,7 @@ func _run() -> void:
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_squirrel(player)
+	await test_cow(player)
 	await test_outdoor(player)
 	test_translations()
 	await test_options()

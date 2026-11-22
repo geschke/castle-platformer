@@ -167,6 +167,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `player_hurt(false, "squirrel")`, `main._on_player_hurt` zieht vor der Rüstung ein Leben ab (nur wenn der Modus
   Leben kostet), Toast „You stepped on a squirrel. Shame on you.“, Arnold sagt „I'm a monster.“; das Eichhörnchen
   verschwindet in einem Staubwölkchen und kommt wieder. Generator: Objektzeilen `fireplace` und `squirrel` (Knoten `Props`).
+- **Kuh** (Gag, `cow.gd`, `scenes/cow.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`, nichts im Spielstand):
+  liegt und kaut (`assets/outdoor/props/cow_<n>_2x.png` mit `DRAW_SCALE` 1/3 wie die Deko, ca. 100×41 px; Bild 0/1 im Takt
+  `CHEW_TIME`, ab und zu Ohr (2) oder Schwanz (3), eigener Zufall), `facing` spiegelt. E im Bereich (Kuh plus `TALK_MARGIN`,
+  Hinweis „E: Say moo“): Arnold sagt „Moo.“, die Antwort entscheidet die reine Funktion `moo_reply(roll)` (keine / „Moo.“ /
+  „Mooooo.“, Verzögerung 0,8 bis 2 s), als Sprechblase über dem Kopf (`_say()`), `COOLDOWN` 1,5 s. Draufspringen
+  (`player.is_stomping()`, nur über der Kuh selbst) ist harmlos: „Moo!“ und Arnold sagt „Sorry.“, kein `player_hurt`.
+  Klänge `cow_moo`, `cow_moo_long`. Generator: Objektzeile `cow`. Eine Kuh pro Gebäude: Muster-Hof und Schlosshof (unter der Platane).
 - **Übersetzung** (`translations/castle.pot`, `de.po`, von Hand gepflegt, nie von Godot erzeugen lassen; in
   `project.godot` unter `[internationalization]`, Fallback `en`): Jeder sichtbare Text läuft durch `tr()`, bei
   Platzhaltern `tr("Lives: %s") % n`. Texte in `ITEMS`, `BUILDINGS`, `MODES` und Raumtitel/Türbeschriftungen bleiben
@@ -1175,6 +1182,8 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | `treasure_get` | Schatz genommen, Gebäude geschafft | triumphierendes Synth-Motiv, kurz, mit Pomp | 1 | 3,0 bis 5,0 | 1 |
 | `map_open` | Karte auf oder zu | Papierrascheln | 1 | 0,2 bis 0,4 | 3 |
 | `fire_crackle` | brennender Kamin im Raum (Schleife) | leises Holzknistern, loopfähig | 1 | 8,0 bis 10,0 | 3 |
+| `cow_moo` | Kuh antwortet kurz oder wird angesprungen (Kuh-Gag, 22.11.2026) | kurzes Muhen, am liebsten Ralfs eigenes | 2 | 0,5 bis 1,0 | 3 |
+| `cow_moo_long` | Kuh antwortet lang | langes, gemütliches Muuuuh | 1 | 1,5 bis 2,5 | 3 |
 
 Hinweise für den Bau: Beim Eichhörnchen **nicht** `enemy_stomp` und kein Gegner-`coin_drop` spielen, sondern `squirrel_squeak`
 und `arnold_squirrel_oops` (es ist kein Gegner). `fire_crackle` ist der einzige Dauerton: dafür `AudioManager.play_loop(id)` und
@@ -1510,7 +1519,7 @@ stehen, Arnold passt im Maßstab, nichts flackert beim Raumwechsel. Danach hier 
 Umgesetzt als `test_courtyard` (#98, Gebäude `test`). Abweichungen: Maßstab 2/3 (siehe Architektur), die Tür hat die normale
 Türgröße statt 0,8, die Mauer rechts ist eine Fassade ohne Kollision mit einer Steinspalte als Raumrand, links begrenzt ein
 Mauerstück den Hof. Brunnen und Felsbrocken sind reine Deko. Zum Spielen zwei Holzplattformen mit Münzen, ein Läufer und ein
-Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen. Die Übernahme ins Stadtschloss: Abschnitt „Stadtschloss: Vorhof“ (erledigt).
+Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen. Die Übernahme ins Stadtschloss: Abschnitt „Stadtschloss: Schlosshof“ (erledigt).
 
 ## Spielerprofile (erledigt, 21.11.2026, siehe Architektur „Spielerprofile“)
 
@@ -1602,13 +1611,13 @@ nach Game Over und nicht beim Verlassen ins Hauptmenü aus dem Spiel (dort geht 
 Absturz), Leerlauf-Zeitgeber (nach 30 s Start, nach Durchlauf wieder 30 s, Eingabe setzt zurück), Eingabesperre 0,5 s,
 Smoke-Test: Spiel startet ohne `title.png`, `credits.txt` und ohne Musikdatei grün.
 
-## Stadtschloss: Vorhof (Teil 1 erledigt, 22.11.2026, siehe Architektur „Stadtschloss“; Ralf spielt ihn an)
+## Stadtschloss: Schlosshof (Teil 1 erledigt, 22.11.2026, siehe Architektur „Stadtschloss“; Ralf spielt ihn an)
 
 Das Stadtschloss hat bisher nur Innenräume (12 Räume, Nummern 01 bis 12). Es bekommt einen **Außenbereich**, so wie der Muster-Hof
 `test_courtyard` ihn zeigt (Ralf hat den Stil abgenommen, die Bäume wurden am 21.11.2026 noch einmal neu gezeichnet, die Dateien
 heißen gleich). Alles Grafische ist fertig, es wird nur gebaut: Raumsketch, Tür, Tests. Kein neues Bild, keine neue Mechanik.
 
-**Teil 1: Vorhof `palace_courtyard` (Raum #13, Gebäude `town_palace`)**
+**Teil 1: Schlosshof `palace_courtyard` (Raum #13, Gebäude `town_palace`)**
 
 1. **Neuer Raum** `tools/rooms/town_palace/palace_courtyard.txt`, `tone: outdoor`, `backdrop: day`, Titel „Courtyard“. Er ist das, was vor dem
    Haupteingang des Stadtschlosses liegt: Pflasterboden (`%`), eine Fassade (`W`) mit der Tür ins Schloss, davor Gras und Bäume.
@@ -1629,7 +1638,7 @@ heißen gleich). Alles Grafische ist fertig, es wird nur gebaut: Raumsketch, Tü
    läuft. Die Räume sind in Spalten und Stockwerken verteilt (Halle `0,0`, links Küche, rechts Bibliothek), ein Feld daneben ist belegt,
    Verschieben bestehender `map_cell` ist erlaubt, wenn es der Karte hilft (vorher kurz Ralf sagen, was verschoben wurde). Die Regel
    „`map_cell.y` < 0 hell, 0 mittel, > 0 dunkel“ des Smoke-Tests gilt **nicht** für Außenräume (`tone = outdoor`): dort ausnehmen.
-5. **Kleinkram:** `room_number` 13, neue Texte („Courtyard“, falls noch nicht da) in `castle.pot` und `de.po` („Vorhof“), die
+5. **Kleinkram:** `room_number` 13, neue Texte („Courtyard“, falls noch nicht da) in `castle.pot` und `de.po` („Schlosshof“), die
    Raumzahl in der Gebäude-Wahl (`room_counts()`) zählt automatisch mit, `tools/rooms/README.md` und die Architektur („Stadtschloss“,
    „Außenräume“) auf 13 Räume nachziehen. Raum mit dem Generator bauen (`build_rooms.gd`), danach ist die `.tscn` die Quelle.
 6. **Tests:** Der Smoke-Test lädt den Raum, prüft Tür-Ziele und Spawns in beide Richtungen, gleiche Optik beider Türseiten,
@@ -1669,7 +1678,7 @@ hat (Beschleunigung vom Normaltempo auf das Stufentempo, `BOOST_RAMP_TIME` ca. 1
 
 **Essen (Gegenstände):** `kind = food` bleibt, aber ohne Lebenseffekt. Vorhanden: Pastete (`pie`), Hähnchenkeule (`chicken_leg`). Dazu sollen
 Cola, Energydrink (die Dose `energy_drink_can` ist heute nur Kuriosität, wird Essen/Trinken, evtl. später mit stärkerer Wirkung), Chips und Gummibärchen kommen
-(Bilder zeichnet Ralf mit mir, Texte im üblichen Ton). Die Regel „isst sofort, bleibt bei vollen Leben liegen“ ersetzt die Pappsatt-Regel oben.
+(**Bilder sind fertig:** `assets/items/cola_bottle`, `chips_bag`, `gummy_bears` je `_64` und `_32`, die Dose `energy_drink_can` gab es schon; Vorschläge für die Texte, Ralf liest gegen: `cola_bottle` „Cola“ / „Fizzy, brown and suspiciously modern.“ (DE „Cola“ / „Sprudelig, braun und verdächtig modern.“), `chips_bag` „Crisps“ / „Still crunchy. Somehow.“ (DE „Chips“ / „Immer noch knusprig. Irgendwie.“), `gummy_bears` „Gummy Bears“ / „Chewy. Vaguely bear-shaped.“ (DE „Gummibärchen“ / „Zäh. Entfernt bärenförmig.“); die bestehenden `pie` und `chicken_leg` bleiben). Die Regel „isst sofort, bleibt bei vollen Leben liegen“ ersetzt die Pappsatt-Regel oben.
 Ein früheres Heilungsmittel gibt es im Stadtschloss danach nicht mehr, das ist **gewollt** (Ralf: 5 Leben und Rüstung, wer nicht aufpasst, hat Game Over, so soll es sein).
 
 **Leben-Item (neu):** Ein eigener Gegenstand, der **ein Leben zurückgibt**, nur wenn eines fehlt (Obergrenze `max_lives()`, bleibt sonst liegen, Meldung
@@ -1679,6 +1688,45 @@ auf dieses Item um. **Symbol (Ralf 22.11.2026): grünes Kreuz, ein Erste-Hilfe-T
 **Beim Bau mit anpassen:** Architektur „Essen“ und Teil 4, Punkt 1 („Essen gibt ein Leben zurück“) werden durch diesen Abschnitt ersetzt; Texte in `castle.pot` und `de.po`;
 Tests: reine Funktionen für den Stufenwechsel (`eat_step`: 0 → 1 → 2 → pappsatt, Essen in der Pappsatt-Phase abgelehnt), `speed_factor(stage)` (nie unter 1,0),
 Timer-Abbau (2 → 1 → 0, Pappsatt → 0), Leben-Item nur bei fehlendem Leben, Smoke-Test grün.
+
+## Kuh-Gag: eine liegende Kuh zum Ansprechen (erledigt, 22.11.2026, siehe Architektur „Kuh“)
+
+Eine ruhig liegende, wiederkäuende Kuh als Gag für Höfe und Weiden. **Kein Gegner**, nicht tötbar. Arnold kann sie mit E ansprechen („Moo.“), sie antwortet nur
+manchmal. Die Grafik ist fertig und liegt im Projekt (von Gemini erzeugt, von mir freigestellt und ausgerichtet): `assets/outdoor/props/cow_0.png` bis `cow_3.png` und
+`cow_<n>_2x.png` (nativ 150×62, `_2x` 300×124, im Maßstab „Arnold = 96 px“ gezeichnet wie die anderen Außen-Props). Alle vier Bilder haben **dieselbe Leinwand**, nichts
+verschieben. Die Kuh blickt nach **rechts**, Anker = Unterkante Mitte. Phase 0 = Grundbild (Maul zu), 1 = Maul leicht offen (Kauen), 2 = Ohr hochgeklappt, 3 = Schwanz zur Seite.
+Gebaut wird **ohne Abhängigkeit** vom Boost-Essen, Audio oder dem Schlosshof. Beim ersten Godot-Start importiert Godot die Bilder (die `.import`-Dateien mit committen, Mipmaps an wie bei den Props).
+
+**Teil 1: Kuh-Szene**
+
+1. `scenes/cow.tscn` mit `scripts/cow.gd` (`Area2D`, Ursprung = Füße unten Mitte, **nicht** in der Gruppe `enemy`, kein Spielstand, keine Kollision mit der Welt, Arnold läuft davor,
+   gleiches Vorbild wie `squirrel.gd`). Exporte: `facing` (1 = rechts, -1 = gespiegelt, Standard 1). Bilder `res://assets/outdoor/props/cow_%d_2x.png`, gezeichnet mit
+   `DRAW_SCALE` 1/3 (wie `prop.gd`, Mipmaps an, Texturen einmal laden und cachen, **nie** zum ersten Mal in `_draw()` laden). Ergibt ca. 100×41 Spielpixel.
+2. **Ruhe-Animation:** Kauen = Wechsel Phase 0 und 1 alle `CHEW_TIME` (ca. 0,35 s). Dazu in zufälligen Abständen (`TWITCH_MIN`/`TWITCH_MAX`, ca. 4 bis 9 s) kurz Phase 2 (Ohr)
+   **oder** Phase 3 (Schwanz) für ca. 0,5 s, danach zurück zum Kauen. Zufall über einen eigenen `RandomNumberGenerator` (nicht `GameState.rng`, nichts im Spielstand).
+   Beim Spiegeln (`facing = -1`) das Bild horizontal drehen, der Fußpunkt bleibt.
+3. **Ansprechen (E, Aktion `interact`, wie beim Kamin: `Area2D` über die Breite der Kuh plus ca. 24 px Rand, `_player_inside`):** Arnold sagt `player.say(tr("Moo."))`.
+   Die Antwort entscheidet die **reine Funktion** `moo_reply(roll: float) -> Dictionary` (testbar ohne Szene): `roll < 0.35` keine Antwort (die Kuh kaut weiter),
+   `< 0.75` kurze Antwort `{"delay": 0.8..2.0 s, "text": "Moo."}`, sonst lange Antwort `{"delay": ..., "text": "Mooooo."}`. Die Antwort kommt **verzögert** als Sprechblase über dem Kopf der Kuh
+   (kleines `Label` oder eine kleine Blase im selben Stil wie `player.say()`, wenn die Blase dort als wiederverwendbarer Baustein existiert, sonst klein selbst bauen, Schrift lesbar, verschwindet
+   nach ca. 1,5 s). Mehrfach Drücken: `COOLDOWN` ca. 1,5 s zwischen zwei Gesprächen, damit nichts durcheinanderläuft. Ein Hinweis „E: …“ wie bei anderen Interaktionen nur, wenn die anderen auch einen zeigen (Text „Say moo“).
+4. **Draufspringen ist harmlos:** Berührt Arnold sie von oben (`player.is_stomping(bottom_y)`, dieselbe großzügige Regel wie bei Gegnern, **ohne Abpraller**), passiert nichts außer einer
+   Sprechblase der Kuh „Moo!“ (sofort), optional sagt Arnold „Sorry.“. Kein Leben weg, kein `player_hurt`, keine Münze. Seitlich berühren: nichts.
+5. **Ton (später, wenn es den `AudioManager` gibt):** `cow_moo` (2 Varianten, Ralfs eigenes Muhen) bei der kurzen Antwort und beim Draufspringen, `cow_moo_long` bei der langen. In die SFX-Liste als Prio 3
+   eintragen (Nachtrag-Tabelle). Bis dahin kein Ton, kein Fehler.
+6. **Texte:** „Moo.“, „Mooooo.“, „Moo!“, „Sorry.“, „Say moo“ in `castle.pot` und `de.po` (Deutsch: „Muh.“, „Muuuuuh.“, „Muh!“, „Entschuldigung.“, „Muh sagen“).
+7. **Generator:** Objektzeile `cow Name at=Spalte,Zeile facing=1` in `tools/room_builder.gd` (Szene `cow.tscn`, Knoten unter `Props`, wie `squirrel`), Format in `tools/rooms/README.md` ergänzen
+   (`at` = Kachel, auf der die Füße stehen).
+
+**Teil 2: Einbau**
+
+- **Muster-Hof `test_courtyard`:** eine Kuh hineinsetzen (auf den Boden, nicht neben das Eichhörnchen und nicht an eine Wand, mindestens ca. 100 px Platz), zum Ausprobieren.
+- **Schlosshof des Stadtschlosses `palace_courtyard`:** sobald der Raum gebaut wird (Abschnitt „Stadtschloss: Schlosshof“), dort **eine** Kuh, bevorzugt unter einem Baum (z. B. `plane_autumn`). Mehr als eine Kuh pro Gebäude
+  ist nicht gewollt, sonst nutzt sich der Gag ab. Ist der Schlosshof noch nicht gebaut, bleibt es beim Muster-Hof und diese Zeile bleibt als Merker stehen.
+
+**Tests (Smoke-Test, reine Funktionen und Szene):** Szene lädt mit allen vier Bildern; `moo_reply` für Stichproben (`0.0`, `0.34`, `0.35`, `0.74`, `0.75`, `0.99`): keine, kurze, lange Antwort, Verzögerung innerhalb der Grenzen;
+Draufspringen ändert Leben und Rüstung **nicht** und sendet kein `player_hurt`; die Kuh ist nicht in der Gruppe `enemy` (Posthorn und Gegnerlogik ignorieren sie); Generator baut eine `cow`-Zeile; `test_courtyard` lädt weiterhin.
+Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er achten soll (Größe neben Arnold, wirkt das Kauen ruhig, Antwortverzögerung und Häufigkeit).
 
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
@@ -1716,6 +1764,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
   mit zwei Bällen kippt. Nicht jetzt bauen.
 - Ausdrücklich gestrichen: Sonnenbrille (würde neue Arnold-Bilder brauchen), Zahnbürste/Seife. Besteck mit Teller nur, falls es ein
   Rätsel oder eine Aufgabe dazu gibt.
+- **Kuh (Gag, Ralf 22.11.2026):** jetzt ein Auftrag, siehe Abschnitt „Kuh-Gag: eine liegende Kuh zum Ansprechen“. Idee am Rande: ein Apfelbaum daneben (Deko) und ein Apfel als Boost-Essen (siehe „Boost-Essen und Leben-Item“).
 - **Maske (Eisenhelm mit Sehschlitzen):** liegt oder steht irgendwo als Kuriosität herum (Ralf 20.11.2026). Vorlage: ein
   eiförmiger dunkler Eisenhelm, durch dessen Sehschlitze Licht scheint, sodass er grimmig lächelt. Gegenstand ohne Nutzen
   oder Dekoration, noch offen. Eigene Zeichnung, nicht abpausen.
@@ -1747,11 +1796,12 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 6. ~~**Inventar, Gebäude-System und das Stadtschloss**~~ Erledigt (Abschnitte "Inventar und Gebäude" und "Treppen im Raum"). Offen: Außenbereich im Stadtschloss (Schritt 9).
 7. ~~**Musik und Soundeffekte**~~ Technik erledigt (Platzhalter für Prio 1). Offen: echte Klänge und Musik (Ralf).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
-9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, Vorhof im Stadtschloss gebaut als `palace_courtyard`, Dachterrasse nur auf Ralfs Wunsch; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
+9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, Schlosshof im Stadtschloss gebaut als `palace_courtyard`, Dachterrasse nur auf Ralfs Wunsch; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
 9a. ~~**Spielerprofile**~~ Erledigt (Abschnitt „Spielerprofile“).
 9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
+9c. ~~**Kuh-Gag**~~ Erledigt (Muster-Hof und Schlosshof).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
-11. Später, wenn das Grundspiel steht: **Boost-Essen und Leben-Item** (Abschnitt „Boost-Essen und Leben-Item“).
+11. **Niedrige Priorität**, erst wenn das Grundspiel steht: **Boost-Essen und Leben-Item** (Abschnitt „Boost-Essen und Leben-Item“). Alle Bilder dafür sind fertig (Essen, Erste-Hilfe-Täschchen), es fehlt nur der Code.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

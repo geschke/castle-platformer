@@ -682,3 +682,19 @@ msgstr ""
 
 msgid "Sound on"
 msgstr ""
+
+# Cow (gag)
+msgid "Moo."
+msgstr ""
+
+msgid "Mooooo."
+msgstr ""
+
+msgid "Moo!"
+msgstr ""
+
+msgid "Sorry."
+msgstr ""
+
+msgid "Say moo"
+msgstr ""
