@@ -40,3 +40,4 @@ cow Cow at=25,18 facing=-1
 enemy CourtWalker1 walker at=18,18 direction=1
 enemy CourtWalker2 walker at=34,16 direction=-1
 enemy CourtFlyer1 flyer at=20,7 travel=10,0 speed=70
+item Firewood at=12,18 id=firewood

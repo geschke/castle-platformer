@@ -167,8 +167,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `empty`/`wood`/`lit` in `GameState.fitted` (`<room_id>/<Knotenname>#wood`, `#lit`). Holz (`firewood`, verbraucht)
   legt man ein, das Feuerzeug (`lighter`, bleibt) klickt nur, mit Benzin (`fuel_can`, verbraucht) Stichflamme
   (`fire_burst_*`, einmal) und danach Flammen-Schleife und additiver Schein (`fire_glow.png`). Entscheidung als reine
-  Funktion `interact_result()`. Bilder in `assets/props/`. Liegt bisher nur im Testraum `test_hearth` (#97, Tür
-  „Fireplace“ rechts in `test_ramp`), Platzierung in echten Räumen entscheidet Ralf.
+  Funktion `interact_result()`. Bilder in `assets/props/`. Testraum `test_hearth` (#97, Tür
+  „Fireplace“ rechts in `test_ramp`). Stadtschloss (22.11.2026): Kamin im Arbeitszimmer, Holz im Schlosshof neben dem
+  Holzstapel, Feuerzeug in der Küche auf dem Steinblock, Benzin in der Abstellkammer auf einem Kistenstapel (vier Räume,
+  prüft der Smoke-Test).
 - **Eichhörnchen** (Gag, `squirrel.gd`, `scenes/squirrel.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`):
   sitzt (`facing`, Bilder `squirrel_idle_*`), rennt weg, wenn Arnold näher als `flee_distance` kommt (bis `flee_run`,
   Wand oder Kante), blendet aus und sitzt nach `RETURN_TIME` (8 s) wieder an seinem Platz; nichts im Spielstand.
@@ -384,7 +386,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   diagonal unter der Halle, weil alle vier Nachbarfelder belegt sind): Tür „Courtyard“ in der Halle, beide Seiten
   `oak_arched`; Fassade links mit der Tür, rechts eine erhöhte Terrasse vor der Gartenmauer, drei Holzplattformen mit
   Münzen, zwei Läufer, ein Flieger, ein Eichhörnchen. Bewusst sparsame Deko (Ralf: nicht überladen, nur eine Baumart,
-  Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität. Die
+  Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität (nur das Holz für den Kamin-Gag). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
@@ -1428,7 +1430,7 @@ Ein kleiner Spaß, Ralfs Idee (das Eichhörnchen ist dabei kein Gegner, aber Dra
 
 **Eichhörnchen** (`assets/props/squirrel_idle_0..3.png` 40×40, sitzend nach rechts, Fußlinie = Unterkante, und `squirrel_run_0..3.png` 48×32, laufend nach rechts, Fußlinie = Unterkante, jeweils mit `_2x`; für Blick nach links spiegeln): neue `scripts/squirrel.gd` (`Node2D` mit kleiner `Area2D`, Maske wie bei Gegnern, aber **nicht** in der Gruppe `enemy`, damit Posthorn und Gegner-Logik es ignorieren). Seitliches Berühren ist egal (nichts passiert). **Draufspringen kostet ein Leben** (Ralf: „Man springt nicht auf Eichhörnchen. Man achtet Tiere."): Kommt Arnold von oben herunter, also mit derselben großzügigen Stomp-Regel wie bei den Gegnern, dann gibt es **keinen Abpraller, keine Münze, kein Punktebonus**. Stattdessen verliert er direkt ein Leben, **die Rüstung zählt dabei nicht** (sie schützt hier nicht). Umsetzung: in `player.gd` eine kleine Methode `is_stomping(bottom_y: float) -> bool` (liefert `_state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y)`, ohne den Abpraller auszulösen), im Eichhörnchen bei Überlappung damit prüfen und dann `GameState.player_hurt.emit(false, "squirrel")`. In `main.gd::_on_player_hurt` einen eigenen Zweig für `cause == "squirrel"` vor dem Rüstungszweig: nur wenn `GameState.hazards_cost_life()`, `GameState.lose_life()` (bei Game Over wie dort `_game_over()`), Toast „You stepped on a squirrel. Shame on you." (auch im Modus ohne Leben-Verlust nur dieser Toast), kein Respawn und keine Knockdown-Animation. Arnold sagt dazu `player.say("I'm a monster.")`. Das Eichhörnchen selbst verschwindet harmlos in einem kleinen Staubwölkchen (keine Blut- oder Tot-Darstellung, die Grafik dafür gibt es nicht und braucht es auch nicht) und taucht nach der üblichen Wartezeit wieder auf, bei Ralf bitte nachfragen, falls es lieber dauerhaft weg sein soll. Danach ist es wie sonst scheu. Es sitzt in einer Raumecke und spielt `idle` in der Schleife (ca. 4 Bilder pro Sekunde). Kommt Arnold näher als `flee_distance` (Export, Standard 110 px), rennt es mit `run` (ca. 8 Bilder pro Sekunde, 150 px/s) weg, vom Spieler weg bis `flee_run` (Export, Standard 160 px) oder zur Wand, blendet dann aus und taucht nach ca. 8 s wieder an seinem Platz auf. Spiegelung nach Laufrichtung. Die Platzierung (welcher Raum, welche Ecke) kommt aus der Raumskizze, am besten ein eigenes Zeichen oder eine Eigenschaft wie bei Läufern und Spinnen.
 
-**Platzierung:** Holz, Feuerzeug und Kanister in drei verschiedenen Räumen (dabei den Kamin nicht in denselben Raum wie alle drei legen). Wo genau, entscheidet Ralf mit den Räumen, bis dahin kann ein Testraum alles zeigen.
+**Platzierung:** Holz, Feuerzeug und Kanister in drei verschiedenen Räumen (dabei den Kamin nicht in denselben Raum wie alle drei legen). Stadtschloss: siehe Architektur „Kamin“.
 
 **Smoke-Test:** Alle Zustände durchspielen (leer, Holz, Feuerzeug-Klick, Benzin mit Stichflamme, Laden eines brennenden Kamins), Eichhörnchen weglaufen und wiederkommen lassen, Draufspringen (Leben weg trotz Rüstung, kein Abpraller, Modus ohne Leben-Verlust nur Toast), Seitenberührung ohne Wirkung, kein Parse-Fehler.
 

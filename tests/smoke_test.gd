@@ -1797,7 +1797,9 @@ func test_palace() -> void:
 		var hall_door: Node = rooms["room_01"].get_node_or_null("Doors/ToCourtyard")
 		check(hall_door != null and hall_door.style == "oak_arched" and hall_door.required_key == ""
 				and hall_door.required_item == "", "the hall door to the courtyard is the open oak main door")
-		check(nodes_with_script(court, "key_pickup.gd").is_empty() and nodes_with_script(court, "item_pickup.gd").is_empty()
+		# Only the firewood of the fireplace gag lies there (needed for nothing).
+		var court_items: Array = nodes_with_script(court, "item_pickup.gd").map(func(n: Node) -> String: return n.item_id)
+		check(nodes_with_script(court, "key_pickup.gd").is_empty() and court_items == ["firewood"]
 				and nodes_with_script(court, "hazard.gd").is_empty(), "nothing needed and no hazards in the courtyard")
 		check(court.get_node("Enemies").get_child_count() == 3, "the courtyard has three enemy slots")
 
@@ -2493,6 +2495,42 @@ func test_fireplace(player: CharacterBody2D) -> void:
 	fp = main.room.get_node("Props/Fireplace")
 	check(fp.state() == "lit" and not fp.is_bursting(), "a loaded fireplace burns again, without a flash fire")
 	check(main.room.get_node_or_null("Items/Lighter") == null, "picked up items stay gone")
+
+	print("== Fireplace in the town palace")
+	# Where each part of the gag lies: the fireplace and its three items in four different rooms.
+	var where := {}
+	var dir := "res://scenes/rooms/"
+	for file in ResourceLoader.list_directory(dir):
+		if not file.ends_with(".tscn"):
+			continue
+		var state: SceneState = (load(dir + file) as PackedScene).get_state()
+		var building := "town_palace"
+		for k in state.get_node_property_count(0):
+			if state.get_node_property_name(0, k) == "building":
+				building = state.get_node_property_value(0, k)
+		if building != "town_palace":
+			continue
+		for i in state.get_node_count():
+			var inst := state.get_node_instance(i)
+			if inst and inst.resource_path == "res://scenes/fireplace.tscn":
+				where["fireplace"] = where.get("fireplace", []) + [file]
+			for k in state.get_node_property_count(i):
+				if state.get_node_property_name(i, k) == "item_id" and state.get_node_property_value(i, k) in ["firewood", "lighter", "fuel_can"]:
+					var id: String = state.get_node_property_value(i, k)
+					where[id] = where.get(id, []) + [file]
+	var rooms := {}
+	var once := true
+	for id in ["fireplace", "firewood", "lighter", "fuel_can"]:
+		once = once and where.get(id, []).size() == 1
+		if where.has(id):
+			rooms[where[id][0]] = true
+	check(once, "the palace has one fireplace and each of its items once %s" % [where])
+	check(rooms.size() == 4, "fireplace, firewood, lighter and fuel can lie in four different rooms")
+	game_state.reset("beginner")
+	await main._transition("palace_study", "from_gallery", false, false)
+	await frames(3)
+	var study_fp: Node = main.room.get_node_or_null("Props/Fireplace")
+	check(study_fp != null and study_fp.state() == "empty", "the study has a cold fireplace")
 
 
 func test_outdoor(player: CharacterBody2D) -> void:
