@@ -1661,7 +1661,7 @@ heißen gleich). Alles Grafische ist fertig, es wird nur gebaut: Raumsketch, Tü
 Turm (`palace_tower`, `map_cell` darüber), freier Himmel und Berge, evtl. mit Abendstimmung (Himmel per Farbverlauf, siehe „Außenbereich:
 Muster-Hof“), reine Aussicht mit ein paar Münzen. Erreichbar über eine Leiter oder Tür aus dem Turm.
 
-## Boost-Essen und Leben-Item (Teil 1 erledigt 22.11.2026, siehe Architektur „Essen = Boost“ und „Erste-Hilfe-Täschchen“; Anlaufen offen)
+## Boost-Essen und Leben-Item (erledigt 22.11.2026, siehe Architektur „Essen = Boost“ und „Erste-Hilfe-Täschchen“)
 
 Essen gibt künftig **keine Leben** mehr, sondern einen zeitlich begrenzten **Tempo-Boost** (Pac-Man-Prinzip, nur ohne Gegner-Jagd).
 Leben auffüllen übernimmt ein **eigenes Item** (siehe unten). Der Umbau macht beides zusammen. Die Zahlen sind Startwerte und werden
@@ -1682,9 +1682,6 @@ beim Spielen getunt (Konstanten oben im Skript).
 - **Anzeige (HUD):** Boost = zwei kleine Pips (so viele leuchten wie die Stufe) plus ein Balken, der sich leert; Pappsatt = eigenes Symbol und eigener Balken in
   anderer Farbe (z. B. orange statt grün). So sieht man auch, **warum** man gerade nicht schneller ist. Eine kleine Idee: ein Rülpser als Effekt (`arnold_burp`, Prio 3).
 - **Räume bleiben ohne Boost schaffbar:** Sprungweiten-Warnung und Erreichbarkeitsprüfung rechnen mit dem Normaltempo. Der Boost ist nie Pflicht.
-
-**Anlaufen (Teil 2, erst nach dem Spieltest von Teil 1):** Ab Stufe 1 erreicht Arnold das schnellere Tempo erst, wenn man etwa eine Sekunde lang die Richtungstaste gehalten
-hat (Beschleunigung vom Normaltempo auf das Stufentempo, `BOOST_RAMP_TIME` ca. 1,0 s). Das ändert das Sprunggefühl und ist deshalb ein eigener Schritt und ein eigener Commit.
 
 **Essen (Gegenstände):** `kind = food` bleibt, aber ohne Lebenseffekt. Vorhanden: Pastete (`pie`), Hähnchenkeule (`chicken_leg`). Dazu sollen
 Cola, Energydrink (die Dose `energy_drink_can` ist heute nur Kuriosität, wird Essen/Trinken, evtl. später mit stärkerer Wirkung), Chips und Gummibärchen kommen
@@ -1815,7 +1812,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
 9c. ~~**Kuh-Gag**~~ Erledigt (Muster-Hof und Schlosshof).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
-11. ~~**Boost-Essen und Leben-Item**~~ Teil 1 erledigt. Offen: Anlaufen (Teil 2, erst nach Ralfs Spieltest), Tuning.
+11. ~~**Boost-Essen und Leben-Item**~~ Erledigt. Ein Anlaufen auf das Boost-Tempo gibt es bewusst nicht (Ralf 22.11.2026: spielt sich so schon gut).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
