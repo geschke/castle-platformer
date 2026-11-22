@@ -37,6 +37,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	GameState.collect(_item_id())
 	GameState.add_key(key_color)
+	AudioManager.play_sfx("key_pickup")
 	GameState.toast.emit(tr("You found %s!") % GameState.key_phrase(key_color))
 	queue_free()
 

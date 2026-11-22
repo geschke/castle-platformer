@@ -58,6 +58,7 @@ func pull() -> void:
 	if one_way and is_on():
 		GameState.toast.emit(tr("The lever is stuck."))
 		return
+	AudioManager.play_sfx("lever_pull")
 	GameState.set_switch(lever_id(), not is_on())
 	_update_hint()
 

@@ -15,6 +15,7 @@ const LIGHT_TEXTURE_SIZE := 256
 const ROOM_DIR := "res://scenes/rooms/"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const TITLE_SCRIPT := preload("res://scripts/title_screen.gd")
+const GAME_OVER_SCRIPT := preload("res://scripts/game_over_screen.gd")
 
 @onready var world: Node2D = $World
 @onready var hud: CanvasLayer = $Hud
@@ -25,6 +26,8 @@ var player: CharacterBody2D
 
 ## The title screen while it shows (only at program start), otherwise null.
 var title: CanvasLayer
+## The game over picture while it shows, otherwise null.
+var game_over_screen: CanvasLayer
 var _changing: bool = false
 var _darkness: CanvasModulate
 var _light: PointLight2D
@@ -41,6 +44,8 @@ func _ready() -> void:
 	GameState.player_hurt.connect(_on_player_hurt)
 	GameState.building_cleared.connect(_on_building_cleared)
 	GameState.stats_changed.connect(_update_darkness)  # the lantern widens the light
+	SaveManager.saved.connect(func(kind: String) -> void:
+		AudioManager.play_sfx("save" if kind == "manual" else "autosave"))
 
 	# The game starts with the title screen, then the main menu (Continue, New Game, Load ...
 	# build the room).
@@ -74,12 +79,15 @@ func _physics_process(delta: float) -> void:
 		PlayerProfiles.unsaved_time += delta
 	# Falling out of the bottom of the room counts like a pit.
 	if player.global_position.y > room.ROOM_SIZE.y + 64.0:
+		AudioManager.play_sfx("pit_fall")
 		_on_player_hurt(true, "hazard")
 
 
 func new_game(building: String, mode: String) -> void:
 	GameState.reset(mode, building)
 	SaveManager.game_running = true
+	AudioManager.play_sfx("new_game")
+	AudioManager.play_music("castle")
 	await _transition(GameState.start_room(), GameState.start_spawn(), false, true)
 
 
@@ -137,6 +145,8 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 		return
 	if cause == "squirrel":
 		# Jumped on a squirrel: the armor doesn't help, no respawn, no knockdown.
+		AudioManager.play_sfx("squirrel_squeak")
+		AudioManager.play_sfx("arnold_squirrel_oops")
 		player.say(tr("I'm a monster."))
 		GameState.toast.emit(tr("You stepped on a squirrel. Shame on you."))
 		if GameState.hazards_cost_life() and GameState.lose_life():
@@ -144,6 +154,7 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 		return
 	if GameState.hazards_cost_life() and GameState.has_armor():
 		var gone := GameState.wear_armor() if cause == "enemy" else true
+		AudioManager.play_sfx("armor_break" if gone else "armor_hit")
 		if gone:
 			GameState.break_armor()
 			GameState.toast.emit(tr("Your armor is gone!"))
@@ -158,6 +169,7 @@ func _on_player_hurt(reset: bool, cause: String) -> void:
 				await get_tree().create_timer(player.get_node("Visual").KNOCKDOWN_FALL_TIME).timeout
 			_game_over()
 			return
+		AudioManager.play_sfx("life_lost")
 		GameState.toast.emit(tr("Ouch! Lives left: %d") % GameState.lives)
 		if knockdown:
 			player.knock_down(false)
@@ -180,10 +192,34 @@ func _respawn() -> void:
 	_changing = false
 
 
+## Game over: the music fades out, the picture fades in with Arnold's sigh, then the game over
+## music loops and after MENU_DELAY the menu opens. Loading or a new game meanwhile wins.
 func _game_over() -> void:
 	player.controls_enabled = false
 	player.velocity = Vector2.ZERO
-	menu.open_game_over()
+	AudioManager.stop_music()
+	clear_game_over()
+	game_over_screen = GAME_OVER_SCRIPT.new()
+	add_child(game_over_screen)
+	game_over_screen.show_text(GAME_OVER_SCRIPT.next_quip(AudioManager.rng),
+			GAME_OVER_SCRIPT.stat_lines(GAME_OVER_SCRIPT.current_stats()))
+	AudioManager.play_sfx("arnold_game_over")
+	await get_tree().create_timer(AudioManager.MUSIC_FADE_OUT).timeout
+	if not GameState.game_over:
+		return
+	if AudioManager.tracks("gameover").is_empty():
+		AudioManager.play_sfx("game_over")  # short stand-in while the track is missing
+	AudioManager.play_music("gameover")
+	await get_tree().create_timer(GAME_OVER_SCRIPT.MENU_DELAY - AudioManager.MUSIC_FADE_OUT).timeout
+	if GameState.game_over:
+		menu.open_game_over()
+
+
+## Removes the game over picture (new game, loading, main menu).
+func clear_game_over() -> void:
+	if game_over_screen != null:
+		game_over_screen.queue_free()
+		game_over_screen = null
 
 
 func _on_room_change_requested(room_id: String, spawn: String) -> void:
@@ -192,6 +228,7 @@ func _on_room_change_requested(room_id: String, spawn: String) -> void:
 
 func _on_save_loaded() -> void:
 	SaveManager.game_running = true  # also when loading from the main menu
+	AudioManager.play_music("castle")
 	# Don't autosave right after loading, otherwise the oldest autosave slot would be
 	# overwritten even though nothing has changed.
 	await _transition(GameState.current_room, "", true, false)
@@ -220,6 +257,8 @@ func _place_room(room_id: String, spawn: String, use_saved_position: bool) -> vo
 		use_saved_position = false
 		path = ROOM_DIR + room_id + ".tscn"
 
+	AudioManager.stop_all_loops()  # a burning fireplace starts its own again
+	clear_game_over()
 	if room != null:
 		world.remove_child(room)
 		room.queue_free()

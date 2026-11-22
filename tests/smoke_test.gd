@@ -381,13 +381,24 @@ func test_rules(player: CharacterBody2D) -> void:
 	await place(player, Vector2(384, 680))
 	await frames(10)
 	check(game_state.lives == 0 and game_state.game_over, "0 lives = game over")
-	check(main.menu.visible and main.menu._over_box.visible and paused, "game over screen is shown")
+	check(main.game_over_screen != null and not main.menu.visible, "the game over picture comes first, no menu yet")
+	main.menu._unhandled_input(_pause_event())
+	check(not main.menu.visible, "Esc does not open the pause menu in game over")
+	await create_timer(main.GAME_OVER_SCRIPT.MENU_DELAY + 0.2).timeout
+	check(main.menu.visible and main.menu._over_box.visible and paused, "game over menu after the delay")
+	var over_texts: Array = main.menu._over_box.get_children().filter(func(c: Node) -> bool: return c is Button).map(
+			func(c: Button) -> String: return c.text)
+	check(over_texts == ["Load last save", "New Game", "Main menu"], "game over menu: %s" % [over_texts])
+	check(not main.menu._dim.visible, "the game over picture is not dimmed behind the menu")
+	check(root.get_node("AudioManager").music_group() == "gameover", "the game over music group plays")
 	check(not save_manager.autosave() and not save_manager.save_manual(), "nothing is saved in game over")
 	main.menu._unhandled_input(_pause_event())
 	check(main.menu.visible, "Esc does not close the game over screen")
 	main.menu._on_load_pressed(save_manager.manual_path())
 	await wait_idle()
 	check(not game_state.game_over and not paused and game_state.lives == 5, "loading ends the game over")
+	check(main.game_over_screen == null and root.get_node("AudioManager").music_group() == "castle",
+			"the picture is gone and the castle music is back")
 	await frames(20)
 
 	game_state.lives = 1
@@ -433,7 +444,7 @@ func test_rules(player: CharacterBody2D) -> void:
 	await frames(60)
 	check(game_state.game_over and player.is_knocked_down() and not player.controls_enabled,
 			"last life lost by falling: Arnold lies on the ground")
-	await create_timer(0.3).timeout
+	await create_timer(0.3 + main.GAME_OVER_SCRIPT.MENU_DELAY).timeout
 	check(main.menu.visible and main.menu._over_box.visible, "game over screen opens after the fall")
 	await create_timer(2.0).timeout
 	check(player.is_knocked_down() and not player.controls_enabled, "Arnold stays down in game over")
@@ -2550,6 +2561,109 @@ func test_options() -> void:
 	menu._close()
 
 
+func test_audio() -> void:
+	print("== Audio: effects")
+	var audio: Node = root.get_node("AudioManager")
+	for bus in ["Music", "SFX", "Voice"]:
+		check(AudioServer.get_bus_index(bus) > 0, "audio bus %s exists" % bus)
+	check(audio.bus_for("arnold_hit") == "Voice" and audio.bus_for("coin") == "SFX", "Arnold's voice has its own bus")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var no_repeat := true
+	var seen := {}
+	var last := -1
+	for i in 60:
+		var v: int = audio.pick_variant(3, last, rng)
+		no_repeat = no_repeat and v != last and v >= 0 and v < 3
+		seen[v] = true
+		last = v
+	check(no_repeat and seen.size() == 3, "variants: never the same twice in a row, all of them come up")
+	check(audio.pick_variant(1, 0, rng) == 0 and audio.pick_variant(0, -1, rng) == 0, "one variant: always that one")
+	check(not audio.play_sfx("does_not_exist") and not audio.has_sfx("does_not_exist"), "a missing effect plays nothing")
+	check(not audio.play_loop("does_not_exist") and not audio.is_looping("does_not_exist"), "a missing loop plays nothing")
+	var plain: Array = audio.variant_paths("coin")
+	check(plain.size() <= 1, "an effect without numbered variants has at most its plain file (%s)" % [plain])
+	if audio.has_sfx("ui_move"):
+		check(audio.play_sfx("ui_move") and not audio.play_sfx("ui_move"), "the same effect at most every 0.05 s")
+
+	print("== Audio: music")
+	var no_back_to_back := true
+	var bag := []
+	var last_track := ""
+	var all := ["a", "b", "c", "d", "e"]
+	for round_index in 6:
+		var played := []
+		for i in all.size():
+			var r: Dictionary = audio.next_track(bag, all, last_track, rng)
+			no_back_to_back = no_back_to_back and r["track"] != last_track
+			last_track = r["track"]
+			bag = r["bag"]
+			played.append(r["track"])
+		played.sort()
+		check(played == all, "shuffle bag round %d: every track exactly once" % round_index)
+	check(no_back_to_back, "never the same track twice in a row, also across rounds")
+	var one: Dictionary = audio.next_track([], ["a"], "a", rng)
+	check(one["track"] == "a", "one track: it plays again")
+	var two := []
+	bag = []
+	last_track = ""
+	for i in 8:
+		var r: Dictionary = audio.next_track(bag, ["a", "b"], last_track, rng)
+		bag = r["bag"]
+		last_track = r["track"]
+		two.append(last_track)
+	var alternating := true
+	for i in range(1, two.size()):
+		alternating = alternating and two[i] != two[i - 1]
+	check(alternating, "two tracks take turns %s" % [two])
+	check(audio.next_track([], [], "", rng)["track"] == "", "no tracks: nothing")
+	audio.play_music("castle")
+	check(audio.music_group() == "castle", "the castle music group is set (also without files)")
+	await main._transition("room_02", "from_room_01", false, false)
+	check(audio.music_group() == "castle", "a room change keeps the music")
+
+	print("== Audio: volume")
+	check(audio.volume_to_db(0.0) == audio.SILENT_DB and is_equal_approx(audio.volume_to_db(1.0), 0.0)
+			and audio.volume_to_db(0.5) < 0.0, "volume to dB: 0 is silent, 1 is 0 dB")
+	var settings: Node = root.get_node("Settings")
+	settings.set_value("music", 0.0)
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "music at 0 mutes the music bus")
+	settings.set_value("music", 0.5)
+	check(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Music"))
+			and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5)),
+			"music at 50 % sets the bus")
+	settings.set_value("muted", true)
+	check(AudioServer.is_bus_mute(0), "mute all mutes the master bus")
+	settings.reset_to_defaults()
+	check(not AudioServer.is_bus_mute(0), "reset to defaults: sound on again")
+	main.menu._open()
+	main.menu._show_options()
+	var sliders: Array = []
+	for row in main.menu._options_box.get_children():
+		for c in row.get_children():
+			if c is HSlider:
+				sliders.append(c)
+	check(sliders.size() == 3 and is_equal_approx(sliders[0].value, 70.0), "options: three volume sliders, music at 70")
+	sliders[1].value = 40
+	check(is_equal_approx(float(settings.get_value("sfx")), 0.4), "the effects slider sets the setting")
+	settings.reset_to_defaults()
+	main.menu._close()
+
+	print("== Game over screen")
+	var screen_script: GDScript = main.GAME_OVER_SCRIPT
+	var lines: Array = screen_script.stat_lines({"play_time": 75.0, "coins": 3, "enemies": 2, "rooms": 4, "buildings": 1})
+	check(lines.size() == 5 and lines[1] == "Coins: 3" and lines[2] == "Enemies defeated: 2", "five number lines %s" % [lines])
+	check(screen_script.stat_lines({"coins": 3}).size() == 1 and screen_script.stat_lines({}).is_empty(),
+			"a missing number leaves its line out")
+	var quips_ok := true
+	var last_quip := ""
+	for i in 30:
+		var q: String = screen_script.next_quip(rng)
+		quips_ok = quips_ok and q != last_quip and screen_script.QUIPS.has(q)
+		last_quip = q
+	check(quips_ok, "a quip never comes twice in a row")
+
+
 func test_translations() -> void:
 	print("== Translations")
 	var pot := read_po("res://translations/castle.pot")
@@ -3034,6 +3148,7 @@ func _run() -> void:
 	await test_outdoor(player)
 	test_translations()
 	await test_options()
+	await test_audio()
 
 	await test_title()
 	await test_profiles()

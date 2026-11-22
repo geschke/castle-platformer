@@ -52,6 +52,8 @@ func _ready() -> void:
 	_glow.material = mat
 	add_child(_glow)
 	_update_glow()
+	if state() == LIT:
+		AudioManager.play_loop("fire_crackle")  # main stops it on the next room change
 
 
 ## A picture from assets/props (null if missing).
@@ -100,12 +102,18 @@ func interact() -> void:
 	match result["use"]:
 		"firewood":
 			GameState.use_item("firewood", place_id() + "#wood")
+			AudioManager.play_sfx("wood_stack")
 		"fuel_can":
 			GameState.use_item("fuel_can", place_id() + "#lit")
 			_burst = 0.0
+			AudioManager.play_sfx("fire_burst")
+			AudioManager.play_sfx("arnold_fire_oops")
+			AudioManager.play_loop("fire_crackle")
 			var player := get_tree().get_first_node_in_group("player")
 			if player and player.has_method("say"):
 				player.say(tr(SAY_BURST))
+	if result["text"] == "Click. Click. The wood is damp.":
+		AudioManager.play_sfx("lighter_click")
 	if result["text"] != "":
 		GameState.toast.emit(tr(result["text"]))
 	_update_hint()

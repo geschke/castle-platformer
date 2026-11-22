@@ -59,7 +59,10 @@ func _lever_says_down() -> bool:
 
 func _on_switch_changed(id: String, _on: bool) -> void:
 	if id == _lever_id():
+		var was := _want_down
 		_want_down = _lever_says_down()
+		if _want_down != was:
+			AudioManager.play_sfx("drawbridge_move")
 		if not _want_down:
 			_shape.disabled = true  # raising: no platform any more right away
 
@@ -71,6 +74,8 @@ func _physics_process(delta: float) -> void:
 	if _down_amount != target:
 		_down_amount = move_toward(_down_amount, target, delta / MOVE_TIME)
 		queue_redraw()
+		if _down_amount == 1.0:
+			AudioManager.play_sfx("drawbridge_land")
 	# Walkable only once it lies flat.
 	_shape.disabled = not (_want_down and _down_amount >= 1.0)
 

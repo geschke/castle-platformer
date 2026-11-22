@@ -55,10 +55,12 @@ func _on_body_entered(body: Node) -> void:
 			GameState.toast.emit(tr("Not hungry right now."))
 			return
 		GameState.collect(_pickup_id())
+		AudioManager.play_sfx("eat")
 		GameState.toast.emit(tr("%s +1 life") % GameState.item_eat_text(item_id))
 		queue_free()
 		return
 	GameState.collect(_pickup_id())
+	AudioManager.play_sfx("item_pickup")
 	# Message first: assembling (add_item) may replace it with "You assembled ...".
 	GameState.toast.emit(tr("You found the %s!") % GameState.item_title(item_id))
 	GameState.add_item(item_id)

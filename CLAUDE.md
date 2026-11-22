@@ -194,7 +194,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
   Gamepad-Knopf (auch Esc) nach `INPUT_LOCK` 0,5 s (`accepts_input()`) blendet in 0,5 s ab, Signal `finished` →
   `menu.open_main_menu()`. Solange es zu sehen ist, schluckt es jede Eingabe. Leerlauf (`idle_step()`): nach
-  `TITLE_IDLE_TO_CREDITS` 30 s laufen die Credits einmal, danach wieder 30 s. Titelmusik (`menu`) fehlt noch (Audio).
+  `TITLE_IDLE_TO_CREDITS` 30 s laufen die Credits einmal, danach wieder 30 s. Musik `menu`, läuft im Hauptmenü weiter.
 - **Credits** (`scripts/credits_overlay.gd`, Control, wiederverwendbar für Game Over und einen späteren Menüpunkt):
   `assets/ui/credits.txt`, Blöcke durch Leerzeilen getrennt (`parse()`), je Block 1 s ein, 4,5 s sichtbar, 1 s aus
   (`block_at()`), auf einem dunklen Band im unteren Drittel, nie übersetzt. `play()`, `stop()`, Signal `finished`.
@@ -205,10 +205,36 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `changed`). Ohne gespeicherte Sprache gilt die Systemsprache (`system_language()`: `de*` → Deutsch, sonst
   Englisch). Ohne aktiven Spieler gelten Änderungen nur im Speicher.
   `SaveManager.autosave_enabled` liest es aus `Settings`. `reset_to_defaults()` lässt die Sprache stehen.
-  Die Lautstärken werden nur gespeichert, bis es die Audio-Busse gibt. Sprachnamen in `LANGUAGES` nie übersetzen.
+  Lautstärken und Stumm wirken auf die Audio-Busse (`AudioManager.apply_volumes()` bei `changed`). Sprachnamen in
+  `LANGUAGES` nie übersetzen.
 - **Optionen** (`menu.gd` `_show_options`, aus Pausen- und Hauptmenü): Sprache (`OptionButton`, Links/Rechts
-  schaltet direkt um), Autosave (aus dem Pausenmenü hierher umgezogen), „Reset to defaults“, „Back“ zurück
-  nach `_home`. Ein Sprachwechsel baut HUD, Inventar und Gebäudeliste neu auf; die Regler kommen mit dem Audio-Auftrag.
+  schaltet direkt um), Regler Musik/Effekte/Stimme (`_volume_row()`, 0 bis 100 in 5er-Schritten, Links/Rechts, danach
+  ein Beispielton), „Mute all“, Autosave (aus dem Pausenmenü hierher umgezogen), „Reset to defaults“, „Back“ zurück
+  nach `_home`. Ein Sprachwechsel baut HUD, Inventar und Gebäudeliste neu auf.
+- **Audio** (`scripts/autoload/audio_manager.gd`, Autoload `AudioManager`, `process_mode` Always; Busse `Music`, `SFX`,
+  `Voice` in `default_bus_layout.tres`). Jede Datei ist freiwillig: fehlt sie, bleibt es still, eine Logzeile pro id
+  (`[audio] missing: coin`). **Effekte** `play_sfx(id)`: `assets/audio/sfx/<id>.wav` (oder `.ogg`), Varianten
+  `<id>_1.wav` … gewinnen über die einfache Datei (so tritt ein Platzhalter von selbst zurück), zufällig ohne direkte
+  Wiederholung (`pick_variant()`), Tonhöhe ±4 % (Stimme ±3 %), 8 Stimmen, dieselbe id höchstens alle 0,05 s, `arnold_*`
+  auf `Voice`. Dauerton `play_loop(id)`/`stop_loop(id)` (nur das Kaminknistern, `main._place_room` stoppt alle).
+  Aufrufe stehen dort, wo das Ereignis passiert (`player.gd`: `LAND_VOICE_HEIGHT` 128, `JUMP_VOICE_CHANCE` 0,3,
+  Sprossen-/Seiltakt; Türen, Sammelsachen, Gefahren, Gegner, Mechanik, Kamin, Eichhörnchen, Karte, Menü, Speichern).
+  Platzhalter: `tools/make_placeholder_sounds.gd` schreibt für die Prio-1-ids hässliche Töne, nur wenn noch keine
+  Datei da ist. **Musik** `play_music(group)` mit `castle`, `menu`, `gameover` (`assets/audio/music/<gruppe>_*.ogg`,
+  `tracks()`): wechselt nur bei anderer Gruppe, `MUSIC_CROSSFADE` 2 s. `castle` als Mischbeutel (`next_track()`, rein,
+  nicht im Spielstand), jedes Stück einmal ganz, kurz vor dem Ende Überblendung ins nächste; `menu` und `gameover`
+  in Schleife. Spielstart und Laden → `castle`, Titel und Hauptmenü → `menu`, ein Raumwechsel ändert nichts. In der
+  Pause des laufenden Spiels `PAUSE_MUSIC_DUCK_DB` (−8 dB). `M` schaltet alles stumm (Aktion `mute`, Toast).
+  Musikquellen (WAV) in `assets/audio/music_src/` (nicht im Git, `.gdignore`), `tools/convert_music.ps1` macht OGG q5
+  mit loudnorm. Einkaufsliste der Klänge: `assets/audio/SOUNDS.md`.
+- **Game Over** (`scripts/game_over_screen.gd`, CanvasLayer `layer` 9, `main.game_over_screen`): `main._game_over()`
+  blendet die Musik aus, das Bild `assets/ui/game_over.png` (sonst Platzhalter „GAME OVER“) in 1 s ein, dazu
+  `arnold_game_over`, dann `gameover`-Musik (fehlt sie: Effekt `game_over`). Darunter ein Spruch (`QUIPS`, englische
+  Sätze als Schlüssel, nie zweimal derselbe hintereinander, `next_quip()`) und die Zahlen (`stat_lines()`: Spielzeit,
+  Münzen, besiegte Gegner = `defeated_enemies.size()`, besuchte Räume, geschaffte Gebäude; fehlt ein Wert, fehlt die
+  Zeile). Nach `MENU_DELAY` 1,5 s das Menü (`open_game_over()`, ohne Abdunklung): „Load last save“ (nur mit
+  Spielstand), „New Game“, „Main menu“. Esc öffnet nichts, nichts wird gespeichert. Neues Spiel, Laden und Hauptmenü
+  entfernen das Bild (`clear_game_over()`).
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
   `GameState.armor_hits`/`armor_max` im Spielstand. Schadensgründe von `player_hurt`: `"enemy"` (Läufer, Flieger:
   `wear_armor()`), `"heavy_enemy"` (Spinne, `hit_by_enemy(true)`), `"hazard"`, `"fall"` (alle drei: `break_armor()`).
@@ -390,6 +416,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 | Karte | Tab (Controller: Back). `M` bleibt frei für Stumm |
 | Inventar | I (Controller: Y) |
 | Gegenstand benutzen | U (Controller: B), allgemein; bisher nur das Posthorn |
+| Ton aus/an | M |
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
@@ -918,7 +945,11 @@ Raum). Längere Wege werden mit Ebenen gebaut: Rampe zu einer Ebene in der Mitte
 Leiter. Der Smoke-Test **warnt** (kein Fehlschlag) für echte Räume, wenn ein `Climbable` länger ist (Testräume
 ausgenommen), ebenso der Generator beim Bau. Die Länge steht an der Höhe der Kollisionsform des `Climbable`.
 
-## Musik und Soundeffekte (Auftrag, noch nicht gebaut, Stand 21.11.2026, Musikteil überarbeitet: nur noch drei Musikarten `castle`, `menu`, `gameover`)
+## Musik und Soundeffekte (Technik gebaut 22.11.2026, siehe Architektur „Audio“ und „Game Over“; die Klänge liefert Ralf nach)
+
+Abweichungen beim Bau: Die Sprüche haben englische Sätze als Schlüssel statt `gameover.quip_1..4` (wie überall im
+Projekt). Statt eines neuen Zählers `enemies_defeated` zählt der Game-Over-Bildschirm die schon gespeicherten
+`defeated_enemies`. `next_track()` bekommt zusätzlich die Liste aller Stücke (zum Neufüllen des Beutels).
 
 Das Spiel bekommt Hintergrundmusik und Effekte. **Ralf liefert die Klänge selbst** (Musik mit Suno, Effekte per eigener
 Aufnahme oder freier Bibliothek) und tut das nach und nach. Du baust deshalb die Technik so, dass sie **ohne eine einzige
@@ -1714,7 +1745,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
 6. ~~**Inventar, Gebäude-System und das Stadtschloss**~~ Erledigt (Abschnitte "Inventar und Gebäude" und "Treppen im Raum"). Offen: Außenbereich im Stadtschloss (Schritt 9).
-7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
+7. ~~**Musik und Soundeffekte**~~ Technik erledigt (Platzhalter für Prio 1). Offen: echte Klänge und Musik (Ralf).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
 9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, Vorhof im Stadtschloss gebaut als `palace_courtyard`, Dachterrasse nur auf Ralfs Wunsch; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
 9a. ~~**Spielerprofile**~~ Erledigt (Abschnitt „Spielerprofile“).

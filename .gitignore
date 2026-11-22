@@ -11,3 +11,7 @@ assets/tiles/photos/*
 
 # Python caches (tools/art)
 __pycache__/
+
+# Music sources (WAV from Suno), converted by tools/convert_music.ps1
+assets/audio/music_src/*
+!assets/audio/music_src/.gdignore

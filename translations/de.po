@@ -654,3 +654,35 @@ msgstr "Alles bleibt auf diesem Rechner. Es wird nichts gesendet."
 #. Title screen
 msgid "Press any key"
 msgstr "Taste drücken"
+
+# Game over screen
+msgid "Load last save"
+msgstr "Letzten Spielstand laden"
+
+msgid "Arnold needs a coffee first."
+msgstr "Arnold braucht erstmal einen Kaffee."
+
+msgid "Arnold sits down. Just for a minute."
+msgstr "Arnold setzt sich hin. Nur kurz."
+
+msgid "The castle wins this round."
+msgstr "Diese Runde geht ans Schloss."
+
+msgid "Arnold files a complaint. Nobody reads it."
+msgstr "Arnold reicht eine Beschwerde ein. Keiner liest sie."
+
+msgid "Enemies defeated: %d"
+msgstr "Besiegte Gegner: %d"
+
+msgid "Rooms visited: %d"
+msgstr "Besuchte Räume: %d"
+
+msgid "Buildings cleared: %d"
+msgstr "Geschaffte Gebäude: %d"
+
+# Mute key (M)
+msgid "Sound off"
+msgstr "Ton aus"
+
+msgid "Sound on"
+msgstr "Ton an"

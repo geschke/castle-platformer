@@ -116,7 +116,10 @@ func _lever_says_open() -> bool:
 
 func _on_switch_changed(id: String, _on: bool) -> void:
 	if id == _lever_id():
+		var was := _want_open
 		_want_open = _lever_says_open()
+		if _want_open != was:
+			AudioManager.play_sfx("gate_move")
 
 
 func _physics_process(delta: float) -> void:

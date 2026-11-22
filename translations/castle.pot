@@ -650,3 +650,35 @@ msgstr ""
 #. Title screen
 msgid "Press any key"
 msgstr ""
+
+# Game over screen
+msgid "Load last save"
+msgstr ""
+
+msgid "Arnold needs a coffee first."
+msgstr ""
+
+msgid "Arnold sits down. Just for a minute."
+msgstr ""
+
+msgid "The castle wins this round."
+msgstr ""
+
+msgid "Arnold files a complaint. Nobody reads it."
+msgstr ""
+
+msgid "Enemies defeated: %d"
+msgstr ""
+
+msgid "Rooms visited: %d"
+msgstr ""
+
+msgid "Buildings cleared: %d"
+msgstr ""
+
+# Mute key (M)
+msgid "Sound off"
+msgstr ""
+
+msgid "Sound on"
+msgstr ""

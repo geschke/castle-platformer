@@ -183,9 +183,12 @@ func _try_open() -> void:
 	if _is_locked():
 		var missing := _missing_text()
 		if missing != "":
+			AudioManager.play_sfx("door_locked")
 			GameState.toast.emit(missing)
 			return
 		GameState.unlock_door(_door_id())
+		if required_item == "":
+			AudioManager.play_sfx("door_unlock")  # a tool sounds in use_item()
 		if required_item != "":
 			GameState.use_item(required_item, _door_id())
 			GameState.toast.emit(GameState.item_fit_text(required_item))
@@ -195,6 +198,7 @@ func _try_open() -> void:
 	if not _mirror.is_empty():
 		GameState.unlock_door(_mirror["id"])   # opened from the inside: open on both sides
 	GameState.hint_changed.emit("")
+	AudioManager.play_sfx("door_open" if kind == "door" else "stairs_step")
 	GameState.room_change_requested.emit(target_room, target_spawn)
 
 

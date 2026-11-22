@@ -31,6 +31,7 @@ var _fade: ColorRect
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	AudioManager.play_music("menu")  # goes on without a break in the main menu
 	if ResourceLoader.exists(TITLE_PATH):
 		var picture := TextureRect.new()
 		picture.texture = load(TITLE_PATH)

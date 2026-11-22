@@ -30,6 +30,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	GameState.collect(_pickup_id())
 	SaveManager.mark_building_done(GameState.building)
+	AudioManager.play_sfx("treasure_get")
 	GameState.toast.emit(tr("%s cleared!") % GameState.building_title())
 	GameState.building_cleared.emit()
 	queue_free()

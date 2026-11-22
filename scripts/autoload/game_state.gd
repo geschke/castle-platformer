@@ -380,6 +380,7 @@ func has_item(id: String) -> bool:
 func use_item(id: String, place_id: String) -> bool:
 	if not has_item(id):
 		return false
+	AudioManager.play_sfx("item_place")
 	if ITEMS[id].get("consumed", false):
 		items.erase(id)
 	if not fitted.has(place_id):

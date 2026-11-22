@@ -32,6 +32,7 @@ func _physics_process(_delta: float) -> void:
 		_set_hint(false)
 		GameState.collect(_item_id())
 		GameState.put_on_armor(hits)
+		AudioManager.play_sfx("armor_pickup")
 		GameState.toast.emit(tr("You put on the armor!"))
 		queue_free()
 		return

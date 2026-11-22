@@ -46,6 +46,7 @@ func _rebuild() -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
+		AudioManager.play_sfx({"water": "water_splash", "grate": "grate_hit"}.get(kind, "pit_fall"))
 		GameState.player_hurt.emit(true, "hazard")
 
 

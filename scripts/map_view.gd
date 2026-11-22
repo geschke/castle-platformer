@@ -70,6 +70,7 @@ func can_open() -> bool:
 
 
 func open() -> void:
+	AudioManager.play_sfx("map_open")
 	var main := get_parent()
 	_player_pos = main.player.global_position - main.room.global_position
 	_model = build(GameState.visited_rooms, GameState.current_room)
@@ -80,6 +81,7 @@ func open() -> void:
 
 
 func close() -> void:
+	AudioManager.play_sfx("map_open")
 	visible = false
 	get_parent().hud.visible = true
 	get_tree().paused = false

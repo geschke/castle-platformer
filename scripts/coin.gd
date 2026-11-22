@@ -38,6 +38,7 @@ func drop(from: Vector2, to: Vector2) -> void:
 	_drop_to = to
 	_drop_time = 0.0
 	position = from
+	AudioManager.play_sfx("coin_drop")
 
 
 func is_dropping() -> bool:
@@ -89,6 +90,7 @@ func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player") or is_dropping() or is_queued_for_deletion():
 		return
 	GameState.collect(_item_id())
+	AudioManager.play_sfx("coin")
 	GameState.add_coins(value)
 	queue_free()
 

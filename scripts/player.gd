@@ -37,6 +37,12 @@ const BUBBLE_TIME := 1.4            # seconds the speech bubble stays
 # Ramps (stairs inside a room, ramp.gd): walking up and down a slope counts as walking.
 const FLOOR_MAX_ANGLE_DEG := 50.0   # steeper than this is a wall (1:1 stairs = 45 degrees)
 const FLOOR_SNAP := 16.0            # px: stick to the slope going down (not while jumping)
+# Sounds (AudioManager, every file optional).
+const LAND_SOUND_HEIGHT := 12.0     # px: smaller drops (curbs, ramps) land silently
+const LAND_VOICE_HEIGHT := 128.0    # px (4 tiles): from here a heavy landing with a groan
+const JUMP_VOICE_CHANCE := 0.3      # Arnold says "hup" on this share of the jumps
+const LADDER_STEP_DISTANCE := 14.0  # px climbed per rung sound (= LADDER_FRAME_DISTANCE of the visual)
+const ROPE_SOUND_DISTANCE := 40.0   # px climbed per rope sound (= ROPE_CYCLE_DISTANCE of the visual)
 
 enum State { NORMAL, CLIMB }
 
@@ -59,6 +65,7 @@ var _knockdown: float = -1.0         # time since being knocked down, -1 = stand
 var _knockdown_stays_down: bool = false  # game over: no getting up
 var _horn_cooldown: float = 0.0
 var _bubble: Label
+var _climb_sound_distance: float = 0.0  # px climbed since the last rung/rope sound
 
 
 func _ready() -> void:
@@ -82,6 +89,7 @@ func blow_posthorn() -> bool:
 		GameState.toast.emit(tr("Out of breath."))
 		return false
 	_horn_cooldown = POSTHORN_COOLDOWN
+	AudioManager.play_sfx("posthorn")
 	say(tr(POSTHORN_BUBBLE))
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy.has_method("scare") and not (enemy.has_method("is_defeated") and enemy.is_defeated()):
@@ -154,6 +162,7 @@ func hit_by_enemy(heavy: bool = false) -> void:
 	if not controls_enabled or is_invulnerable():
 		return
 	_invulnerable = HIT_INVULNERABLE_TIME
+	AudioManager.play_sfx("arnold_hit")
 	GameState.player_hurt.emit(false, "heavy_enemy" if heavy else "enemy")
 
 
@@ -166,6 +175,7 @@ func knock_down(stay_down: bool) -> void:
 	controls_enabled = false
 	_knockdown = 0.0
 	_knockdown_stays_down = stay_down
+	AudioManager.play_sfx("arnold_fall_hurt")
 
 
 ## Seconds since being knocked down, -1 when standing (read by the visual).
@@ -202,6 +212,8 @@ func touch_enemy(bottom_y: float) -> bool:
 		return false
 	if _state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y):
 		_falling = 0.0
+		AudioManager.play_sfx("enemy_stomp")
+		AudioManager.play_sfx("arnold_stomp")
 		velocity.y = JUMP_VELOCITY if Input.is_action_pressed("jump") else STOMP_BOUNCE
 		_fall_top = global_position.y  # the bounce is not a fall
 		_coyote = 0.0
@@ -233,6 +245,7 @@ func _physics_process(delta: float) -> void:
 			_knockdown = -1.0
 			controls_enabled = true
 			_invulnerable = KNOCKDOWN_GRACE_TIME
+			AudioManager.play_sfx("arnold_get_up")
 		return
 	if not controls_enabled:
 		velocity = Vector2.ZERO
@@ -305,6 +318,9 @@ func _process_normal(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		_jump_buffer = 0.0
 		_coyote = 0.0
+		AudioManager.play_sfx("jump")
+		if AudioManager.rng.randf() < JUMP_VOICE_CHANCE:
+			AudioManager.play_sfx("arnold_jump")
 
 	if Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= JUMP_CUT_FACTOR
@@ -323,8 +339,8 @@ func _process_normal(delta: float) -> void:
 
 	# Fall damage: measured from the highest point of the jump/fall to the landing spot.
 	if is_on_floor():
-		if _airborne and global_position.y - _fall_top > fall_damage_height():
-			GameState.player_hurt.emit(false, "fall")
+		if _airborne:
+			_land(global_position.y - _fall_top)
 		_airborne = false
 		_fall_top = global_position.y
 	else:
@@ -374,8 +390,10 @@ func _process_climb(_delta: float) -> void:
 			return
 
 	velocity = Vector2(0.0, vertical * CLIMB_SPEED)
+	var before_y := global_position.y
 	move_and_slide()
 	global_position.y = clampf(global_position.y, top, bottom)
+	_climb_sound(absf(global_position.y - before_y), is_rope)
 	_fall_top = global_position.y  # letting go measures the fall from here
 	if not is_rope and vertical > 0.0 and is_on_floor():
 		_stop_climb()  # reached the floor at the bottom of the ladder
@@ -390,9 +408,35 @@ func _start_climb(c: Node) -> void:
 		add_collision_exception_with(c.top_platform())  # climb down through the ladder top
 	velocity = Vector2.ZERO
 	global_position.x = c.global_position.x
+	_climb_sound_distance = 0.0
+	if c.kind == "rope":
+		AudioManager.play_sfx("rope_grab")
+		AudioManager.play_sfx("arnold_rope_grab")
 	_grounded_time = 0.0
 	_coyote = 0.0
 	_jump_buffer = 0.0
+
+
+## Landing after a jump or fall of `height` px: sound, groan from LAND_VOICE_HEIGHT, and fall
+## damage beyond fall_damage_height() (a knockdown brings its own groan).
+func _land(height: float) -> void:
+	if height >= LAND_VOICE_HEIGHT:
+		AudioManager.play_sfx("land_heavy")
+	elif height >= LAND_SOUND_HEIGHT:
+		AudioManager.play_sfx("land_soft")
+	if height > fall_damage_height():
+		GameState.player_hurt.emit(false, "fall")
+	if height >= LAND_VOICE_HEIGHT and not is_knocked_down():
+		AudioManager.play_sfx("arnold_land_heavy")
+
+
+## A rung sound every LADDER_STEP_DISTANCE px on a ladder, a rope sound every ROPE_SOUND_DISTANCE.
+func _climb_sound(moved: float, is_rope: bool) -> void:
+	_climb_sound_distance += moved
+	var step := ROPE_SOUND_DISTANCE if is_rope else LADDER_STEP_DISTANCE
+	if _climb_sound_distance >= step:
+		_climb_sound_distance -= step
+		AudioManager.play_sfx("rope_climb" if is_rope else "ladder_step")
 
 
 func _stop_climb() -> void:

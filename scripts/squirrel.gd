@@ -92,6 +92,7 @@ func _physics_process(delta: float) -> void:
 				_dir = flee_direction(global_position.x, player.global_position.x, _dir)
 				_ran = 0.0
 				_set_mode(Mode.RUN)
+				AudioManager.play_sfx("squirrel_chitter")
 		Mode.RUN:
 			var step := RUN_SPEED * delta
 			if _blocked_ahead() or _ran >= flee_run:

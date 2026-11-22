@@ -35,6 +35,7 @@ const SCARE_LIFT_TIME := 0.25  # seconds to pull up (and to come back)
 
 var _time: float = 0.0
 var _scared: float = 0.0   # > 0: scared (posthorn), seconds left
+var _last_progress: float = -1.0  # for the drop sound (-1: not known yet, no sound on entry)
 var _lift: float = 0.0     # 0..1, how far it has pulled itself up
 var _body: Area2D
 var _look: String = ""
@@ -136,6 +137,10 @@ func body_offset() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	var p := progress()
+	if p > 0.0 and _last_progress == 0.0 and _scared <= 0.0:
+		AudioManager.play_sfx("spider_drop")  # leaves the top
+	_last_progress = p
 	_scared = maxf(_scared - delta, 0.0)
 	_lift = move_toward(_lift, 1.0 if _scared > 0.0 else 0.0, delta / SCARE_LIFT_TIME)
 	_update_body()

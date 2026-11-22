@@ -48,12 +48,22 @@ var _chosen_building: String = GameState.DEFAULT_BUILDING
 var _inventory_direct: bool = false
 ## The item list of the inventory view (scrolled with Up/Down).
 var _inventory_scroll: ScrollContainer
+## The dark layer behind the menu (off in game over: the picture stays visible).
+var _dim: ColorRect
+## true while a view sets its first focus (no "move" sound for that).
+var _quiet_focus: bool = false
 
 
 func _ready() -> void:
 	visible = false
 	_build()
 	Settings.changed.connect(_on_settings_changed)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _on_focus_changed(_control: Control) -> void:
+	if visible and not _quiet_focus:
+		AudioManager.play_sfx("ui_move")
 
 
 ## Up/Down scrolls the inventory list. In _input, before the buttons use the keys to move
@@ -75,8 +85,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if visible:
 			if not _locked:
+				AudioManager.play_sfx("ui_back")
 				_close()
-		elif not get_parent()._changing:  # don't pause in the middle of a screen fade
+		elif not get_parent()._changing and not GameState.game_over:  # not during a fade or game over
 			_open()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
@@ -89,10 +100,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.65)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = Color(0, 0, 0, 0.65)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -130,12 +141,8 @@ func _build() -> void:
 		_add_button(_mode_box, text, _on_mode_chosen.bind(mode))
 	_add_button(_mode_box, "Back", _show_buildings)
 
-	_over_box = _make_box(stack, "Game Over")
-	_add_button(_over_box, "New Game", _show_buildings)
-	_add_button(_over_box, "Load …", _show_load)
-	_add_button(_over_box, "Quit", func() -> void: get_tree().quit())  # no autosave in game over
-
 	# Rebuilt every time they are shown:
+	_over_box = _make_box(stack, "")
 	_main_box = _make_box(stack, "")
 	_players_box = _make_box(stack, "")
 	_confirm_box = _make_box(stack, "")
@@ -175,6 +182,7 @@ func _clear(box: VBoxContainer) -> void:
 func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_back" if text in ["Back", "Close", "No"] else "ui_select"))
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -184,11 +192,14 @@ func _show_only(box: VBoxContainer) -> void:
 	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box,
 			_options_box, _players_box, _confirm_box]:
 		b.visible = b == box
+	_dim.visible = box != _over_box
 	if box != null:
+		_quiet_focus = true
 		for child in box.get_children():
 			if child is Button and child.visible:
 				child.grab_focus()
 				break
+		_quiet_focus = false
 
 
 # --- Opening -----------------------------------------------------------------
@@ -209,6 +220,8 @@ func open_main_menu() -> void:
 	get_tree().paused = true
 	_home = "main"
 	_locked = true
+	get_parent().clear_game_over()
+	AudioManager.play_music("menu")
 	_show_main_menu()
 
 
@@ -232,11 +245,18 @@ func open_cleared() -> void:
 	_show_only(_cleared_box)
 
 
+## Game over menu on top of the game over picture (main.gd). Esc does not close it, nothing
+## is saved (also not when going to the main menu).
 func open_game_over() -> void:
 	visible = true
 	get_tree().paused = true
 	_home = "game_over"
 	_locked = true
+	_clear(_over_box)
+	if not SaveManager.list_saves().is_empty():
+		_add_button(_over_box, "Load last save", _on_continue_pressed)
+	_add_button(_over_box, "New Game", _show_buildings)
+	_add_button(_over_box, "Main menu", _on_main_menu_pressed)
 	_show_only(_over_box)
 
 
@@ -279,8 +299,8 @@ func _show_home() -> void:
 
 
 ## New game, step 1: the building (title, number of rooms, check mark when cleared).
-## Options (pause menu and main menu): language, autosave, reset. Rebuilt on every opening and
-## after a language change. The volume sliders come with the audio buses.
+## Options (pause menu and main menu): language, volumes, mute, autosave, reset. Rebuilt on every
+## opening and after a language change.
 func _show_options() -> void:
 	_clear(_options_box)
 	_add_title(_options_box, "Options")
@@ -312,6 +332,14 @@ func _show_options() -> void:
 	row.add_child(_language_select)
 	_options_box.add_child(row)
 
+	for entry in [["Music", "music", ""], ["Sound effects", "sfx", "coin"], ["Voice", "voice", "arnold_hit"]]:
+		_options_box.add_child(_volume_row(entry[0], entry[1], entry[2]))
+	var mute := CheckButton.new()
+	mute.text = "Mute all"
+	mute.button_pressed = bool(Settings.get_value("muted"))
+	mute.toggled.connect(func(on: bool) -> void: Settings.set_value("muted", on))
+	_options_box.add_child(mute)
+
 	var autosave := CheckButton.new()
 	autosave.text = "Autosave"
 	autosave.button_pressed = SaveManager.autosave_enabled
@@ -331,7 +359,38 @@ func _show_options() -> void:
 	_options_box.add_child(privacy)
 	_add_button(_options_box, "Back", _show_home)
 	_show_only(_options_box)
+	_quiet_focus = true
 	_language_select.grab_focus()
+	_quiet_focus = false
+
+
+## A volume slider 0..100 in steps of 5 for the setting `key` (0..1). Left/Right moves it.
+## `sample`: effect played after a change (not while dragging with the mouse).
+func _volume_row(caption_text: String, key: String, sample: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var caption := Label.new()
+	caption.text = caption_text
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 5
+	slider.custom_minimum_size = Vector2(160, 24)
+	slider.value = roundf(float(Settings.get_value(key)) * 100.0)
+	var dragging := [false]  # an array, so the lambdas share it
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		dragging[0] = false
+		if sample != "":
+			AudioManager.play_sfx(sample))
+	slider.value_changed.connect(func(v: float) -> void:
+		Settings.set_value(key, v / 100.0)
+		if sample != "" and not dragging[0]:
+			AudioManager.play_sfx(sample))
+	row.add_child(slider)
+	return row
 
 
 func _choose_language(id: String) -> void:

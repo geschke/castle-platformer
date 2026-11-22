@@ -24,6 +24,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Gegenstand benutzen | U | B |
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
+| Ton aus/an | M | – |
 
 ## Was schon geht
 

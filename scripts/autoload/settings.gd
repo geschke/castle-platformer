@@ -2,7 +2,7 @@ extends Node
 ## Settings (not part of any save game): language, volumes, mute, autosave.
 ## Every player has their own: <player folder>/settings.cfg (ConfigFile, see PlayerProfiles).
 ## Without an active player the values only live in memory; a new player takes them over.
-## The volumes are only stored for now; they take effect once the audio buses exist.
+## The volumes and mute act on the audio buses (AudioManager.apply_volumes() on `changed`).
 
 signal changed
 
