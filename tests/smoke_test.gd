@@ -1769,13 +1769,26 @@ func test_palace() -> void:
 	print("== Town palace: wall tones by floor")
 	var tones_ok := true
 	for id in rooms:
-		if rooms[id].building == "town_palace":
+		if rooms[id].building == "town_palace" and rooms[id].tone != "outdoor":
 			var y: int = rooms[id].map_cell.y
 			var want := "light" if y < 0 else ("mid" if y == 0 else "dark")
 			if rooms[id].tone != want:
 				tones_ok = false
 				print("        %s is %s, expected %s" % [id, rooms[id].tone, want])
 	check(tones_ok, "upper floors light, ground floor mid, cellars dark")
+	var court: Node = rooms.get("palace_courtyard")
+	check(court != null and court.tone == "outdoor" and court.backdrop == "day" and court.room_number == 13,
+			"the town palace has its courtyard (outdoor, day, #13)")
+	if court != null:
+		var court_exits := room_exits(court)
+		check(court_exits.size() == 1 and court_exits[0]["target"] == "room_01",
+				"the courtyard leads back into the entrance hall only")
+		var hall_door: Node = rooms["room_01"].get_node_or_null("Doors/ToCourtyard")
+		check(hall_door != null and hall_door.style == "oak_arched" and hall_door.required_key == ""
+				and hall_door.required_item == "", "the hall door to the courtyard is the open oak main door")
+		check(nodes_with_script(court, "key_pickup.gd").is_empty() and nodes_with_script(court, "item_pickup.gd").is_empty()
+				and nodes_with_script(court, "hazard.gd").is_empty(), "nothing needed and no hazards in the courtyard")
+		check(court.get_node("Enemies").get_child_count() == 3, "the courtyard has three enemy slots")
 
 	print("== Town palace: reachability")
 	var palace := []

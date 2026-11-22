@@ -576,6 +576,9 @@ msgstr "Weinkeller"
 msgid "Entrance Hall"
 msgstr "Eingangshalle"
 
+msgid "Courtyard"
+msgstr "Schlosshof"
+
 msgid "Library"
 msgstr "Bibliothek"
 

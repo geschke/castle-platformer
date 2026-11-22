@@ -57,6 +57,16 @@ target_room = "room_02"
 target_spawn = "from_room_01"
 label = "Library"
 
+[node name="ToCourtyard" type="Area2D" parent="Doors" unique_id=1718342095 instance=ExtResource("3_wwxbo")]
+position = Vector2(944, 640)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("4_yo7nx")
+target_room = "palace_courtyard"
+target_spawn = "from_hall"
+label = "Courtyard"
+style = "oak_arched"
+
 [node name="ToGallery" type="Area2D" parent="Doors" unique_id=1955117318 instance=ExtResource("5_jg3vn")]
 position = Vector2(656, 640)
 collision_layer = 0
@@ -134,3 +144,6 @@ offset_bottom = 64.0
 theme_override_font_sizes/font_size = 18
 text = "Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down
 Door: E    Map: Tab    Inventory: I    Menu: Esc"
+
+[node name="from_courtyard" type="Marker2D" parent="Spawns" unique_id=1264930517]
+position = Vector2(880, 640)

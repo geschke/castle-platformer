@@ -574,6 +574,9 @@ msgstr ""
 msgid "Entrance Hall"
 msgstr ""
 
+msgid "Courtyard"
+msgstr ""
+
 msgid "Library"
 msgstr ""
 

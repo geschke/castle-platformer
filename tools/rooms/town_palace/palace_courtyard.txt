@@ -1,0 +1,41 @@
+title: Courtyard
+building: town_palace
+map_cell: 1,1
+number: 13
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+......................................##
+#WWWWWW...............................##
+#WWWWWW............c.c................##
+#WWWWWW...........=====.........c.c...##
+#WWWWWW........................=====..##
+#WWWWWW.....c.c.......................##
+#WWWWWW....=====......................##
+#WWWWWW.......................##########
+#WWWWWW.......................##########
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToHall at=4,18 target=room_01/from_courtyard label="Entrance Hall" style=oak_arched
+spawn from_hall at=7,18
+prop Grass at=18,18 kind=grass_top width=736
+prop TerraceGrass at=33,16 kind=grass_top width=224
+prop Woodpile at=9,18 kind=woodpile
+prop Well at=18,18 kind=well
+prop Plane at=26,18 kind=plane_autumn
+prop Bush at=29,18 kind=bush
+squirrel Squirrel at=36,16 facing=-1
+enemy CourtWalker1 walker at=18,18 direction=1
+enemy CourtWalker2 walker at=34,16 direction=-1
+enemy CourtFlyer1 flyer at=20,7 travel=10,0 speed=70

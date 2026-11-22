@@ -35,7 +35,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
   Testraum „Enemies“.
 - Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
-- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss mit 10 Räumen (Keller bis Turm), drei
+- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss mit 13 Räumen (Keller bis Turm, dazu ein Vorhof), drei
   Schlüsselfarben, Geheimwand, Hebel und Gitter. Wer den Schatz findet, hat das Gebäude geschafft und darf weiter
   erkunden.
 - Räume entstehen aus Textskizzen (`tools/rooms/`, Format siehe `tools/rooms/README.md`):

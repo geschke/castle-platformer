@@ -12,7 +12,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Kurze Sitzungen (10 bis 30 Minuten), keine Story, keine große Einarbeitung, faire Gegner.
 - Ein großes Schloss zum Erkunden: Schlüssel und Türen, Geheimgänge, die man entdecken muss.
   Bildschirmgroße Räume, kein Scrolling. Auch Räume im Freien (Burghof, Außenanlagen).
-- Spielmodi (u. a. ein Entspannungsmodus ohne Gegner), siehe Abschnitt "Beschlossen, noch nicht gebaut".
+- Spielmodi (u. a. ein Entspannungsmodus ohne Gegner), siehe Abschnitt "Beschlossene Regeln".
 - Komplett offline, Einzelspieler. Kein Level-Editor für Spieler (nur für Ralf, im Godot-Editor).
 - Keine Level. Mehrere Gebäude unterschiedlicher Größe (Stadtschloss, Schloss, Burg), im Hauptmenü wählbar, siehe
   Abschnitt "Inventar und Gebäude". Start klein: das Stadtschloss.
@@ -21,7 +21,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   von der Mechanik her schon retro, die Grafik darf moderner sein; Retro-Pixelart nur, weil sie gerade
   angesagt ist, will Ralf nicht. Pixelart-Variante wurde getestet und verworfen.
 - Midnight-Mansion-Screenshots dienen nur als Stimmungsbild: nichts nachbauen, nicht als KI-Bildvorlage
-  verwenden. Nicht jeder Raum braucht eine eigene Farbwelt, ein Tile-Satz für innen und einer für außen
+  verwenden. Nicht jeder Raum braucht eine eigene Farbwelt, ein Tile-Satz für innen (in drei Tonstufen, siehe Architektur) und einer für außen
   reichen als Basis.
 - Setting ist eine Burg: **kein Lava, keine Lianen** (nur Seile). Gefahren sind Wasserlöcher, Fallgruben,
   dunkle Abgründe, Gitter, später evtl. Strom.
@@ -293,7 +293,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `main._physics_process` nur im laufenden Spiel) stehen im Spielstand, alte Stände laden als `town_palace`.
   Neues Spiel: Gebäude-Wahl (Titel, Raumzahl, „✓“ wenn geschafft) → Modus → `main.new_game(building, mode)`.
   **Schatz** (`treasure.gd`, `scenes/treasure.tscn`, Ursprung Mitte, wie Schlüssel über `collected_items`): trägt das
-  Gebäude in `SaveManager.buildings_done` ein (`user://progress.json`, über alle Spiele, ein neues Spiel löscht es nicht),
+  Gebäude in `SaveManager.buildings_done` ein (`progress.json` im Spielerordner, über alle Spiele dieses Spielers, ein neues Spiel löscht es nicht),
   Signal `GameState.building_cleared` → Main speichert und öffnet nach `CLEARED_VIEW_DELAY` die Endansicht
   (`Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
   (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
@@ -332,13 +332,18 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   der Geheimwand zusammen mit dem Stein gewählt), Arnold läuft davor, z. B. zur Tür in der Gebäudewand. **Deko**
   (`prop.gd`, `scenes/prop.tscn`, Ursprung Füße, `kind` aus `KINDS`, `width` wiederholt das Bild, `flip`): zeichnet
   `assets/outdoor/props/<kind>_2x.png` mit `DRAW_SCALE` 1/3 (Mipmaps an), keine Kollision. Der Generator legt `Props` vor
-  `Tiles`, Deko steht also hinter Plattformen und Bodenkante. Musik `courtyard` ist nur vorgemerkt (kein `AudioManager`).
-- **Stadtschloss** (10 Räume, Nummern 01 bis 10): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
+  `Tiles`, Deko steht also hinter Plattformen und Bodenkante. Der Hof hat keine eigene Musik (es gilt die `castle`-Playlist, siehe Musik-Auftrag).
+- **Stadtschloss** (13 Räume, Nummern 01 bis 13, die Bonusräume `palace_storeroom` #11 und `palace_vault` #12 stehen bei „Werkzeuge“ und „Zusammenbauen“, der Schlosshof #13 unten; hier die ersten zehn): Eingangshalle `room_01`, Bibliothek `room_02` (Geheimwand, grüner
   Schlüssel), Schatzkammer `room_03` (Schatz auf einem Podest, Spinne), `palace_kitchen`, `palace_cellar` (Wasser, zwei
   Seile, Insel, Spinne, roter Schlüssel), `palace_wine_cellar` (Rüstung), `palace_gallery` (rote und grüne Tür, Leiter
   in den Turm), `palace_study` (blauer Schlüssel), `palace_ballroom` (Hebel, einmalig; Galerie: Rampe zur oberen Ebene mit grüner Tür
   und kurzer Leiter in den Turm), `palace_tower` (Gitter am Hebel
-  im Ballsaal, Grube mit Seil, blaue Tür zur Schatzkammer). Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
+  im Ballsaal, Grube mit Seil, blaue Tür zur Schatzkammer). **Schlosshof** `palace_courtyard` (Titel „Courtyard“, deutsch „Schlosshof“, nicht „Vorhof“) (#13, `outdoor`, `map_cell` (1, 1),
+  diagonal unter der Halle, weil alle vier Nachbarfelder belegt sind): Tür „Courtyard“ in der Halle, beide Seiten
+  `oak_arched`; Fassade links mit der Tür, rechts eine erhöhte Terrasse vor der Gartenmauer, drei Holzplattformen mit
+  Münzen, zwei Läufer, ein Flieger, ein Eichhörnchen. Bewusst sparsame Deko (Ralf: nicht überladen, nur eine Baumart,
+  Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität. Die
+  Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
   (zerklüfteter Umriss mit periodischen Profilen, Lichtkante oben links, dunkle Fuge, Innenband; fester Seed, 4 Varianten
@@ -369,7 +374,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - Dass man nach einem Verlust den letzten Autosave laden kann, ist bewusst akzeptiert ("der Umweg ist der Preis").
 - Im Game Over wird nicht autogespeichert, sonst würde der Umweg über den Autosave zerstört.
 
-## Beschlossen, noch nicht gebaut
+## Beschlossene Regeln (Steuerung, Leben, Modi, Gegner, Rüstung)
 
 Design-Entscheidungen von Ralf (14.11.2026). Reihenfolge der Umsetzung siehe "Nächste Schritte".
 Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
@@ -478,7 +483,7 @@ godot --headless --path . -s tests/smoke_test.gd
   Funktionen einen passenden Abschnitt ergänzen.
 - Den Spielspaß kann der Test nicht prüfen. Spielgefühl, Optik und Timing testet Ralf selbst.
 
-## Figur Arnold einbauen (aktueller Auftrag)
+## Figur Arnold einbauen (erledigt)
 
 Die Spielfigur heißt **Arnold**: ein gelangweilt-sympathischer Wanderer in gelber Regenjacke, olivgrünem
 Fischerhut und mit kleinem Tagesrucksack (Anti-Held, knuffig). Die Grafik liegt fertig in `assets/characters/`
@@ -565,7 +570,7 @@ Ziel: Arnold schlurft beim Laufen, statt als starres Bild zu gleiten. Technik: C
 Treffer-Zucken bei Gegnerkontakt, Idle-Animation (Seufzen, auf die Uhr schauen), Rüstungs-Variante als
 Overlay, Staub beim Landen. Alles erst auf Ralfs Wunsch. (Sprung und Sturz: siehe nächsten Abschnitt.)
 
-## Arnold: Sprung und Sturz (aktueller Auftrag)
+## Arnold: Sprung und Sturz (erledigt)
 
 Ralf hat Teil A und B getestet und findet Arnold gelungen. Jetzt fehlen zwei Animationen. Beide laufen mit der
 bestehenden Puppe aus `scripts/player_visual.gd`, es gibt dafür **keine neuen Bilder**. Es geht nur um die Darstellung:
@@ -650,7 +655,7 @@ bleibt sie an, bei letztem Leben bleibt sie aus. `godot --headless --path . -s t
 Zwei getrennte Commits auf Englisch (Teil 1, Teil 2). Sag Ralf am Ende, worauf er beim Testen achten soll
 (Sprunggefühl, Landung nach hohem Fall, Liegedauer).
 
-## Inventar und Gebäude (aktueller Auftrag, Entscheidung von Ralf 17.11.2026)
+## Inventar und Gebäude (erledigt, Entscheidung von Ralf 17.11.2026)
 
 **Es gibt keine Level.** Ein früherer Entwurf mit fünf Leveln, Schatzgittern zwischen Abschnitten und Level-Themen ist
 verworfen: Das Spiel ist ein entspannter Erkundungs-Plattformer, man kann jederzeit pausieren und speichern, also braucht
@@ -694,7 +699,7 @@ Heute gibt es `GameState.keys` (Farben, nie verbraucht: ein Schlüssel öffnet a
 Umgesetzt mit einer Abweichung (Entscheidung Ralf 17.11.2026): `buildings_done` steht nicht im Spielstand, sondern in
 `user://progress.json` (Spielstände sind pro Gebäude getrennt, das Häkchen soll über alle Spiele gelten). `castle` und
 `fortress` kommen erst in `BUILDINGS`, wenn ihre Räume existieren. Testräume behalten ihre `map_cell` (eigenes Gebäude,
-eigene Koordinaten).
+eigene Koordinaten). (Später geändert, 21.11.2026: `progress.json` und die Spielstände liegen pro Spieler im Profilordner, siehe „Spielerprofile“; Dateinamen wie `user://save_town_palace_0.json` unten sind nur noch das Muster.)
 
 1. **Daten:** `GameState.BUILDINGS` (id → `{title, start_room, start_spawn}`), `GameState.building` (aktuelles Gebäude) und
    `GameState.buildings_done: Array[String]`, beides im Spielstand. Alte Stände laden als `town_palace`. Jeder Raum hat
@@ -913,7 +918,7 @@ Raum). Längere Wege werden mit Ebenen gebaut: Rampe zu einer Ebene in der Mitte
 Leiter. Der Smoke-Test **warnt** (kein Fehlschlag) für echte Räume, wenn ein `Climbable` länger ist (Testräume
 ausgenommen), ebenso der Generator beim Bau. Die Länge steht an der Höhe der Kollisionsform des `Climbable`.
 
-## Musik und Soundeffekte (Auftrag, noch nicht gebaut, Stand 20.11.2026: es gibt weder `assets/audio/` noch `AudioManager`; Ralf liefert die Klänge nach und nach)
+## Musik und Soundeffekte (Auftrag, noch nicht gebaut, Stand 21.11.2026, Musikteil überarbeitet: nur noch drei Musikarten `castle`, `menu`, `gameover`)
 
 Das Spiel bekommt Hintergrundmusik und Effekte. **Ralf liefert die Klänge selbst** (Musik mit Suno, Effekte per eigener
 Aufnahme oder freier Bibliothek) und tut das nach und nach. Du baust deshalb die Technik so, dass sie **ohne eine einzige
@@ -922,19 +927,22 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 
 ### Entscheidungen
 
-- **Stil der Musik:** ernst genommene, düstere Burg-Atmosphäre mit Spannung, Synthesizer (dunkler Synthwave, analoge
-  Bässe und Pads, Arpeggiator), zurückhaltend und trocken. Kein Chiptune oder SID-Gepiepse, keine Zirkus- und Cartoon-Musik.
-  Die Komik kommt von Arnold, nicht von der Musik. Du erzeugst keine Musik, das macht Ralf.
-- **Gruppen:** `menu` (Titelbild, Eingangsszene und Menü, das Erkennungsstück des Spiels), `castle` (Standard für Räume),
-  `courtyard` (Burghof und Außenräume), `relaxed` (ruhig, ohne Rhythmus), optional `tension` (z. B. Keller, Spinnenräume).
-  Pro Gruppe ein bis drei Stücke von zwei bis drei Minuten.
+- **Stil der Musik** (Stand Ralf 21.11.2026): ruhig, elektronisch (Synthesizer, Sample-getragen), **Dur, nie düster oder traurig**, ein bisschen
+  motivierend, aber unauffällig und **ohne eigene Melodie im Vordergrund**, damit Platz für die Effekte bleibt. Kein klassischer
+  Burgensound, nichts Mittelalterliches, kein Orchester, kein Chiptune. Du erzeugst keine Musik, das macht Ralf (Suno).
+- **Es gibt genau drei Arten von Musik** (Ralf 21.11.2026). Die Namen sind feste Präfixe der Dateien:
+  1. `castle`: die **Playlist im Spiel**, **in allen Räumen und in beiden Modi** (Anfänger und Entspannt) dieselbe, etwa 10 Stücke von je
+     ca. 3 Minuten, zufällig gemischt (Ablauf siehe Teil 2, Punkt 7). Es gibt **keine Musik pro Raum, pro Raumart oder pro Modus**
+     (auch nicht für Hof oder Keller).
+  2. `menu`: das **Titelstück**, läuft auf dem Titelbild und im Hauptmenü (siehe "Titelbild und Credits").
+  3. `gameover`: das **Game-Over-Stück**, läuft auf dem Game-Over-Bild in Schleife.
+  Früher geplante Gruppen `courtyard`, `relaxed` und `tension` entfallen.
 - **Game-Over-Stück** `gameover_01.ogg`: ein eigenes, **vollwertiges Stück (ruhig 2 bis 3 Minuten oder länger), das auf dem Game-Over-Screen in Dauerschleife
   läuft**, solange der Spieler dort bleibt (kein Überblenden in andere Stücke, keine Playlist). Es soll so gut sein, dass man es gern hört (Vorbild: Great Giana Sisters). Es ersetzt den kurzen
   Effekt `game_over` (der bleibt nur als Ersatz, falls die Datei fehlt).
 - **Kein nahtloser Loop:** Stücke einer Gruppe laufen als Playlist, nicht als Schleife (Ablauf siehe Teil 2, Punkt 7: "Mischbeutel"),
   mit Überblendung (`MUSIC_CROSSFADE := 2.0` s). Bei nur einem Stück läuft es nach der Pause wieder von vorn.
-- **Modus Entspannt:** spielt immer die Gruppe `relaxed`, egal in welchem Raum (Konstante `RELAXED_MODE_MUSIC := true`,
-  Ralf kann es abschalten).
+- **Modus Entspannt und Anfänger spielen dieselbe Musik** (dieselbe `castle`-Playlist), es gibt dafür keine Sonderregel und keine Konstante.
 - **Kein Ton beim Gehen.** Alle anderen Aktionen bekommen einen Effekt (Liste unten). Arnold macht an einigen Stellen
   kleine Seufzer- und Stöhn-Laute (Mann um die 50, erschöpft-genervt, nie erotisch). Die kommen von Ralfs eigener Stimme.
 - **Lizenzen:** Musik (Suno, Premium-Konto, nur Stücke, die Ralf während des Abos heruntergeladen hat) steht **nicht unter
@@ -944,8 +952,9 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
 
 ### Ordner und Dateinamen
 
-- `assets/audio/music/<gruppe>_<nn>.ogg`, z. B. `castle_01.ogg` (OGG Vorbis, ca. -16 LUFS). Gruppen siehe oben, dazu
-  `gameover_01.ogg`.
+- `assets/audio/music/castle_01.ogg` bis `castle_10.ogg` (Playlist), `menu_01.ogg` (Titelstück), `gameover_01.ogg` (OGG Vorbis,
+  ca. -16 LUFS). Ralf liefert **WAV** in `assets/audio/music_src/` (nicht im Git), das Umwandlungswerkzeug erzeugt daraus die OGGs
+  (siehe Teil 2, Punkt 7). Namen der Quelldateien: `castle_01.wav` usw., dieselben Namen wie die OGGs.
 - `assets/ui/title.png` und `assets/ui/game_over.png` (Vollbild im Spielformat, fehlt das Bild, gilt der Platzhalter).
 - `assets/audio/sfx/<id>.wav` oder mit Varianten `<id>_1.wav`, `<id>_2.wav` ... (WAV, mono, 44,1 kHz, 16 Bit,
   Spitzenpegel ca. -3 dB). Die `id`s stehen in den Tabellen unten und sind **fest**: Dateiname = id.
@@ -976,15 +985,16 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
      (`main.gd`).
    - Der Sprung-Seufzer `arnold_jump` kommt nur mit Wahrscheinlichkeit `JUMP_VOICE_CHANCE := 0.3`.
 6. Tests: `pick_variant` mit Stichproben, `play_sfx("does_not_exist")` gibt `false` ohne Fehler, der Smoke-Test läuft auch
-   ganz ohne Audiodateien grün. Der Test darf eine eventuell vorhandene `user://settings.cfg` nicht löschen oder
-   verändern (Einstellungen sind keine Spielstände).
+   ganz ohne Audiodateien grün. Der Test läuft als Test-Spieler und fasst die Einstellungen echter Spieler nicht an
+   (Einstellungen sind keine Spielstände).
 
 ### Teil 2: Musik
 
-1. `AudioManager.play_music(group: String)`: wechselt nur, wenn die Gruppe eine andere ist, blendet über
-   `MUSIC_CROSSFADE` über. Stücke einer Gruppe: alle Dateien `<gruppe>_*.ogg`, gestreamt, nicht vorgeladen.
-2. Raumszenen bekommen ein Exportfeld `music` (Standard `castle`); `main._place_room` ruft `play_music` auf. Das Titelmenü
-   spielt `menu`. Im Modus Entspannt gilt `relaxed` (siehe oben).
+1. `AudioManager.play_music(group: String)` mit den drei Gruppen `castle`, `menu`, `gameover`: wechselt nur, wenn die Gruppe eine
+   andere ist, blendet über `MUSIC_CROSSFADE` über. Stücke einer Gruppe: alle Dateien `<gruppe>_*.ogg`, gestreamt, nicht vorgeladen.
+2. **Kein Exportfeld `music` an den Räumen.** Im laufenden Spiel (jeder Raum, jeder Modus) gilt `castle`, das Titelbild und das Hauptmenü
+   spielen `menu`, das Game-Over-Bild `gameover`. Der Aufruf kommt aus `main.gd` beim Spielstart, beim Laden und beim Wechsel
+   zwischen Menü, Spiel und Game Over. Ein Raumwechsel ändert die Musik **nie**.
 3. In der Pause wird die Musik um ca. 8 dB leiser (`PAUSE_MUSIC_DUCK_DB`).
 4. **Game-Over-Szene** (Ralf 21.11.2026, erweitert): Kommt nur im Modus Anfänger, wenn die Leben aufgebraucht sind (Entspannt hat kein
    Game Over). Raumszene und Raummusik stoppen (Musik blendet in 0,5 s aus), dann ein Vollbild `assets/ui/game_over.png` (Ralf
@@ -1007,15 +1017,18 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
    - Tests: Spruchauswahl ohne direkte Wiederholung, Zahlenzeilen fehlen bei fehlendem Wert, "Letzten Spielstand laden" nur mit Spielstand,
      Smoke-Test ohne `game_over.png` und ohne Musik grün.
 5. **Titelbild:** siehe eigenen Abschnitt "Titelbild und Credits" weiter unten (ersetzt die frühere Fassung: erst Titelbild, nach Tastendruck das Menü).
+6. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Die Playlist-Reihenfolge ohne direkte Wiederholung ist eine reine
+   Funktion (siehe Punkt 7) und wird im Smoke-Test geprüft.
 7. **Playlist als Mischbeutel (Ralf 21.11.2026).** Ralf liefert für die Gruppe `castle` etwa **10 Stücke von je ca. 3 Minuten**
    (`castle_01.ogg` bis `castle_10.ogg`, elektronisch, ruhig, Dur, gedacht als Hintergrund). Ablauf:
    - Beim Spielstart wird die Reihenfolge **einmal gewürfelt** (Fisher-Yates, jedes Stück genau einmal) und dann der Reihe nach
      gespielt. Ist der Beutel leer, wird **neu gewürfelt**. Dabei darf das erste Stück der neuen Runde **nicht** das letzte
      der alten sein (bei einem Treffer das erste mit einem beliebigen anderen tauschen). Kein Stück läuft also je zweimal direkt
      hintereinander.
-   - Jedes Stück läuft **einmal ganz durch** (keine Schleife, `loop = false`), am Ende Überblendung ins nächste. Das Wechseln
-     der Räume innerhalb derselben Gruppe unterbricht die Musik **nicht**. Beim Gruppenwechsel (z. B. `courtyard` und `castle`)
-     hat jede Gruppe ihren **eigenen Beutel**. Kehrt man zurück, geht es beim nächsten Stück des Beutels weiter, nicht von vorn.
+   - Jedes Stück läuft **einmal ganz durch** (keine Schleife, `loop = false`), am Ende Überblendung ins nächste. Raumwechsel
+     unterbrechen die Musik **nie**. Der Beutel gilt nur für `castle`. `menu` und `gameover` haben je ein Stück (kein Beutel, bei
+     `menu` am Ende sofort von vorn, bei `gameover` Schleife). Kehrt man aus dem Menü ins Spiel zurück oder lädt man neu, geht es
+     in `castle` beim nächsten Stück des Beutels weiter.
    - Reine Funktion `next_track(bag: Array, last: String, rng) -> Dictionary` (liefert Stück und neuen Beutel), im Smoke-Test
      prüfen: jedes Stück genau einmal pro Runde, nie dasselbe direkt nach sich selbst, auch nicht über die Rundengrenze, bei nur
      einem Stück läuft es immer wieder dasselbe, bei zwei Stücken wechseln sie sich ab.
@@ -1028,12 +1041,10 @@ Zum Testen der Technik brauchst du Platzhalter (siehe Teil 1).
      Gibt es nur MP3, geht es genauso (doppelt verlustbehaftet, aber hörbar kein Problem). Dazu ein kleines Werkzeug
      `tools/convert_music.sh` oder `.ps1` (Windows), das alle Dateien in `assets/audio/music_src/` nach `assets/audio/music/` wandelt
      und normalisiert. Die Quelldateien kommen **nicht** ins Repository (zu groß), nur in `.gitignore`.
-6. Fehlen Dateien einer Gruppe: still bleiben, eine Logzeile. Reine Funktionen für die Auswahl
-   (`music_group_for(room_music, mode)`, Playlist-Reihenfolge ohne direkte Wiederholung) im Smoke-Test prüfen.
 
 ### Teil 3: Lautstärke und Stumm (klein)
 
-Einstellungen `music`, `sfx`, `voice` (0 bis 1) und `muted` in `user://settings.cfg` (`ConfigFile`, **nicht** im Spielstand).
+Einstellungen `music`, `sfx`, `voice` (0 bis 1) und `muted` in `settings.cfg` des Spielerordners (`ConfigFile`, **nicht** im Spielstand).
 Im Pausenmenü Regler oder Tasten dafür (links/rechts), Mute auf `M`. Umrechnung linear zu dB als reine Funktion
 (`volume_to_db`, 0 = stumm). Standardwerte: Musik 0,7, Effekte 0,9, Stimme 0,9.
 
@@ -1158,7 +1169,7 @@ Einzelklänge über `play_sfx`.
 - Aus freien Bibliotheken nur **CC0** oder **CC BY** nehmen (Freesound-Filter, Kenney, OpenGameArt: Lizenz jeder Datei
   prüfen), nie NC. Quelle, Autor und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
 
-## Mauer-Kacheln aus Ralfs Fotos (Auftrag, Entscheidung von Ralf 18.11.2026)
+## Mauer-Kacheln aus Ralfs Fotos (erledigt, Entscheidung von Ralf 18.11.2026; die Füllung wurde abweichend gelöst, siehe Architektur „Kacheln“)
 
 Ralf hat den Look abgenommen. Die Texturen sind fertig und liegen im Projekt, der Kachelbau (`tools/build_tiles.gd`)
 muss darauf umgestellt werden. Die Vorschau, die Ralf gesehen und freigegeben hat, erzeugt
@@ -1394,7 +1405,7 @@ Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, wei
 
 ### Teil 2: Einstellungen und Sprachwahl (erledigt, 20.11.2026, siehe Architektur „Einstellungen“)
 
-1. Neuer Autoload `scripts/autoload/settings.gd` (`Settings`, Einstellungen sind **keine Spielstände**): liest und schreibt `user://settings.cfg` (`ConfigFile`; dieselbe Datei, die Teil 3 des Audio-Auftrags für Lautstärke und Stumm vorsieht, nicht eine zweite anlegen). Felder: `language` (`"en"`/`"de"`), `music`, `sfx`, `voice` (0 bis 1, Standard 0,7 / 0,9 / 0,9), `muted`. Signal `changed`.
+1. Neuer Autoload `scripts/autoload/settings.gd` (`Settings`, Einstellungen sind **keine Spielstände**): liest und schreibt `settings.cfg` (heute im Spielerordner, siehe „Spielerprofile“; `ConfigFile`; dieselbe Datei, die Teil 3 des Audio-Auftrags für Lautstärke und Stumm vorsieht, nicht eine zweite anlegen). Felder: `language` (`"en"`/`"de"`), `music`, `sfx`, `voice` (0 bis 1, Standard 0,7 / 0,9 / 0,9), `muted`. Signal `changed`.
 2. `const LANGUAGES := {"en": "English", "de": "Deutsch"}`: die Sprachnamen werden **nie** übersetzt, jede Sprache heißt in ihrer eigenen. Eine weitere Sprache = Eintrag hier, `xx.po` aus `castle.pot` kopieren, in `project.godot` eintragen.
 3. Beim Start: fehlt `language` in der Datei, wird die Systemsprache genommen (`OS.get_locale_language()`: beginnt mit `de` → Deutsch, sonst Englisch). Danach `TranslationServer.set_locale(language)`. Bei Wechsel sofort umschalten und speichern.
 4. Nach einem Sprachwechsel müssen sich neu aufbauen: HUD (`_refresh_stats()`), Inventar und Karte, falls offen. Normale Menü-Buttons und Labels aktualisieren sich von selbst (`NOTIFICATION_TRANSLATION_CHANGED`).
@@ -1408,7 +1419,7 @@ Das Spiel wird zweisprachig: **Englisch** (Ausgangssprache) und **Deutsch**, wei
 
 ### Test und Prüfung
 
-- Neuer Test (wie die anderen unter `tests/`): jeder Eintrag in `castle.pot` steht in `de.po` mit **nicht leerem** `msgstr` und denselben Platzhaltern (`%s`, `%d`, `%%`), und `de.po` hat keine Einträge, die nicht in `castle.pot` stehen. Außerdem: Sprache auf `de` setzen, `GameState.item_title("pie") == "Pastete"`, `tr("Resume") == "Weiter"`, danach zurück auf `en` (der Test lässt `user://settings.cfg` unangetastet).
+- Neuer Test (wie die anderen unter `tests/`): jeder Eintrag in `castle.pot` steht in `de.po` mit **nicht leerem** `msgstr` und denselben Platzhaltern (`%s`, `%d`, `%%`), und `de.po` hat keine Einträge, die nicht in `castle.pot` stehen. Außerdem: Sprache auf `de` setzen, `GameState.item_title("pie") == "Pastete"`, `tr("Resume") == "Weiter"`, danach zurück auf `en` (der Test läuft als Test-Spieler und lässt echte Einstellungen unangetastet).
 - Per Hand: beide Sprachen durchspielen (Menüs, HUD, Inventar, Karte, Türhinweise, Toasts), Umlaute, ß, Anführungszeichen „“, – und … im Schriftbild prüfen, und ob die längeren deutschen Texte (Pausenmenü, Türhinweise, Inventarzeilen, Toasts, Sprechblasen) überall in die Box passen oder umbrechen.
 - Dev-Texte (Testräume, Warnungen) bleiben englisch und ändern sich nicht.
 
@@ -1444,7 +1455,7 @@ sich der Stil zeigt, nicht gleich ein ganzes Gebäude. Ralf spielt ihn an, danac
   (`CanvasModulate` oder Shader: Szene ×0.78 leicht warm, Himmel durch Verlauf Lila→Orange ersetzt, Himmel = Pixel mit B−R > 45).
   Das ist optional und nur nötig, wenn ein Raum „Abend“ sein soll. Keine zweite Bergversion bauen.
 - `stone_out.png` (Bruchsteinmauer) und `cobble.png` (Pflaster): nahtlose 640×448-Texturen für den `tile_fill.gdshader`, **neuer
-  Tile-Satz „außen“** neben dem Innen-Satz (siehe „Grafik und Lizenzen“, „einer für innen, einer für außen“). Erst einmal nur ein
+  Tile-Satz „außen“** neben dem Innen-Satz (siehe „Vision“, „einer für innen, einer für außen“). Erst einmal nur ein
   Ton (mid); light/dark nur, wenn der Muster-Raum sie braucht. Steine sind absichtlich klein (Mauerstein ≈ 12 px, Pflaster ≈ 10 px,
   Arnold 96 px). Nicht größer skalieren, das war Ralfs Hauptkritikpunkt.
 - `props/`: `well`, `fence_iron`, `grass_top`, `spruce`, `thuja`, `plane`, `plane_autumn`, `bush`, `boulder` (je nativ + `_2x`).
@@ -1456,8 +1467,8 @@ oben auf der Kante. Rechts ein Mauerstück (Bruchstein) von y = 352 bis zum Bode
 (z. B. `door_oak_arched` als Zugang ins Gebäude, Skalierung 0,8 passt zu Arnold). Im Hintergrund vor dem Berg: Fichte, Laubbaum,
 Thuja, zwei Büsche, Felsbrocken, Zaunstück, Brunnen. Hintergrundobjekte stehen hinter Arnold (Z-Reihenfolge) und bewegen sich nicht.
 
-**Musik und Ton:** Musikgruppe `courtyard` und `ambient_courtyard` (Wind, ferne Vögel) wie im Audio-Auftrag. Gibt es den
-`AudioManager` noch nicht, die Zuordnung nur vormerken.
+**Musik und Ton:** keine eigene Hofmusik, es läuft die normale `castle`-Playlist. `ambient_courtyard` (Wind, ferne Vögel) bleibt eine
+spätere, optionale Atmosphäre (Prio 3 im Audio-Auftrag).
 
 **Nicht tun:** keine Schilder, Schrift oder moderne Gebäude hineinbauen, keine Fotos aus Ralfs Ordner ins Repo legen. Texturen bei Bedarf
 mit den Skripten neu erzeugen (die Fotos hat nur Ralf), Änderungen am Aussehen vorher mit Ralf abstimmen.
@@ -1468,7 +1479,7 @@ stehen, Arnold passt im Maßstab, nichts flackert beim Raumwechsel. Danach hier 
 Umgesetzt als `test_courtyard` (#98, Gebäude `test`). Abweichungen: Maßstab 2/3 (siehe Architektur), die Tür hat die normale
 Türgröße statt 0,8, die Mauer rechts ist eine Fassade ohne Kollision mit einer Steinspalte als Raumrand, links begrenzt ein
 Mauerstück den Hof. Brunnen und Felsbrocken sind reine Deko. Zum Spielen zwei Holzplattformen mit Münzen, ein Läufer und ein
-Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen, Übernahme ins Stadtschloss.
+Eichhörnchen. Offen: Abendstimmung, `light`/`dark` für außen. Die Übernahme ins Stadtschloss: Abschnitt „Stadtschloss: Vorhof“ (erledigt).
 
 ## Spielerprofile (erledigt, 21.11.2026, siehe Architektur „Spielerprofile“)
 
@@ -1560,15 +1571,93 @@ nach Game Over und nicht beim Verlassen ins Hauptmenü aus dem Spiel (dort geht 
 Absturz), Leerlauf-Zeitgeber (nach 30 s Start, nach Durchlauf wieder 30 s, Eingabe setzt zurück), Eingabesperre 0,5 s,
 Smoke-Test: Spiel startet ohne `title.png`, `credits.txt` und ohne Musikdatei grün.
 
+## Stadtschloss: Vorhof (Teil 1 erledigt, 22.11.2026, siehe Architektur „Stadtschloss“; Ralf spielt ihn an)
+
+Das Stadtschloss hat bisher nur Innenräume (12 Räume, Nummern 01 bis 12). Es bekommt einen **Außenbereich**, so wie der Muster-Hof
+`test_courtyard` ihn zeigt (Ralf hat den Stil abgenommen, die Bäume wurden am 21.11.2026 noch einmal neu gezeichnet, die Dateien
+heißen gleich). Alles Grafische ist fertig, es wird nur gebaut: Raumsketch, Tür, Tests. Kein neues Bild, keine neue Mechanik.
+
+**Teil 1: Vorhof `palace_courtyard` (Raum #13, Gebäude `town_palace`)**
+
+1. **Neuer Raum** `tools/rooms/town_palace/palace_courtyard.txt`, `tone: outdoor`, `backdrop: day`, Titel „Courtyard“. Er ist das, was vor dem
+   Haupteingang des Stadtschlosses liegt: Pflasterboden (`%`), eine Fassade (`W`) mit der Tür ins Schloss, davor Gras und Bäume.
+   **Nicht** den Testraum kopieren, sondern **anders anordnen** (Tür auf der linken Seite statt rechts, anderes Gelände), damit der
+   Hof nicht wie der Muster-Raum aussieht. Dieselben Bausteine: Gras (`grass_top`), `spruce`, `thuja`, `plane` (hier ruhig auch
+   `plane_autumn` für einen Baum), `bush`, `boulder`, `well`, `fence_iron`, dazu als Deko `armor_stand`, `woodpile` (Grafik ist fertig,
+   siehe „Ideen für später“, bisher nirgends eingebaut). `mask_helm` bleibt vorerst draußen. Der Hof ist **kein Pflichtweg**:
+   nichts Wichtiges liegt dort, kein Schlüssel und kein Gegenstand, ohne den man das Schloss nicht schafft.
+2. **Zum Spielen** (wie im Muster-Hof): zwei, drei Holzplattformen mit Münzen, **drei Gegner-Plätze** (zwei Läufer, ein Flieger,
+   Abstände wie in den anderen Räumen, `MIN_ENEMY_DISTANCE` gilt), ein Eichhörnchen ist **optional** (nur wenn der Platz es hergibt).
+   Keine Gefahren (Gruben, Wasser) im Hof, er soll ruhig bleiben. Eine Kuriosität gibt es dort **nicht** (dafür fehlt ein Gegenstandsbild),
+   Ralf entscheidet später, ob die Maske hierher kommt.
+3. **Verbindung:** Die **Eingangshalle** `room_01` bekommt eine neue Tür „Outside“ (`label="Courtyard"`, ca. zwischen Treppe und
+   Bibliotheks-Tür, die genaue Kachel so wählen, dass sie frei steht), Ziel `palace_courtyard/from_hall`, im Hof die Gegentür zurück
+   (`room_01/from_courtyard`). **Beide Türen `style=oak_arched`** (fest, nicht `auto`: es ist der Haupteingang, und beide Seiten müssen
+   gleich aussehen, das prüft der Smoke-Test). Kein Schlüssel. Der Start des Spiels bleibt `room_01`, nichts an `BUILDINGS` ändern.
+4. **Karte:** `map_cell` so wählen, dass kein Feld doppelt belegt ist und die Verbindungslinie von der Halle nicht durch andere Räume
+   läuft. Die Räume sind in Spalten und Stockwerken verteilt (Halle `0,0`, links Küche, rechts Bibliothek), ein Feld daneben ist belegt,
+   Verschieben bestehender `map_cell` ist erlaubt, wenn es der Karte hilft (vorher kurz Ralf sagen, was verschoben wurde). Die Regel
+   „`map_cell.y` < 0 hell, 0 mittel, > 0 dunkel“ des Smoke-Tests gilt **nicht** für Außenräume (`tone = outdoor`): dort ausnehmen.
+5. **Kleinkram:** `room_number` 13, neue Texte („Courtyard“, falls noch nicht da) in `castle.pot` und `de.po` („Vorhof“), die
+   Raumzahl in der Gebäude-Wahl (`room_counts()`) zählt automatisch mit, `tools/rooms/README.md` und die Architektur („Stadtschloss“,
+   „Außenräume“) auf 13 Räume nachziehen. Raum mit dem Generator bauen (`build_rooms.gd`), danach ist die `.tscn` die Quelle.
+6. **Tests:** Der Smoke-Test lädt den Raum, prüft Tür-Ziele und Spawns in beide Richtungen, gleiche Optik beider Türseiten,
+   Gegner-Abstände und dass die Erreichbarkeitsprüfung des Stadtschlosses grün bleibt (der Hof ist von der Halle aus erreichbar, ohne
+   etwas zu brauchen, und von dort geht es nirgends sonst hin). Der Test darf nicht rot werden, weil ein Raum `outdoor` ist.
+7. Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er beim Testen achten soll (Wirkt der Hof anders als der Muster-Raum?
+   Passen die Bäume im Maßstab zu Arnold? Ist die Tür in der Halle gut zu finden?).
+
+**Teil 2: Dachterrasse `palace_roof` (nur auf Ralfs Wunsch, jetzt nicht bauen):** ein zweiter, kleinerer Außenraum ganz oben über dem
+Turm (`palace_tower`, `map_cell` darüber), freier Himmel und Berge, evtl. mit Abendstimmung (Himmel per Farbverlauf, siehe „Außenbereich:
+Muster-Hof“), reine Aussicht mit ein paar Münzen. Erreichbar über eine Leiter oder Tür aus dem Turm.
+
+## Boost-Essen und Leben-Item (Auftrag, Entscheidung von Ralf 22.11.2026, **erst bauen, wenn das Grundspiel steht**)
+
+Essen gibt künftig **keine Leben** mehr, sondern einen zeitlich begrenzten **Tempo-Boost** (Pac-Man-Prinzip, nur ohne Gegner-Jagd).
+Leben auffüllen übernimmt ein **eigenes Item** (siehe unten). Der Umbau macht beides zusammen. Die Zahlen sind Startwerte und werden
+beim Spielen getunt (Konstanten oben im Skript).
+
+**Boost (Essen):**
+- Zustände: **Normal** (Stufe 0, nichts gegessen), **Boost Stufe 1**, **Boost Stufe 2** (Maximum) und **Pappsatt**.
+- Erster Happen: Stufe 1, zweiter: Stufe 2 (`BOOST_SPEED_FACTORS := [1.0, 1.1, 1.2]`, also etwa +10 % und +20 % Lauftempo, spürbar, kein Sprint).
+  **Dritter Happen: Arnold ist pappsatt**: Tempo zurück auf normal (Faktor 1,0), Sprechblase „Whoa. I'm stuffed.“ (DE „Boah, jetzt bin ich aber verdammt satt.“).
+- **Nie langsamer als normal** (Ralf: wer vor einer Spinne wegwill, darf nicht festkleben). Ohne Essen läuft alles genau wie bisher.
+- **Pappsatt-Phase** (`STUFFED_TIME` ca. 30 s): Isst Arnold dann noch etwas, geht das **nicht**: Sprechblase „Nope. Not another bite.“
+  (DE „Boah, nee, mehr geht echt nicht rein.“), das Essen **bleibt liegen** und zählt nicht als eingesammelt (dieselbe Regel wie bisher bei
+  vollen Leben). Danach ist er wieder Normal und kann neu essen.
+- **Timer** (`BOOST_STAGE_TIME` ca. 60 s): Jeder Happen setzt den Timer voll. Läuft er ab, fällt Arnold **eine Stufe** (2 → 1 → 0), nicht alles auf einmal.
+  Zeit statt Schritte (einfacher, leichter zu tunen), die Zeit läuft nur im laufenden Spiel, nicht im Menü. **Nicht im Spielstand**: nach dem Laden ist er normal.
+- Klettertempo (Leiter, Seil) darf mit der Stufe mitwachsen (eigene Konstante), Sprunghöhe und Fallschaden ändern sich **nicht**.
+- Gilt in beiden Modi, auch in Entspannt (dort ist es reiner Komfort).
+- **Anzeige (HUD):** Boost = zwei kleine Pips (so viele leuchten wie die Stufe) plus ein Balken, der sich leert; Pappsatt = eigenes Symbol und eigener Balken in
+  anderer Farbe (z. B. orange statt grün). So sieht man auch, **warum** man gerade nicht schneller ist. Eine kleine Idee: ein Rülpser als Effekt (`arnold_burp`, Prio 3).
+- **Räume bleiben ohne Boost schaffbar:** Sprungweiten-Warnung und Erreichbarkeitsprüfung rechnen mit dem Normaltempo. Der Boost ist nie Pflicht.
+
+**Anlaufen (Teil 2, erst nach dem Spieltest von Teil 1):** Ab Stufe 1 erreicht Arnold das schnellere Tempo erst, wenn man etwa eine Sekunde lang die Richtungstaste gehalten
+hat (Beschleunigung vom Normaltempo auf das Stufentempo, `BOOST_RAMP_TIME` ca. 1,0 s). Das ändert das Sprunggefühl und ist deshalb ein eigener Schritt und ein eigener Commit.
+
+**Essen (Gegenstände):** `kind = food` bleibt, aber ohne Lebenseffekt. Vorhanden: Pastete (`pie`), Hähnchenkeule (`chicken_leg`). Dazu sollen
+Cola, Energydrink (die Dose `energy_drink_can` ist heute nur Kuriosität, wird Essen/Trinken, evtl. später mit stärkerer Wirkung), Chips und Gummibärchen kommen
+(Bilder zeichnet Ralf mit mir, Texte im üblichen Ton). Die Regel „isst sofort, bleibt bei vollen Leben liegen“ ersetzt die Pappsatt-Regel oben.
+Ein früheres Heilungsmittel gibt es im Stadtschloss danach nicht mehr, das ist **gewollt** (Ralf: 5 Leben und Rüstung, wer nicht aufpasst, hat Game Over, so soll es sein).
+
+**Leben-Item (neu):** Ein eigener Gegenstand, der **ein Leben zurückgibt**, nur wenn eines fehlt (Obergrenze `max_lives()`, bleibt sonst liegen, Meldung
+„Not hurt right now.“), in Modi mit unendlich Leben ein normales Sammelstück. Die bisherige Logik (`GameState.gain_life()`, `max_lives()`) zieht vom Essen
+auf dieses Item um. **Symbol (Ralf 22.11.2026): grünes Kreuz, ein Erste-Hilfe-Täschchen**, id `first_aid_kit`, Bilder `assets/items/first_aid_kit_64.png` und `_32.png` sind fertig (`tools/art/draw_items.py`), Eintrag in `GameState.ITEMS` kommt beim Bau (eigene Art, z. B. `kind = heal`, Titel „First Aid Kit“, `kind = food` passt nicht mehr). Medizinzeichen, kein religiöses Symbol, bewusst **nicht rot** (rotes Kreuz geschützt). Platzierung im Stadtschloss: wenige, bewusst versteckt.
+
+**Beim Bau mit anpassen:** Architektur „Essen“ und Teil 4, Punkt 1 („Essen gibt ein Leben zurück“) werden durch diesen Abschnitt ersetzt; Texte in `castle.pot` und `de.po`;
+Tests: reine Funktionen für den Stufenwechsel (`eat_step`: 0 → 1 → 2 → pappsatt, Essen in der Pappsatt-Phase abgelehnt), `speed_factor(stage)` (nie unter 1,0),
+Timer-Abbau (2 → 1 → 0, Pappsatt → 0), Leben-Item nur bei fehlendem Leben, Smoke-Test grün.
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
-**Als Nächstes, höhere Priorität als die Gegenstände unten: Außenbereich.** Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
+**Höhere Priorität als die Gegenstände unten: Außenbereich** (Muster-Hof ist gebaut, offen bleibt die Übernahme ins Stadtschloss). Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
 aus ein bis zwei Bildschirmen, der den Burghof stilisiert: freier Himmel statt Mauerwand, ein paar Bäumchen und Grün im
 Hintergrund, vielleicht ein Brunnen. Er hängt entweder ganz oben am Gebäude oder geht von einem Hof- oder Wohnraum aus. Es muss
 nicht viel sein, es soll nur für Abwechslung in der Gestaltung sorgen. Ralf liefert dafür noch Fotos als Vorlage (Grün, Baum,
-Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen (siehe Abschnitt „Grafik und Lizenzen“, dort ist
-„einer für innen, einer für außen“ schon vorgesehen), Himmel- und Baum-Hintergrund statt Wandtextur, Musikgruppe `courtyard`
-(steht schon im Audio-Auftrag), `ambient_courtyard`. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
+Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen (siehe Abschnitt „Vision“, dort ist
+„einer für innen, einer für außen“ schon vorgesehen), Himmel- und Baum-Hintergrund statt Wandtextur, keine eigene Musik
+(es gilt die `castle`-Playlist), `ambient_courtyard` optional. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
 
 **Neue Gegenstände und Dekoration:**
 - **Wasserspeier:** feste Dekoration irgendwo im Schloss. Aus dem Maul fließt dauerhaft Wasser und fließt unten wieder ab
@@ -1611,7 +1700,7 @@ Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
 
 ## Nächste Schritte
 
-Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbauen**, siehe Abschnitt oben.
+Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 1. ~~**Steuerung:** Springen nur Leertaste, Hoch/Runter-Aktionen, Leitern, Treppen, ein Beispiel-Seil. Mit Testraum.~~
    Erledigt. Tuning (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP`) nach Ralfs Spieltest.
@@ -1624,21 +1713,20 @@ Reihenfolge (mit Ralf abgestimmt). **Vorrang vor Schritt 4: Figur Arnold einbaue
    Flieger, Münze beim Besiegen). Offen: Tempo, `STOMP_TOLERANCE`, `STOMP_BOUNCE` nach Spieltest tunen,
    echte Grafik.
 5. ~~**Rüstung.**~~ Erledigt (5 Treffer, Spinne/Gefahr/Sturz brechen sie). Offen: echte Grafik, Tuning.
-6. **Inventar, Gebäude-System und das Stadtschloss** (siehe Abschnitt "Inventar und Gebäude", Vorrang). Rampen und kurze Leitern (Abschnitt "Treppen im Raum") am
-   besten vor oder zwischen Teil 2 und 3, weil die Raumentwürfe damit planen.
+6. ~~**Inventar, Gebäude-System und das Stadtschloss**~~ Erledigt (Abschnitte "Inventar und Gebäude" und "Treppen im Raum"). Offen: Außenbereich im Stadtschloss (Schritt 9).
 7. **Musik und Soundeffekte** (siehe Abschnitt oben, Technik zuerst, die Klänge liefert Ralf nach).
 8. ~~**Automatische Karte.**~~ Erledigt. Offen: echte Räume bekommen beim Gestalten ihre `map_cell`.
-9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, wartet auf Ralfs Spieltest; siehe Abschnitt „Außenbereich: Muster-Hof“; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
-9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
+9. **Außenbereich** (Muster-Hof gebaut als `test_courtyard`, Vorhof im Stadtschloss gebaut als `palace_courtyard`, Dachterrasse nur auf Ralfs Wunsch; allgemeine Idee: kleiner Hof aus ein bis zwei Bildschirmen pro Gebäude, siehe „Ideen für später“, Ralf hat ihm höhere Priorität gegeben als die neuen Gegenstände).
 9a. ~~**Spielerprofile**~~ Erledigt (Abschnitt „Spielerprofile“).
+9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
+11. Später, wenn das Grundspiel steht: **Boost-Essen und Leben-Item** (Abschnitt „Boost-Essen und Leben-Item“).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
 
-Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt, Platzhalter-Tiles). Offen: eigene Fotos als
-Quellbilder, Kachel-Varianten gegen Wiederholung, restliche Räume und Geheimwand auf Kacheln umbauen,
-Figur (Arnold: Grafik vorhanden, Einbau siehe Abschnitt oben), Türen und Gegner im selben Stil.
+Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt). Arnold, Türen, Gegner, Gegenstände, Kacheln und der Außenbereich
+haben echte Grafik. Offen: Titelbild und Game-Over-Bild (Ralf), Außenbereich im Stadtschloss, Abendstimmung für außen.
 
 ## Umgang miteinander
 
