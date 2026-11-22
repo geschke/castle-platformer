@@ -425,10 +425,23 @@ def fuel_can(a):
     a.paint(a.circle((32, 43.2), 0.9), (244, 232, 120), 1.0)
 
 
+def first_aid_kit(a):
+    """Life item: small cream first-aid case with a green cross (medical sign, not red: the red cross is protected)."""
+    case = a.rrect(8, 21, 48, 33, 6)
+    a.add(a.strip(a.arc((32, 22), 9, 180, 360), 3.2, False), mat((120, 124, 132)))      # handle
+    a.add(case, CREAM)
+    a.paint(a.rrect(8, 21, 48, 3.4, 0), mat((255, 252, 240)), 0.7, clip=case)
+    a.add(a.rrect(28.2, 26, 7.6, 23, 2.2), mat((52, 160, 84)), bevel=True)               # cross, vertical arm
+    a.add(a.rrect(20.5, 33.8, 23, 7.6, 2.2), mat((52, 160, 84)), outline=False, bevel=True)   # horizontal arm
+    a.paint(a.rrect(28.2, 33.8, 7.6, 7.6, 0), mat((52, 160, 84)))                        # centre without seams
+    for x in (13, 51):                                                                   # two rivets
+        a.paint(a.circle((x, 48), 1.3), mat((150, 156, 166)))
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
-                                 pewter_mug, firewood, lighter, fuel_can)}
+                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit)}
 
 
 def main(out_dir, ids):
