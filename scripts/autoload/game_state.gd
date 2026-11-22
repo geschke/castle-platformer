@@ -57,22 +57,35 @@ const KEY_PHRASES := {
 
 ## Inventory items: id -> {title, text, kind, ...}. Texts in English, one dry sentence.
 ## kind: curiosity (collectible only), part (assembles into something), tool (used at a
-## fixed place), food (gives a life back). Effects live where they act, e.g.
+## fixed place), food (eaten on the spot: speed boost, see eat()), heal (gives a life back).
+## Effects live where they act, e.g.
 ## `if GameState.has_item("crank")` in the lever.
 ## Optional fields:
-##   eat:      food only, message when eaten ("+1 life" is added)
+##   eat:      food only, message when eaten
+##   heal:     heal only, message when used ("+1 life" is added)
 ##   missing:  tool, message at the place that needs it while you don't have it
 ##   fit:      tool, message when it is used there
 ##   consumed: tool, it stays at that place (leaves the inventory); otherwise you keep it
 ##   use:      can be used anywhere with the use key (U), the word shown in the inventory
-const ITEM_KINDS := ["curiosity", "part", "tool", "food"]
+const ITEM_KINDS := ["curiosity", "part", "tool", "food", "heal"]
 const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
-	# Food: eaten on the spot when a life is missing, otherwise it stays where it is.
+	# Food: eaten on the spot, a speed boost (eat()); while stuffed it stays where it is.
 	"pie": {"title": "Pie", "text": "Still warm. Don't ask from what.", "kind": "food",
 			"eat": "You eat the pie."},
 	"chicken_leg": {"title": "Chicken Leg", "text": "The rest of the chicken is not your business.",
 			"kind": "food", "eat": "You eat the chicken leg."},
+	"cola_bottle": {"title": "Cola", "text": "Fizzy, brown and suspiciously modern.", "kind": "food",
+			"eat": "You drink the cola."},
+	"chips_bag": {"title": "Crisps", "text": "Still crunchy. Somehow.", "kind": "food",
+			"eat": "You eat the crisps."},
+	"gummy_bears": {"title": "Gummy Bears", "text": "Chewy. Vaguely bear-shaped.", "kind": "food",
+			"eat": "You eat the gummy bears."},
+	"herb_lemonade": {"title": "Herbal Lemonade", "text": "Tastes like a meadow. A fizzy one.", "kind": "food",
+			"eat": "You drink the herbal lemonade."},
+	# Heal: a life back when one is missing, otherwise it stays where it is.
+	"first_aid_kit": {"title": "First Aid Kit", "text": "Plasters, a bandage and a note saying: be more careful.",
+			"kind": "heal", "heal": "You patch yourself up."},
 	# Tools: used at a fixed place (lever.gd, door.gd, gate.gd: required_item).
 	"crank": {"title": "Crank", "text": "A handle without a lever. Yet.", "kind": "tool",
 			"missing": "The lever has no handle.", "fit": "You fit the crank.", "consumed": true},
@@ -183,6 +196,7 @@ func reset(new_mode: String = DEFAULT_MODE, new_building: String = DEFAULT_BUILD
 	discovered_secrets = []
 	switches = {}
 	visited_rooms = []
+	reset_boost()
 	stats_changed.emit()
 
 
@@ -250,13 +264,101 @@ func max_lives() -> int:
 	return MODES[mode]["lives"]
 
 
-## Gives a life back (food). False when lives are infinite or already full.
+## Gives a life back (first aid kit). False when lives are infinite or already full.
 func gain_life() -> bool:
 	if has_infinite_lives() or lives >= max_lives():
 		return false
 	lives += 1
 	stats_changed.emit()
 	return true
+
+
+# --- Boost (food) -------------------------------------------------------------
+# Eating makes Arnold faster for a while: stage 1, stage 2, then stuffed (normal speed, no more
+# food for STUFFED_TIME). Each bite fills the timer; when it runs out he drops one stage.
+# Only walking and climbing get faster, never slower than normal; jumps and fall damage stay.
+# Not part of the save game: after loading he is normal.
+
+const BOOST_SPEED_FACTORS := [1.0, 1.1, 1.2]   # walking speed per stage (0 = normal)
+const BOOST_CLIMB_FACTORS := [1.0, 1.1, 1.2]   # ladder and rope speed per stage
+const BOOST_STAGE_TIME := 60.0   # seconds per boost stage
+const STUFFED_TIME := 30.0       # seconds stuffed
+const BOOST_STUFFED := 3         # the stage value for "stuffed"
+
+var boost_stage: int = 0         # 0 normal, 1 and 2 boost, BOOST_STUFFED
+var boost_time: float = 0.0      # seconds left in this stage
+
+
+## The stage after a bite (pure): 0 -> 1 -> 2 -> stuffed; -1 = refused (already stuffed).
+static func eat_step(stage: int) -> int:
+	if stage == BOOST_STUFFED:
+		return -1
+	return stage + 1 if stage < 2 else BOOST_STUFFED
+
+
+## The stage when the timer runs out (pure): 2 -> 1 -> 0, stuffed -> 0.
+static func boost_decay(stage: int) -> int:
+	return 0 if stage == BOOST_STUFFED else maxi(stage - 1, 0)
+
+
+## Seconds a stage lasts (pure).
+static func boost_duration(stage: int) -> float:
+	if stage == BOOST_STUFFED:
+		return STUFFED_TIME
+	return BOOST_STAGE_TIME if stage > 0 else 0.0
+
+
+## Walking speed factor of a stage (pure), never below 1.0; stuffed is normal.
+static func speed_factor(stage: int) -> float:
+	return maxf(BOOST_SPEED_FACTORS[stage], 1.0) if stage >= 0 and stage < BOOST_SPEED_FACTORS.size() else 1.0
+
+
+## Climbing speed factor of a stage (pure), never below 1.0.
+static func climb_factor(stage: int) -> float:
+	return maxf(BOOST_CLIMB_FACTORS[stage], 1.0) if stage >= 0 and stage < BOOST_CLIMB_FACTORS.size() else 1.0
+
+
+func walk_factor() -> float:
+	return speed_factor(boost_stage)
+
+
+func climb_speed_factor() -> float:
+	return climb_factor(boost_stage)
+
+
+func is_stuffed() -> bool:
+	return boost_stage == BOOST_STUFFED
+
+
+## A bite. False while stuffed (the food stays where it is).
+func eat() -> bool:
+	var next := eat_step(boost_stage)
+	if next < 0:
+		return false
+	boost_stage = next
+	boost_time = boost_duration(next)
+	return true
+
+
+## Runs the boost timer (main, only while the game runs).
+func tick_boost(delta: float) -> void:
+	if boost_stage == 0:
+		return
+	boost_time -= delta
+	if boost_time <= 0.0:
+		boost_stage = boost_decay(boost_stage)
+		boost_time = boost_duration(boost_stage)
+
+
+## Share of the stage time left, 1.0 = just eaten (HUD bar).
+func boost_share() -> float:
+	var d := boost_duration(boost_stage)
+	return clampf(boost_time / d, 0.0, 1.0) if d > 0.0 else 0.0
+
+
+func reset_boost() -> void:
+	boost_stage = 0
+	boost_time = 0.0
 
 
 ## [min, max] occupied enemy slots per room in the current mode.
@@ -439,6 +541,11 @@ func item_text(id: String) -> String:
 	return tr(str(ITEMS.get(id, {}).get("text", "")))
 
 
+## Message when using a first aid kit ("You patch yourself up.").
+func item_heal_text(id: String) -> String:
+	return tr(str(ITEMS.get(id, {}).get("heal", "You patch yourself up.")))
+
+
 ## Message when eating food ("You eat the pie.").
 func item_eat_text(id: String) -> String:
 	return tr(str(ITEMS.get(id, {}).get("eat", "Delicious.")))
@@ -537,6 +644,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
+	reset_boost()  # the boost is not saved: after loading Arnold is normal
 	# Old saves without mode/lives/coins load as beginner with full lives,
 	# without a building as the town palace.
 	reset(str(d.get("mode", DEFAULT_MODE)), str(d.get("building", DEFAULT_BUILDING)))

@@ -5,6 +5,11 @@ extends CanvasLayer
 const KeyPickup := preload("res://scripts/key_pickup.gd")
 const COIN_ICON := preload("res://assets/items/coin_0_2x.png")
 const COIN_ICON_SIZE := Vector2(16, 16)
+# Boost display below the stats: "Boost" with two pips and a bar, "Stuffed" with an orange bar.
+const BOOST_COLOR := Color(0.45, 0.85, 0.35)
+const STUFFED_COLOR := Color(1.0, 0.6, 0.2)
+const BOOST_BAR := Vector2(96, 8)
+const BOOST_PIP_RADIUS := 5.0
 
 var _keys_box: HBoxContainer
 var _title: Label
@@ -12,6 +17,9 @@ var _hint: Label
 var _toast: Label
 var _save_label: Label
 var _dev_label: Label   # room number bottom left, dev mode only
+var _boost_box: HBoxContainer
+var _boost_label: Label
+var _boost_meter: Control
 var _fade: ColorRect
 
 var _title_tween: Tween
@@ -34,6 +42,21 @@ func _build() -> void:
 	_keys_box.position = Vector2(20, 16)
 	_keys_box.add_theme_constant_override("separation", 8)
 	add_child(_keys_box)
+
+	_boost_box = HBoxContainer.new()
+	_boost_box.position = Vector2(20, 50)
+	_boost_box.add_theme_constant_override("separation", 8)
+	_boost_box.visible = false
+	add_child(_boost_box)
+	_boost_label = Label.new()
+	_boost_label.add_theme_font_size_override("font_size", 16)
+	_boost_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_boost_label.add_theme_constant_override("outline_size", 4)
+	_boost_box.add_child(_boost_label)
+	_boost_meter = Control.new()
+	_boost_meter.custom_minimum_size = Vector2(4.0 * BOOST_PIP_RADIUS + 8.0 + BOOST_BAR.x, 20)
+	_boost_meter.draw.connect(_draw_boost)
+	_boost_box.add_child(_boost_meter)
 
 	_title = _make_label(Vector2(0, 28), 36)
 	_title.modulate.a = 0.0
@@ -90,6 +113,30 @@ func _refresh_stats() -> void:
 	_keys_box.add_child(caption)
 	for key in GameState.keys:
 		_keys_box.add_child(key_icon(key))
+
+
+func _process(_delta: float) -> void:
+	var stage: int = GameState.boost_stage
+	_boost_box.visible = stage != 0
+	if stage != 0:
+		_boost_label.text = tr("Stuffed") if GameState.is_stuffed() else tr("Boost")
+		_boost_meter.queue_redraw()
+
+
+## Pips (boost stages) and the bar of the time left; stuffed: only an orange bar.
+func _draw_boost() -> void:
+	var stuffed: bool = GameState.is_stuffed()
+	var color := STUFFED_COLOR if stuffed else BOOST_COLOR
+	var y := _boost_meter.size.y / 2.0
+	var x := BOOST_PIP_RADIUS + 1.0
+	if not stuffed:
+		for i in 2:
+			var center := Vector2(x + i * (2.0 * BOOST_PIP_RADIUS + 4.0), y)
+			_boost_meter.draw_circle(center, BOOST_PIP_RADIUS + 1.0, Color(0, 0, 0, 0.7))
+			_boost_meter.draw_circle(center, BOOST_PIP_RADIUS, color if i < GameState.boost_stage else Color(0.25, 0.25, 0.25))
+	var bar := Rect2(Vector2(4.0 * BOOST_PIP_RADIUS + 8.0, y - BOOST_BAR.y / 2.0), BOOST_BAR)
+	_boost_meter.draw_rect(bar.grow(1.0), Color(0, 0, 0, 0.7))
+	_boost_meter.draw_rect(Rect2(bar.position, Vector2(bar.size.x * GameState.boost_share(), bar.size.y)), color)
 
 
 ## Small coin in front of the coin count.

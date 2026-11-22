@@ -438,10 +438,86 @@ def first_aid_kit(a):
         a.paint(a.circle((x, 48), 1.3), mat((150, 156, 166)))
 
 
+def cola_bottle(a):
+    """Boost food: generic plastic bottle with dark fizzy drink (no brand: plain red label band, no text)."""
+    body = cv2.bitwise_or(a.rrect(21, 24, 22, 31, 5), a.poly([(25, 24), (39, 24), (36, 14), (28, 14)]))
+    a.add(body, mat((70, 38, 28)), bevel=True)
+    a.paint(a.rrect(21, 33, 22, 11, 0), RED["base"][::-1], clip=body)                    # label band
+    a.paint(a.rrect(21, 33, 22, 1.5, 0), RED["light"][::-1], 0.8, clip=body)
+    a.paint(a.rrect(21, 42.5, 22, 1.5, 0), RED["dark"][::-1], 0.9, clip=body)
+    a.paint(a.rrect(23.5, 26, 2.2, 6, 1), (150, 110, 90), 0.55, clip=body)               # shine
+    a.paint(a.rrect(24, 46, 2, 7, 1), (150, 110, 90), 0.45, clip=body)
+    a.add(a.rrect(27, 9, 10, 6, 2), mat((236, 236, 232)))                                # cap
+    a.paint(a.rrect(27, 11.5, 10, 1.2, 0), mat((190, 190, 190)), 0.9)
+    for (x, y) in ((33, 20), (30, 17.5), (35, 17)):                                      # fizz bubbles
+        a.paint(a.circle((x, y), 0.9), (200, 170, 150), 0.8)
+
+
+def chips_bag(a):
+    """Boost food: crinkly yellow bag of crisps with a few chips on top (no brand, no text)."""
+    bag = a.poly([(14, 14), (50, 14), (52, 50), (12, 50)])
+    a.add(bag, mat((236, 178, 48)), bevel=True)
+    for i, x in enumerate(range(14, 52, 4)):                                             # crimped top and bottom edge
+        y = 14 if i % 2 == 0 else 17
+        a.paint(a.poly([(x, 14), (x + 4, 14), (x + 2, y + 2)]), mat((190, 136, 30)), 0.9, clip=bag)
+        y2 = 50 if i % 2 == 0 else 47
+        a.paint(a.poly([(x - 1, 50), (x + 3, 50), (x + 1, y2 - 2)]), mat((190, 136, 30)), 0.9, clip=bag)
+    a.paint(a.rrect(14, 28, 38, 12, 0), RED["base"][::-1], 0.95, clip=bag)               # red band
+    a.paint(a.rrect(14, 28, 38, 1.4, 0), RED["light"][::-1], 0.8, clip=bag)
+    a.paint(a.ellipse((32, 34), (8, 3.6)), mat((250, 214, 120)), 0.95)                   # chip on the band
+    for (cx, cy, ang) in ((24, 11, -20), (33, 8.5, 10), (42, 11.5, 25)):                 # chips poking out of the top
+        a.add(a.ellipse((cx, cy), (6, 3.4), ang), mat((246, 206, 96)), bevel=True)
+
+
+def gummy_bears(a):
+    """Boost food: three gummy bears (red, green, yellow) sitting in a heap on a pale cloth-like bag."""
+    a.add(a.rrect(6, 40, 52, 14, 5), mat((226, 232, 236)), bevel=True)
+
+    def bear(cx, cy, col, k=1.0):
+        m = a.ellipse((cx, cy + 3 * k), (6.4 * k, 7.4 * k))                               # body
+        for dx in (-1, 1):
+            m = cv2.bitwise_or(m, a.circle((cx + dx * 4.4 * k, cy - 11.6 * k), 2.3 * k))  # ears
+            m = cv2.bitwise_or(m, a.circle((cx + dx * 7 * k, cy + 1.5 * k), 2.5 * k))     # arms
+            m = cv2.bitwise_or(m, a.circle((cx + dx * 3.8 * k, cy + 9.8 * k), 2.8 * k))   # legs
+        m = cv2.bitwise_or(m, a.circle((cx, cy - 7 * k), 5.4 * k))                        # head
+        a.add(m, col, bevel=True)
+        a.paint(a.circle((cx, cy - 5.4 * k), 2.4 * k), col["light"][::-1], 0.8)           # snout
+        a.paint(a.circle((cx, cy - 5.8 * k), 0.8 * k), (60, 36, 36), 0.95)
+        for dx in (-2.2, 2.2):
+            a.paint(a.circle((cx + dx * k, cy - 8.4 * k), 0.8 * k), (50, 34, 34), 0.95)
+        a.paint(a.ellipse((cx - 2.5 * k, cy + 2 * k), (1.2 * k, 2.4 * k), 15), col["light"][::-1], 0.6)
+
+    bear(20, 36, mat((214, 48, 56)), 0.95)
+    bear(44, 36, mat((84, 176, 70)), 0.95)
+    bear(32, 41, mat((250, 214, 52)), 1.0)
+
+
+def herb_lemonade(a):
+    """Boost food: slim glass bottle of golden herbal lemonade. Generic on purpose: crown cap, plain cream label with a
+    green herb sprig, no text, no figures, no brand colours or shapes."""
+    body = cv2.bitwise_or(a.rrect(22, 26, 20, 29, 5), a.poly([(27, 26), (37, 26), (35, 12), (29, 12)]))
+    a.add(body, mat((214, 168, 40)), bevel=True)
+    a.paint(a.rrect(22, 26, 20, 29, 5), mat((236, 196, 70)), 0.55, clip=body)              # lighter lower part of the drink
+    a.paint(a.rrect(22, 34, 20, 15, 0), mat((246, 238, 214)), clip=body)                  # cream label
+    a.paint(a.rrect(22, 34, 20, 1.4, 0), mat((255, 252, 240)), 0.9, clip=body)
+    a.paint(a.rrect(22, 47.6, 20, 1.4, 0), mat((206, 194, 164)), 0.9, clip=body)
+    green = mat((72, 140, 60))
+    a.paint(a.strip([(32, 47), (32, 37)], 1.2, False), green)                             # herb sprig: stem and leaves
+    for (x, y, ang) in ((29.2, 39, -35), (34.8, 39, 35), (29.6, 43, -35), (34.4, 43, 35), (32, 36.4, 0)):
+        a.paint(a.ellipse((x, y), (2.8, 1.5), ang), green)
+    a.paint(a.rrect(24, 28, 1.8, 4.5, 1), (255, 244, 180), 0.6, clip=body)                # shine
+    a.paint(a.rrect(24, 51, 1.8, 2.6, 1), (255, 244, 180), 0.45, clip=body)
+    a.add(a.rrect(27.4, 8.5, 9.2, 5, 1.6), mat((196, 154, 52)))                           # crown cap
+    for x in (28.6, 30.8, 33, 35):
+        a.paint(a.rrect(x, 12, 0.9, 1.6, 0), mat((140, 106, 30)), 0.9)
+    for (x, y) in ((33.5, 22), (30.5, 19.5), (35, 18.5)):                                 # bubbles
+        a.paint(a.circle((x, y), 0.9), (255, 240, 170), 0.8)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
-                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit)}
+                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade)}
 
 
 def main(out_dir, ids):

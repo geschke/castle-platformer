@@ -285,9 +285,6 @@ msgstr ""
 msgid "Unlocked!"
 msgstr ""
 
-msgid "Not hungry right now."
-msgstr ""
-
 msgid "Delicious."
 msgstr ""
 
@@ -697,4 +694,65 @@ msgid "Sorry."
 msgstr ""
 
 msgid "Say moo"
+msgstr ""
+
+# Boost food and first aid kit
+msgid "Cola"
+msgstr ""
+
+msgid "Fizzy, brown and suspiciously modern."
+msgstr ""
+
+msgid "You drink the cola."
+msgstr ""
+
+msgid "Crisps"
+msgstr ""
+
+msgid "Still crunchy. Somehow."
+msgstr ""
+
+msgid "You eat the crisps."
+msgstr ""
+
+msgid "Gummy Bears"
+msgstr ""
+
+msgid "Chewy. Vaguely bear-shaped."
+msgstr ""
+
+msgid "You eat the gummy bears."
+msgstr ""
+
+msgid "First Aid Kit"
+msgstr ""
+
+msgid "Plasters, a bandage and a note saying: be more careful."
+msgstr ""
+
+msgid "You patch yourself up."
+msgstr ""
+
+msgid "Not hurt right now."
+msgstr ""
+
+msgid "Whoa. I'm stuffed."
+msgstr ""
+
+msgid "Nope. Not another bite."
+msgstr ""
+
+msgid "Boost"
+msgstr ""
+
+msgid "Stuffed"
+msgstr ""
+
+msgid "Herbal Lemonade"
+msgstr ""
+
+msgid "Tastes like a meadow. A fizzy one."
+msgstr ""
+
+msgid "You drink the herbal lemonade."
 msgstr ""

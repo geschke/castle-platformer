@@ -56,6 +56,7 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `squirrel_chitter` ×3: Eichhörnchen taucht auf oder flieht (0,3 bis 0,8 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – Keckern und schnelles Trippeln
 - [ ] `squirrel_squeak` ×2: Arnold springt auf das Eichhörnchen (0,2 bis 0,4 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – kurzes kleines Quieken, eher Quietschtier als Drama
 - [ ] `arnold_squirrel_oops` ×2: direkt danach, Leben weg (V) (0,6 bis 1,2 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – betroffenes, schuldbewusstes "oh neee" ohne Wörter
+- [ ] `arnold_burp` ×2: Arnold ist pappsatt (0,3 bis 0,8 s; Boost-Essen 22.11.2026) – kurzer, nicht zu derber Rülpser
 
 ## Priorität 3 (später oder optional)
 

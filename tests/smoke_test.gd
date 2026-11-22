@@ -1971,36 +1971,117 @@ func spawn_pickup(node_name: String, item_id: String, x: float) -> Node:
 
 
 func test_food(player: CharacterBody2D) -> void:
-	print("== Food")
-	game_state.reset("beginner")
+	print("== Boost food (pure functions)")
+	var gs: Node = game_state
+	var stuffed: int = gs.BOOST_STUFFED
+	check(gs.eat_step(0) == 1 and gs.eat_step(1) == 2 and gs.eat_step(2) == stuffed and gs.eat_step(stuffed) == -1,
+			"bites: 0 -> 1 -> 2 -> stuffed, refused while stuffed")
+	check(gs.boost_decay(2) == 1 and gs.boost_decay(1) == 0 and gs.boost_decay(0) == 0 and gs.boost_decay(stuffed) == 0,
+			"timer runs out: 2 -> 1 -> 0, stuffed -> 0")
+	var never_slower := true
+	for stage in [0, 1, 2, stuffed, -1, 7]:
+		never_slower = never_slower and gs.speed_factor(stage) >= 1.0 and gs.climb_factor(stage) >= 1.0
+	check(never_slower, "never slower than normal")
+	check(gs.speed_factor(0) == 1.0 and gs.speed_factor(2) > gs.speed_factor(1) and gs.speed_factor(1) > 1.0
+			and gs.speed_factor(stuffed) == 1.0, "stage 1 and 2 are faster, stuffed is normal")
+	check(gs.boost_duration(1) == gs.BOOST_STAGE_TIME and gs.boost_duration(stuffed) == gs.STUFFED_TIME
+			and gs.boost_duration(0) == 0.0, "stage times")
+
+	print("== Boost food")
+	gs.reset("beginner")
 	await main._transition("test_mechanics", "from_stomp", false, false)
-	check(game_state.max_lives() == 5 and not game_state.gain_life(), "full lives: no life to gain")
-	game_state.lives = 3
+	gs.lives = 3
+	await place(player, Vector2(300, 640))
+	var normal_speed := await walk_speed(player)
 	spawn_pickup("Pie1", "pie", 900)
-	await place(player, Vector2(780, 640))
 	await place(player, Vector2(900, 640))
-	check(game_state.lives == 4, "eating a pie gives a life back (%d)" % game_state.lives)
-	check(game_state.is_collected("test_mechanics/Pie1") and not game_state.has_item("pie"),
+	check(gs.boost_stage == 1 and gs.lives == 3, "eating gives boost stage 1, no life (%d)" % gs.boost_stage)
+	check(gs.is_collected("test_mechanics/Pie1") and not gs.has_item("pie"),
 			"eaten food counts as collected and is not in the inventory")
-	check(main.hud._toast.text == "You eat the pie. +1 life", "message: %s" % main.hud._toast.text)
-	game_state.lives = 5
-	var full: Node = spawn_pickup("Pie2", "pie", 820)
-	await place(player, Vector2(820, 640))
-	check(game_state.lives == 5 and not game_state.is_collected("test_mechanics/Pie2")
-			and is_instance_valid(full) and not full.is_queued_for_deletion(),
-			"with full lives the food stays where it is")
-	check(main.hud._toast.text == "Not hungry right now.", "message: %s" % main.hud._toast.text)
-	game_state.lives = 4
-	await place(player, Vector2(760, 640))
-	await place(player, Vector2(820, 640))
-	check(game_state.lives == 5 and game_state.is_collected("test_mechanics/Pie2"), "coming back hungry, Arnold eats it")
-	game_state.reset("relaxed")
+	check(main.hud._toast.text == "You eat the pie.", "message: %s" % main.hud._toast.text)
+	check(main.hud._boost_box.visible and main.hud._boost_label.text == "Boost", "the HUD shows the boost")
+	await place(player, Vector2(300, 640))
+	var boost_speed := await walk_speed(player)
+	check(boost_speed > normal_speed * 1.05, "Arnold walks faster (%.0f -> %.0f px/s)" % [normal_speed, boost_speed])
+	spawn_pickup("Cola1", "cola_bottle", 700)
+	await place(player, Vector2(700, 640))
+	check(gs.boost_stage == 2, "second bite: stage 2")
+	spawn_pickup("Crisps1", "chips_bag", 800)
+	await place(player, Vector2(800, 640))
+	check(gs.is_stuffed() and player.get_node("Bubble").text == "Whoa. I'm stuffed.", "third bite: stuffed")
+	check(main.hud._boost_label.text == "Stuffed", "the HUD shows stuffed")
+	var refused: Node = spawn_pickup("Bears1", "gummy_bears", 1000)
+	await place(player, Vector2(1000, 640))
+	check(gs.is_stuffed() and not gs.is_collected("test_mechanics/Bears1") and is_instance_valid(refused)
+			and not refused.is_queued_for_deletion(), "while stuffed the food stays where it is")
+	check(player.get_node("Bubble").text == "Nope. Not another bite.", "Arnold refuses")
+	await place(player, Vector2(300, 640))
+	var stuffed_speed := await walk_speed(player)
+	check(absf(stuffed_speed - normal_speed) < normal_speed * 0.03, "stuffed: normal speed again")
+	gs.tick_boost(gs.STUFFED_TIME + 0.1)
+	check(gs.boost_stage == 0, "after the stuffed time: normal")
+	await frames(2)
+	check(not main.hud._boost_box.visible, "the HUD hides the boost")
+	await place(player, Vector2(1000, 640))
+	check(gs.boost_stage == 1 and gs.is_collected("test_mechanics/Bears1"), "coming back later, Arnold eats it")
+	gs.eat()
+	gs.tick_boost(gs.BOOST_STAGE_TIME - 1.0)
+	check(gs.boost_stage == 2, "the timer is still running")
+	gs.tick_boost(2.0)
+	check(gs.boost_stage == 1 and is_equal_approx(gs.boost_share(), 1.0), "time up: one stage down, timer full again")
+	gs.tick_boost(gs.BOOST_STAGE_TIME + 0.1)
+	check(gs.boost_stage == 0, "and then normal")
+	gs.eat()
+	gs.from_dict(gs.to_dict())
+	check(gs.boost_stage == 0, "the boost is not saved: after loading Arnold is normal")
+	gs.reset("relaxed")
 	await main._transition("test_mechanics", "from_stomp", false, false)
 	spawn_pickup("Leg1", "chicken_leg", 900)
 	await place(player, Vector2(900, 640))
-	check(game_state.has_item("chicken_leg") and game_state.is_collected("test_mechanics/Leg1"),
-			"with infinite lives food is a normal item")
-	check(game_state.ITEMS["pie"]["kind"] == "food" and game_state.ITEMS["pie"].has("eat"), "food has an eat text")
+	check(gs.boost_stage == 1 and not gs.has_item("chicken_leg"), "relaxed: food is a boost, too")
+	check(gs.ITEMS["pie"]["kind"] == "food" and gs.ITEMS["pie"].has("eat"), "food has an eat text")
+
+	print("== First aid kit")
+	gs.reset("beginner")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	check(gs.max_lives() == 5 and not gs.gain_life(), "full lives: no life to gain")
+	var kit: Node = spawn_pickup("Kit1", "first_aid_kit", 900)
+	await place(player, Vector2(900, 640))
+	check(gs.lives == 5 and not gs.is_collected("test_mechanics/Kit1") and is_instance_valid(kit)
+			and not kit.is_queued_for_deletion(), "with full lives the kit stays where it is")
+	check(main.hud._toast.text == "Not hurt right now.", "message: %s" % main.hud._toast.text)
+	gs.lives = 3
+	await place(player, Vector2(760, 640))
+	await place(player, Vector2(900, 640))
+	check(gs.lives == 4 and gs.is_collected("test_mechanics/Kit1") and not gs.has_item("first_aid_kit"),
+			"a missing life: the kit gives one back")
+	check(main.hud._toast.text == "You patch yourself up. +1 life", "message: %s" % main.hud._toast.text)
+	gs.reset("relaxed")
+	await main._transition("test_mechanics", "from_stomp", false, false)
+	spawn_pickup("Kit2", "first_aid_kit", 900)
+	await place(player, Vector2(900, 640))
+	check(gs.has_item("first_aid_kit"), "with infinite lives the kit is a normal item")
+	var kits := 0
+	var dir := "res://scenes/rooms/"
+	for file in ResourceLoader.list_directory(dir):
+		var state: SceneState = (load(dir + file) as PackedScene).get_state() if file.ends_with(".tscn") else null
+		if state:
+			for i in state.get_node_count():
+				for k in state.get_node_property_count(i):
+					if state.get_node_property_name(i, k) == "item_id" and state.get_node_property_value(i, k) == "first_aid_kit":
+						kits += 1
+	check(kits >= 1 and kits <= 3, "a few first aid kits in the rooms (%d)" % kits)
+	gs.reset("beginner")
+
+
+## Walking speed in px/s after holding right for a moment.
+func walk_speed(player: CharacterBody2D) -> float:
+	Input.action_press("move_right")
+	await frames(20)
+	var speed := player.velocity.x
+	Input.action_release("move_right")
+	await frames(10)
+	return speed
 
 
 func test_curiosities(player: CharacterBody2D) -> void:
@@ -2765,7 +2846,7 @@ func test_translations() -> void:
 	# Texts that only live in data (ITEMS, BUILDINGS, MODES, key phrases, room titles).
 	var keys := []
 	for id in game_state.ITEMS:
-		for field in ["title", "text", "eat", "missing", "fit", "use"]:
+		for field in ["title", "text", "eat", "heal", "missing", "fit", "use"]:
 			if game_state.ITEMS[id].has(field):
 				keys.append(game_state.ITEMS[id][field])
 	for id in game_state.BUILDINGS:

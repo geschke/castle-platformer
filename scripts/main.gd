@@ -77,6 +77,7 @@ func _physics_process(delta: float) -> void:
 	if SaveManager.game_running and not GameState.game_over:
 		GameState.play_time += delta
 		PlayerProfiles.unsaved_time += delta
+		GameState.tick_boost(delta)
 	# Falling out of the bottom of the room counts like a pit.
 	if player.global_position.y > room.ROOM_SIZE.y + 64.0:
 		AudioManager.play_sfx("pit_fall")

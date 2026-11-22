@@ -35,3 +35,4 @@ spawn from_vault at=26,19
 spawn from_room_01 at=4,19
 enemy LibraryWalker1 walker at=14,13 direction=1
 enemy LibraryFlyer1 flyer at=20,8 travel=8,0 speed=70
+item FirstAid at=38,19 id=first_aid_kit

@@ -121,10 +121,19 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `draw_icon()` (item_pickup.gd: Bild `assets/items/<id>_32.png` bei 32 px, `_64.png` größer, einmal geladen,
   Filter nearest; ohne Bild ein Säckchen) nutzen Raum, HUD und Inventar gemeinsam. Der Smoke-Test prüft, dass jeder
   Gegenstand außer `test_item` beide Bilder hat. `test_item` liegt in `test_mechanics`.
-- **Essen** (`kind = food`, `eat`-Text in `ITEMS`): `item_pickup.gd` isst sofort, wenn ein Leben fehlt
-  (`GameState.gain_life()`, Obergrenze `max_lives()` = Startleben des Modus), erst dann gilt es als eingesammelt.
-  Bei vollen Leben „Not hungry right now.“, es bleibt liegen. Bei unendlich Leben normales Sammelstück.
-  Stadtschloss: Kuchen im Keller, Hähnchenkeule im Turm.
+- **Essen = Boost** (`kind = food`, `eat`-Text in `ITEMS`, in allen Modi): `item_pickup.gd` isst sofort
+  (`GameState.eat()`), erst dann gilt es als eingesammelt. Stufen in `GameState` (nicht im Spielstand, `reset_boost()` bei
+  `reset()`/`from_dict()`): 0 normal, 1 und 2 schneller (`BOOST_SPEED_FACTORS`, Klettern `BOOST_CLIMB_FACTORS`, nie unter 1,0),
+  dritter Happen `BOOST_STUFFED` („Whoa. I'm stuffed.“, normales Tempo, `STUFFED_TIME` 30 s, Essen bleibt liegen: „Nope. Not
+  another bite.“). Jeder Happen füllt den Timer (`BOOST_STAGE_TIME` 60 s), abgelaufen eine Stufe tiefer. Reine Funktionen
+  `eat_step()`, `boost_decay()`, `boost_duration()`, `speed_factor()`, `climb_factor()`; `main._physics_process` ruft
+  `tick_boost()` nur im laufenden Spiel. Sprung und Fallschaden bleiben. Wirkt in `player.gd` (`walk_factor()`,
+  `climb_speed_factor()`). HUD unter der Statuszeile: „Boost“ mit zwei Pips und grünem Balken, „Stuffed“ mit orangem Balken.
+  Stadtschloss: Pastete im Keller und Tresorraum, Hähnchenkeule im Turm, Chips in der Küche, Cola im Arbeitszimmer,
+  Gummibärchen in der Galerie, Kräuterlimonade im Ballsaal (die Energydrink-Dose bleibt Kuriosität, Ralf 22.11.2026).
+- **Erste-Hilfe-Täschchen** (`first_aid_kit`, `kind = heal`, `heal`-Text): gibt ein Leben zurück, wenn eines fehlt
+  (`GameState.gain_life()`, Obergrenze `max_lives()`), sonst bleibt es liegen („Not hurt right now.“); bei unendlich Leben
+  ein normales Sammelstück. Stadtschloss: eines, im Geheimraum der Bibliothek.
 - **Kuriositäten** (`kind = curiosity`): reine Sammelstücke. Gesamtzahl pro Gebäude aus den Raumszenen
   (`map_view.curiosity_total(building)`, zählt `item_pickup` mit Kuriosität), gefunden = `GameState.curiosities_found()`.
   Inventar gruppiert (erst Werkzeuge/Teile/Essen, dann „Curiosities 3/12“), Endansicht zeigt den Zähler.
@@ -803,7 +812,7 @@ Grafik: erstmal gezeichnete Platzhalter wie bei den Schlüsseln, echte Bilder ko
 
 Reihenfolge (jede Art erst, wenn die davor läuft und getestet ist):
 
-1. **Essen (`food`): gibt ein Leben zurück.** Zum Beispiel `pie` und `chicken_leg`, liegen in Räumen. Beim Einsammeln wird
+1. **Essen (`food`): gibt ein Leben zurück.** (Ersetzt durch „Boost-Essen und Leben-Item“, 22.11.2026.) Zum Beispiel `pie` und `chicken_leg`, liegen in Räumen. Beim Einsammeln wird
    sofort gegessen (Meldung `You eat the pie. +1 life`), Effekt `extra_life`. **Nur wenn es hilft:** sind die Leben schon
    voll (`GameState.max_lives()` = Startleben des Modus), bleibt das Essen liegen (Meldung `Not hungry right now.`) und
    man kann später wiederkommen. Das Essen zählt erst als eingesammelt, wenn es gegessen wurde. In Modi mit
@@ -1179,6 +1188,7 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | `squirrel_chitter` | Eichhörnchen taucht auf oder flieht | Keckern und schnelles Trippeln | 3 | 0,3 bis 0,8 | 2 |
 | `squirrel_squeak` | Arnold springt auf das Eichhörnchen | kurzes kleines Quieken, eher Quietschtier als Drama | 2 | 0,2 bis 0,4 | 2 |
 | `arnold_squirrel_oops` | direkt danach, Leben weg (V) | betroffenes, schuldbewusstes "oh neee" ohne Wörter | 2 | 0,6 bis 1,2 | 2 |
+| `arnold_burp` | Arnold ist pappsatt (Boost-Essen, 22.11.2026) | kurzer, nicht zu derber Rülpser | 2 | 0,3 bis 0,8 | 3 |
 | `treasure_get` | Schatz genommen, Gebäude geschafft | triumphierendes Synth-Motiv, kurz, mit Pomp | 1 | 3,0 bis 5,0 | 1 |
 | `map_open` | Karte auf oder zu | Papierrascheln | 1 | 0,2 bis 0,4 | 3 |
 | `fire_crackle` | brennender Kamin im Raum (Schleife) | leises Holzknistern, loopfähig | 1 | 8,0 bis 10,0 | 3 |
@@ -1651,7 +1661,7 @@ heißen gleich). Alles Grafische ist fertig, es wird nur gebaut: Raumsketch, Tü
 Turm (`palace_tower`, `map_cell` darüber), freier Himmel und Berge, evtl. mit Abendstimmung (Himmel per Farbverlauf, siehe „Außenbereich:
 Muster-Hof“), reine Aussicht mit ein paar Münzen. Erreichbar über eine Leiter oder Tür aus dem Turm.
 
-## Boost-Essen und Leben-Item (Auftrag, Entscheidung von Ralf 22.11.2026, **erst bauen, wenn das Grundspiel steht**)
+## Boost-Essen und Leben-Item (Teil 1 erledigt 22.11.2026, siehe Architektur „Essen = Boost“ und „Erste-Hilfe-Täschchen“; Anlaufen offen)
 
 Essen gibt künftig **keine Leben** mehr, sondern einen zeitlich begrenzten **Tempo-Boost** (Pac-Man-Prinzip, nur ohne Gegner-Jagd).
 Leben auffüllen übernimmt ein **eigenes Item** (siehe unten). Der Umbau macht beides zusammen. Die Zahlen sind Startwerte und werden
@@ -1678,7 +1688,7 @@ hat (Beschleunigung vom Normaltempo auf das Stufentempo, `BOOST_RAMP_TIME` ca. 1
 
 **Essen (Gegenstände):** `kind = food` bleibt, aber ohne Lebenseffekt. Vorhanden: Pastete (`pie`), Hähnchenkeule (`chicken_leg`). Dazu sollen
 Cola, Energydrink (die Dose `energy_drink_can` ist heute nur Kuriosität, wird Essen/Trinken, evtl. später mit stärkerer Wirkung), Chips und Gummibärchen kommen
-(**Bilder sind fertig:** `assets/items/cola_bottle`, `chips_bag`, `gummy_bears` je `_64` und `_32`, die Dose `energy_drink_can` gab es schon; Vorschläge für die Texte, Ralf liest gegen: `cola_bottle` „Cola“ / „Fizzy, brown and suspiciously modern.“ (DE „Cola“ / „Sprudelig, braun und verdächtig modern.“), `chips_bag` „Crisps“ / „Still crunchy. Somehow.“ (DE „Chips“ / „Immer noch knusprig. Irgendwie.“), `gummy_bears` „Gummy Bears“ / „Chewy. Vaguely bear-shaped.“ (DE „Gummibärchen“ / „Zäh. Entfernt bärenförmig.“); die bestehenden `pie` und `chicken_leg` bleiben). Die Regel „isst sofort, bleibt bei vollen Leben liegen“ ersetzt die Pappsatt-Regel oben.
+(**Bilder sind fertig:** `assets/items/cola_bottle`, `chips_bag`, `gummy_bears` je `_64` und `_32`, die Dose `energy_drink_can` gab es schon; Vorschläge für die Texte, Ralf liest gegen: `cola_bottle` „Cola“ / „Fizzy, brown and suspiciously modern.“ (DE „Cola“ / „Sprudelig, braun und verdächtig modern.“), `chips_bag` „Crisps“ / „Still crunchy. Somehow.“ (DE „Chips“ / „Immer noch knusprig. Irgendwie.“), `gummy_bears` „Gummy Bears“ / „Chewy. Vaguely bear-shaped.“ (DE „Gummibärchen“ / „Zäh. Entfernt bärenförmig.“); `herb_lemonade` „Herbal Lemonade“ / „Tastes like a meadow. A fizzy one.“ (DE „Kräuterlimonade“ / „Schmeckt nach Wiese. Einer sprudelnden.“; Bild `assets/items/herb_lemonade_64/_32`, bewusst markenfrei); die bestehenden `pie` und `chicken_leg` bleiben). Die Regel „isst sofort, bleibt bei vollen Leben liegen“ ersetzt die Pappsatt-Regel oben.
 Ein früheres Heilungsmittel gibt es im Stadtschloss danach nicht mehr, das ist **gewollt** (Ralf: 5 Leben und Rüstung, wer nicht aufpasst, hat Game Over, so soll es sein).
 
 **Leben-Item (neu):** Ein eigener Gegenstand, der **ein Leben zurückgibt**, nur wenn eines fehlt (Obergrenze `max_lives()`, bleibt sonst liegen, Meldung
@@ -1712,10 +1722,14 @@ Gebaut wird **ohne Abhängigkeit** vom Boost-Essen, Audio oder dem Schlosshof. B
    nach ca. 1,5 s). Mehrfach Drücken: `COOLDOWN` ca. 1,5 s zwischen zwei Gesprächen, damit nichts durcheinanderläuft. Ein Hinweis „E: …“ wie bei anderen Interaktionen nur, wenn die anderen auch einen zeigen (Text „Say moo“).
 4. **Draufspringen ist harmlos:** Berührt Arnold sie von oben (`player.is_stomping(bottom_y)`, dieselbe großzügige Regel wie bei Gegnern, **ohne Abpraller**), passiert nichts außer einer
    Sprechblase der Kuh „Moo!“ (sofort), optional sagt Arnold „Sorry.“. Kein Leben weg, kein `player_hurt`, keine Münze. Seitlich berühren: nichts.
-5. **Ton (später, wenn es den `AudioManager` gibt):** `cow_moo` (2 Varianten, Ralfs eigenes Muhen) bei der kurzen Antwort und beim Draufspringen, `cow_moo_long` bei der langen. In die SFX-Liste als Prio 3
+5. **Posthorn-Gag (Ralf 22.11.2026):** Bläst Arnold das Posthorn (`player.blow_posthorn()`) und eine Kuh ist im Raum (ein Raum = ein Bildschirm, „in Gegenwart“ heißt also: derselbe Raum), antwortet die Kuh
+   **immer** mit der langen Antwort „Mooooo.“, ohne Zufall. Technisch: `cow.gd` trägt sich in die Gruppe `cow` ein (nicht `enemy`), `blow_posthorn()` ruft zusätzlich `heard_horn()` an allen Knoten dieser Gruppe auf.
+   Die Kuh antwortet nach `HORN_REPLY_DELAY` (ca. 1,2 s, nach dem „Ta-ta-ta-taaa!“) mit der langen Sprechblase (länger sichtbar, ca. 2,5 s), spielt dabei kurz Phase 2 (Ohr) und ignoriert den `COOLDOWN`.
+   Die Abklingzeit des Posthorns bleibt, die Kuh schreckt nicht zurück und läuft nicht weg. Reine Funktion `horn_reply() -> Dictionary` (immer lange Antwort), im Smoke-Test prüfen.
+6. **Ton (später, wenn es den `AudioManager` gibt):** `cow_moo` (2 Varianten, Ralfs eigenes Muhen) bei der kurzen Antwort und beim Draufspringen, `cow_moo_long` bei der langen. In die SFX-Liste als Prio 3
    eintragen (Nachtrag-Tabelle). Bis dahin kein Ton, kein Fehler.
-6. **Texte:** „Moo.“, „Mooooo.“, „Moo!“, „Sorry.“, „Say moo“ in `castle.pot` und `de.po` (Deutsch: „Muh.“, „Muuuuuh.“, „Muh!“, „Entschuldigung.“, „Muh sagen“).
-7. **Generator:** Objektzeile `cow Name at=Spalte,Zeile facing=1` in `tools/room_builder.gd` (Szene `cow.tscn`, Knoten unter `Props`, wie `squirrel`), Format in `tools/rooms/README.md` ergänzen
+7. **Texte:** „Moo.“, „Mooooo.“, „Moo!“, „Sorry.“, „Say moo“ in `castle.pot` und `de.po` (Deutsch: „Muh.“, „Muuuuuh.“, „Muh!“, „Entschuldigung.“, „Muh sagen“).
+8. **Generator:** Objektzeile `cow Name at=Spalte,Zeile facing=1` in `tools/room_builder.gd` (Szene `cow.tscn`, Knoten unter `Props`, wie `squirrel`), Format in `tools/rooms/README.md` ergänzen
    (`at` = Kachel, auf der die Füße stehen).
 
 **Teil 2: Einbau**
@@ -1725,7 +1739,7 @@ Gebaut wird **ohne Abhängigkeit** vom Boost-Essen, Audio oder dem Schlosshof. B
   ist nicht gewollt, sonst nutzt sich der Gag ab. Ist der Schlosshof noch nicht gebaut, bleibt es beim Muster-Hof und diese Zeile bleibt als Merker stehen.
 
 **Tests (Smoke-Test, reine Funktionen und Szene):** Szene lädt mit allen vier Bildern; `moo_reply` für Stichproben (`0.0`, `0.34`, `0.35`, `0.74`, `0.75`, `0.99`): keine, kurze, lange Antwort, Verzögerung innerhalb der Grenzen;
-Draufspringen ändert Leben und Rüstung **nicht** und sendet kein `player_hurt`; die Kuh ist nicht in der Gruppe `enemy` (Posthorn und Gegnerlogik ignorieren sie); Generator baut eine `cow`-Zeile; `test_courtyard` lädt weiterhin.
+Posthorn im selben Raum löst immer die lange Antwort aus; Draufspringen ändert Leben und Rüstung **nicht** und sendet kein `player_hurt`; die Kuh ist nicht in der Gruppe `enemy` (Posthorn und Gegnerlogik ignorieren sie); Generator baut eine `cow`-Zeile; `test_courtyard` lädt weiterhin.
 Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er achten soll (Größe neben Arnold, wirkt das Kauen ruhig, Antwortverzögerung und Häufigkeit).
 
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
@@ -1801,7 +1815,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 9b. ~~**Titelbild und Credits**~~ Erledigt, die Titelmusik kommt mit dem Audio-Auftrag.
 9c. ~~**Kuh-Gag**~~ Erledigt (Muster-Hof und Schlosshof).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
-11. **Niedrige Priorität**, erst wenn das Grundspiel steht: **Boost-Essen und Leben-Item** (Abschnitt „Boost-Essen und Leben-Item“). Alle Bilder dafür sind fertig (Essen, Erste-Hilfe-Täschchen), es fehlt nur der Code.
+11. ~~**Boost-Essen und Leben-Item**~~ Teil 1 erledigt. Offen: Anlaufen (Teil 2, erst nach Ralfs Spieltest), Tuning.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

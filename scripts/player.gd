@@ -275,7 +275,7 @@ func _process_normal(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 	var accel := ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	if dir != 0.0:
-		velocity.x = move_toward(velocity.x, dir * SPEED, accel * delta)
+		velocity.x = move_toward(velocity.x, dir * SPEED * GameState.walk_factor(), accel * delta)
 		facing = 1 if dir > 0.0 else -1
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
@@ -389,7 +389,7 @@ func _process_climb(_delta: float) -> void:
 				_stop_climb()
 			return
 
-	velocity = Vector2(0.0, vertical * CLIMB_SPEED)
+	velocity = Vector2(0.0, vertical * CLIMB_SPEED * GameState.climb_speed_factor())
 	var before_y := global_position.y
 	move_and_slide()
 	global_position.y = clampf(global_position.y, top, bottom)

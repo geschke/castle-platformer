@@ -1,8 +1,9 @@
 extends Area2D
 ## Inventory item lying in a room. Origin = center.
 ## Collected like a key: once taken it never reappears (also after saving and loading).
-## Food is eaten on the spot when a life is missing (+1 life) and only then counts as
-## collected; with full lives it stays here. With infinite lives it is a normal item.
+## Food is eaten on the spot (speed boost, GameState.eat()) and only then counts as collected;
+## while Arnold is stuffed it stays here. A first aid kit (kind heal) gives a life back when one
+## is missing, otherwise it stays here; with infinite lives it is a normal item.
 ## Look: the item's picture from assets/items/ (draw_icon), otherwise a pouch whose outline
 ## is colored by the item kind.
 
@@ -14,7 +15,10 @@ const KIND_COLORS := {
 	"part": Color(0.55, 0.80, 0.95),
 	"tool": Color(0.75, 0.75, 0.80),
 	"food": Color(0.95, 0.60, 0.35),
+	"heal": Color(0.40, 0.85, 0.45),
 }
+const SAY_STUFFED := "Whoa. I'm stuffed."
+const SAY_REFUSED := "Nope. Not another bite."
 const ICON_SIZE := 32.0   # px, picture size at scale 1
 const SPRITE_PATH := "res://assets/items/%s_%d.png"
 const BOB_HEIGHT := 3.0   # px up and down
@@ -50,13 +54,25 @@ func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player") or is_queued_for_deletion():
 		return
 	var data: Dictionary = GameState.ITEMS.get(item_id, {})
-	if data.get("kind") == "food" and not GameState.has_infinite_lives():
-		if not GameState.gain_life():
-			GameState.toast.emit(tr("Not hungry right now."))
+	if data.get("kind") == "food":
+		if not GameState.eat():
+			_say(body, SAY_REFUSED)
 			return
 		GameState.collect(_pickup_id())
 		AudioManager.play_sfx("eat")
-		GameState.toast.emit(tr("%s +1 life") % GameState.item_eat_text(item_id))
+		GameState.toast.emit(GameState.item_eat_text(item_id))
+		if GameState.is_stuffed():
+			_say(body, SAY_STUFFED)
+			AudioManager.play_sfx("arnold_burp")
+		queue_free()
+		return
+	if data.get("kind") == "heal" and not GameState.has_infinite_lives():
+		if not GameState.gain_life():
+			GameState.toast.emit(tr("Not hurt right now."))
+			return
+		GameState.collect(_pickup_id())
+		AudioManager.play_sfx("item_pickup")
+		GameState.toast.emit(tr("%s +1 life") % GameState.item_heal_text(item_id))
 		queue_free()
 		return
 	GameState.collect(_pickup_id())
@@ -65,6 +81,11 @@ func _on_body_entered(body: Node) -> void:
 	GameState.toast.emit(tr("You found the %s!") % GameState.item_title(item_id))
 	GameState.add_item(item_id)
 	queue_free()
+
+
+func _say(player: Node, text: String) -> void:
+	if player.has_method("say"):
+		player.say(tr(text))
 
 
 func _draw() -> void:

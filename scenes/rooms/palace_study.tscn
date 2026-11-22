@@ -91,6 +91,13 @@ collision_mask = 2
 script = ExtResource("10_7fpkb")
 item_id = "coffee_cup"
 
+[node name="Cola" type="Area2D" parent="Items" unique_id=1972303370 instance=ExtResource("9_tsu5o")]
+position = Vector2(400, 528)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_7fpkb")
+item_id = "cola_bottle"
+
 [node name="Enemies" type="Node2D" parent="." unique_id=1458640370]
 
 [node name="StudyWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1573309551 instance=ExtResource("11_wl4ct")]

@@ -121,6 +121,13 @@ collision_mask = 2
 script = ExtResource("11_0jr32")
 item_id = "lantern"
 
+[node name="Crisps" type="Area2D" parent="Items" unique_id=392030219 instance=ExtResource("10_t04f6")]
+position = Vector2(688, 432)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("11_0jr32")
+item_id = "chips_bag"
+
 [node name="Enemies" type="Node2D" parent="." unique_id=2055799296]
 
 [node name="KitchenWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1799978259 instance=ExtResource("12_m4l3b")]

@@ -32,3 +32,4 @@ item CoffeeCup at=23,10 id=coffee_cup
 spawn from_gallery at=4,19
 enemy StudyWalker1 walker at=24,19 direction=-1
 enemy StudyFlyer1 flyer at=12,7 travel=12,0 speed=80
+item Cola at=12,16 id=cola_bottle

@@ -287,9 +287,6 @@ msgstr "Gefunden: %s!"
 msgid "Unlocked!"
 msgstr "Aufgeschlossen!"
 
-msgid "Not hungry right now."
-msgstr "Gerade keinen Hunger."
-
 msgid "Delicious."
 msgstr "Lecker."
 
@@ -702,3 +699,64 @@ msgstr "Entschuldigung."
 
 msgid "Say moo"
 msgstr "Muh sagen"
+
+# Boost food and first aid kit
+msgid "Cola"
+msgstr "Cola"
+
+msgid "Fizzy, brown and suspiciously modern."
+msgstr "Sprudelig, braun und verdächtig modern."
+
+msgid "You drink the cola."
+msgstr "Du trinkst die Cola."
+
+msgid "Crisps"
+msgstr "Chips"
+
+msgid "Still crunchy. Somehow."
+msgstr "Immer noch knusprig. Irgendwie."
+
+msgid "You eat the crisps."
+msgstr "Du isst die Chips."
+
+msgid "Gummy Bears"
+msgstr "Gummibärchen"
+
+msgid "Chewy. Vaguely bear-shaped."
+msgstr "Zäh. Entfernt bärenförmig."
+
+msgid "You eat the gummy bears."
+msgstr "Du isst die Gummibärchen."
+
+msgid "First Aid Kit"
+msgstr "Erste-Hilfe-Täschchen"
+
+msgid "Plasters, a bandage and a note saying: be more careful."
+msgstr "Pflaster, eine Binde und ein Zettel: Pass besser auf."
+
+msgid "You patch yourself up."
+msgstr "Du verarztest dich."
+
+msgid "Not hurt right now."
+msgstr "Dir fehlt gerade nichts."
+
+msgid "Whoa. I'm stuffed."
+msgstr "Boah, jetzt bin ich aber verdammt satt."
+
+msgid "Nope. Not another bite."
+msgstr "Boah, nee, mehr geht echt nicht rein."
+
+msgid "Boost"
+msgstr "Boost"
+
+msgid "Stuffed"
+msgstr "Pappsatt"
+
+msgid "Herbal Lemonade"
+msgstr "Kräuterlimonade"
+
+msgid "Tastes like a meadow. A fizzy one."
+msgstr "Schmeckt nach Wiese. Einer sprudelnden."
+
+msgid "You drink the herbal lemonade."
+msgstr "Du trinkst die Kräuterlimonade."

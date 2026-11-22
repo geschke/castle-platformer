@@ -133,6 +133,13 @@ collision_mask = 2
 script = ExtResource("12_36asd")
 item_id = "crest_a"
 
+[node name="FirstAid" type="Area2D" parent="Items" unique_id=1591438603 instance=ExtResource("11_lfer4")]
+position = Vector2(1232, 624)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_36asd")
+item_id = "first_aid_kit"
+
 [node name="Enemies" type="Node2D" parent="." unique_id=346829468]
 
 [node name="LibraryWalker1" type="CharacterBody2D" parent="Enemies" unique_id=413342172 instance=ExtResource("13_mdklg")]
