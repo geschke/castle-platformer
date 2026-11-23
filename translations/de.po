@@ -556,7 +556,7 @@ msgid "Kitchen"
 msgstr "Küche"
 
 msgid "Storeroom"
-msgstr "Vorratskammer"
+msgstr "Abstellkammer"
 
 msgid "Study"
 msgstr "Arbeitszimmer"
