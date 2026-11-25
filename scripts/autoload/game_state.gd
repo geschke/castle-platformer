@@ -14,6 +14,8 @@ signal room_change_requested(room_id: String, spawn: String)
 signal switch_changed(id: String, on: bool)
 ## The treasure of the current building was taken (Main shows the end view).
 signal building_cleared
+## The debug overlay (room number, version, position, FPS) was switched on or off.
+signal debug_overlay_changed
 
 ## Fallback spawn name when a spawn is missing.
 const DEFAULT_SPAWN := "start"
@@ -594,10 +596,42 @@ func is_switch_on(id: String) -> bool:
 	return bool(switches.get(id, false))
 
 
-## Dev mode: room numbers on screen and on the map. On in debug builds (editor, smoke test),
-## off in release exports.
+## Dev mode: debug builds (editor, smoke test). Decides about content that only exists there
+## (test building, dev_only doors). Off in release exports.
 func dev_mode() -> bool:
-	return OS.is_debug_build()
+	return OS.is_debug_build() and not fake_release
+
+
+## Only for the smoke test: behave like a release export.
+var fake_release := false
+
+## Debug overlay switched on in the running game (F3 held DEBUG_HOLD_TIME s). Not saved:
+## off after every start. Lets testers of the release name the room in their reports.
+var debug_overlay_on := false
+const DEBUG_HOLD_TIME := 2.0
+
+
+## The debug displays (room number bottom left, numbers on the map): always in dev mode,
+## in a release only while switched on. Never changes what is in the game.
+func debug_overlay() -> bool:
+	return dev_mode() or debug_overlay_on
+
+
+func set_debug_overlay(on: bool) -> void:
+	if on == debug_overlay_on:
+		return
+	debug_overlay_on = on
+	debug_overlay_changed.emit()
+
+
+## Pure: one frame of holding the debug key. Returns the new held time and whether to toggle
+## now: exactly once after DEBUG_HOLD_TIME, again only after letting go (time resets to 0).
+## While fired, the time stays above the limit so it does not toggle a second time.
+static func debug_hold_step(held: bool, time: float, delta: float) -> Dictionary:
+	if not held:
+		return {"time": 0.0, "toggle": false}
+	var t := time + delta
+	return {"time": t, "toggle": time < DEBUG_HOLD_TIME and t >= DEBUG_HOLD_TIME}
 
 
 func room_label(number: int) -> String:

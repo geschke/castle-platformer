@@ -16,7 +16,7 @@ var _title: Label
 var _hint: Label
 var _toast: Label
 var _save_label: Label
-var _dev_label: Label   # room number bottom left, dev mode only
+var _dev_label: Label   # debug overlay bottom left: room, version, position, FPS
 var _boost_box: HBoxContainer
 var _boost_label: Label
 var _boost_meter: Control
@@ -69,10 +69,11 @@ func _build() -> void:
 	_save_label.size.x = 1260
 	_save_label.modulate.a = 0.0
 
-	_dev_label = _make_label(Vector2(10, 694), 14)
+	_dev_label = _make_label(Vector2(10, 676), 14)
 	_dev_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_dev_label.modulate.a = 0.8
-	_dev_label.visible = GameState.dev_mode()
+	_dev_label.visible = GameState.debug_overlay()
+	GameState.debug_overlay_changed.connect(func() -> void: _dev_label.visible = GameState.debug_overlay())
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
@@ -116,6 +117,9 @@ func _refresh_stats() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _dev_label.visible:
+		_dev_label.text = debug_text(_room_line, ProjectSettings.get_setting("application/config/version", ""),
+				_player_position(), Engine.get_frames_per_second())
 	var stage: int = GameState.boost_stage
 	_boost_box.visible = stage != 0
 	if stage != 0:
@@ -183,9 +187,32 @@ func show_room_title(text: String) -> void:
 	_title_tween.tween_property(_title, "modulate:a", 0.0, 0.8)
 
 
-## Dev mode: "#14  test_hazards" bottom left, so a room can be named without mix-ups.
+## Debug overlay: "#14  test_hazards" bottom left, so a room can be named without mix-ups.
+var _room_line := ""
+
+
 func show_room_number(number: int, room_id: String) -> void:
-	_dev_label.text = "%s  %s" % [GameState.room_label(number), room_id]
+	_room_line = "%s  %s" % [GameState.room_label(number), room_id]
+	_dev_label.text = _room_line
+
+
+## Pure: the two lines of the debug overlay. Never translated.
+## "#14  palace_cellar" / "v0.1.0-beta1   x 512 y 640 (tile 16,20)   60 FPS"
+static func debug_text(room_line: String, version: String, pos: Variant, fps: float) -> String:
+	var parts := PackedStringArray()
+	if version != "":
+		parts.append("v" + version)
+	if pos is Vector2:
+		var p: Vector2 = pos
+		parts.append("x %d y %d (tile %d,%d)" % [roundi(p.x), roundi(p.y), floori(p.x / 32.0), floori(p.y / 32.0)])
+	parts.append("%d FPS" % roundi(fps))
+	return room_line + "
+" + "   ".join(parts)
+
+
+func _player_position() -> Variant:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	return player.global_position if player != null else null
 
 
 func _on_saved(kind: String) -> void:

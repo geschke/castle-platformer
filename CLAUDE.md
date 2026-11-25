@@ -337,6 +337,11 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Dev-Nummer:** Jeder Raum hat `room_number` (eindeutig pro Gebäude, prüft der Smoke-Test). In Debug-Builds
   (`GameState.dev_mode()`, Editor und Test) steht unten links „#94  test_hazards“, auf der Karte vor dem Raumtitel.
   Gebäuderäume ab 01, Testräume ab 90. Neue Räume bekommen die nächste freie Nummer ihres Gebäudes.
+  **Debug-Anzeige** (`GameState.debug_overlay()` = `dev_mode()` oder `debug_overlay_on`): Nur die Anzeigen fragen sie ab, Inhalt
+  (Test-Gebäude, `dev_only`-Türen) hängt weiter nur an `dev_mode()`. Im Release schaltet **F3 zwei Sekunden halten** sie an/aus
+  (Aktion `debug_toggle`, `InputSetup._process`, läuft auch in der Pause; reine Funktion `debug_hold_step()`, Toast „Debug on/off“),
+  nicht gespeichert. Zweite Zeile (`hud.debug_text()`, nie übersetzt): Version aus `application/config/version` (fehlt sie, entfällt
+  sie), Arnolds Position mit Kachel, FPS. `GameState.fake_release` simuliert im Smoke-Test einen Release.
 - **Gebäude:** `GameState.BUILDINGS` (id → `title`, `start_room`, `start_spawn`, optional `dev_only`), jeder Raum nennt
   sein Gebäude im Export `building` (Standard `town_palace`). `GameState.building` und `play_time` (Sekunden, zählt
   `main._physics_process` nur im laufenden Spiel) stehen im Spielstand, alte Stände laden als `town_palace`.
@@ -1836,7 +1841,7 @@ Kurz, locker, ohne Fachwörter:
 
 **Nicht Teil dieses Auftrags:** Code-Signing, Installer, Linux/Mac-Export, GitHub-Release-Automatik, Auto-Update.
 
-## Debug-Anzeige im Release (Auftrag, Entscheidung von Ralf 24.11.2026)
+## Debug-Anzeige im Release (erledigt, 25.11.2026, siehe Architektur „Dev-Nummer“; Hinweis für `README-PLAYER.txt` kommt mit dem Export)
 
 **Stand (geprüft):** `GameState.dev_mode()` ist `OS.is_debug_build()`: im Editor und im Smoke-Test an, im Export (Release) aus. Das ist so gewollt. Es steuert die Raumnummer unten links
 (`hud.gd`, `_dev_label`), die Nummern auf der Karte (`map_view.gd`), das Gebäude „Test Rooms“ in der Gebäude-Wahl (`BUILDINGS[..].dev_only`) und `dev_only`-Türen.
@@ -1932,7 +1937,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 11. ~~**Boost-Essen und Leben-Item**~~ Erledigt. Ein Anlaufen auf das Boost-Tempo gibt es bewusst nicht (Ralf 22.11.2026: spielt sich so schon gut).
 12. ~~**Titel-Schriftzug und „GAME OVER“ als Overlay**~~ Erledigt. Offen: endgültiger Spielname, eigene Schrift.
 13. **Export: portable Windows-ZIP für Beta-Tests** (siehe Abschnitt „Export: portable Windows-ZIP für Beta-Tests“): eine `.exe` mit eingebettetem PCK, Skript `tools/export.ps1`, Spieler-Anleitung. Ralf will damit ca. 3 Tester versorgen, Platzhalter-Sounds sind ok.
-14. **Debug-Anzeige im Release** (siehe Abschnitt „Debug-Anzeige im Release“): F3 zwei Sekunden halten zeigt Raumnummer, Version und mehr, auch im Export. Gut vor dem Beta-Export zu erledigen.
+14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

@@ -681,6 +681,12 @@ msgstr "Geschaffte Gebäude: %d"
 msgid "Sound off"
 msgstr "Ton aus"
 
+msgid "Debug on"
+msgstr "Debug an"
+
+msgid "Debug off"
+msgstr "Debug aus"
+
 msgid "Sound on"
 msgstr "Ton an"
 

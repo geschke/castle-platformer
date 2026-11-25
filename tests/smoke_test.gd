@@ -1193,6 +1193,35 @@ func test_map(_player: CharacterBody2D) -> void:
 	check(numbers_ok, "every room belongs to a known building and has its own dev number there")
 	check(main.hud._dev_label.text.begins_with("#") and main.hud._dev_label.visible,
 			"the dev label shows the room number (debug build)")
+
+	print("== Debug overlay in a release (F3 held for 2 s)")
+	var step: Dictionary = game_state.debug_hold_step(true, 0.0, 1.0)
+	check(not step["toggle"] and step["time"] == 1.0, "holding F3 for 1 s does nothing yet")
+	step = game_state.debug_hold_step(true, 1.9, 0.2)
+	check(step["toggle"], "after 2 s it switches once")
+	step = game_state.debug_hold_step(true, step["time"], 0.5)
+	check(not step["toggle"], "holding on does not switch again")
+	step = game_state.debug_hold_step(false, step["time"], 0.1)
+	check(not step["toggle"] and step["time"] == 0.0, "letting go starts over")
+	var hud_script: Script = main.hud.get_script()
+	var line: String = hud_script.debug_text("#10  palace_wine_cellar", "0.1.0-beta1", Vector2(512.4, 640.0), 59.6)
+	check(line == "#10  palace_wine_cellar\nv0.1.0-beta1   x 512 y 640 (tile 16,20)   60 FPS",
+			"the overlay shows room, version, position with tile and FPS ('%s')" % line)
+	check(not hud_script.debug_text("#01  room_01", "", null, 60.0).contains("v"),
+			"no version line part without a version")
+	game_state.fake_release = true
+	game_state.set_debug_overlay(false)
+	main.hud._dev_label.visible = game_state.debug_overlay()
+	check(not game_state.debug_overlay() and not main.hud._dev_label.visible, "a release hides the overlay")
+	game_state.set_debug_overlay(true)
+	await frames(2)
+	check(not game_state.menu_buildings().has("test"), "switched on, a release still has no test building")
+	check(game_state.debug_overlay() and main.hud._dev_label.visible and main.hud._dev_label.text.contains("FPS"),
+			"switched on, the release shows the overlay")
+	check(not game_state.dev_mode(), "the switch changes only the displays, not dev mode")
+	game_state.set_debug_overlay(false)
+	game_state.fake_release = false
+	main.hud._dev_label.visible = game_state.debug_overlay()
 	var r01: Dictionary = map.read_room("room_01")
 	check(r01["building"] == "town_palace" and r01["cell"] == Vector2i.ZERO and r01["title"] == "Entrance Hall",
 			"room_01 is read from its scene (building, cell, title)")

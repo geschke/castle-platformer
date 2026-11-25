@@ -19,6 +19,20 @@ func _ready() -> void:
 	_add("use", [KEY_U], [JOY_BUTTON_B], [])  # use an item (posthorn ...)
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
+	# Hold 2 s: debug overlay on/off, also in a release (for bug reports). Not Ctrl+D: D walks.
+	_add("debug_toggle", [KEY_F3], [], [])
+	process_mode = Node.PROCESS_MODE_ALWAYS  # also in the pause menu
+
+
+var _debug_hold := 0.0
+
+
+func _process(delta: float) -> void:
+	var step: Dictionary = GameState.debug_hold_step(Input.is_action_pressed("debug_toggle"), _debug_hold, delta)
+	_debug_hold = step["time"]
+	if step["toggle"]:
+		GameState.set_debug_overlay(not GameState.debug_overlay_on)
+		GameState.toast.emit(tr("Debug on") if GameState.debug_overlay_on else tr("Debug off"))
 
 
 func _add(action: String, keys: Array, buttons: Array, axes: Array) -> void:

@@ -406,7 +406,7 @@ func _on_draw() -> void:
 				_canvas.draw_rect(to_box(item["r"], r), color)
 		_canvas.draw_rect(r, COLOR_CURRENT_BORDER if is_current else COLOR_BORDER, false, 2.0)
 		var caption: String = tr(infos[id]["title"])
-		if GameState.dev_mode():
+		if GameState.debug_overlay():
 			caption = "%s  %s" % [GameState.room_label(infos[id]["number"]), caption]
 		_canvas.draw_string(font, r.position + Vector2(0, r.size.y + 15), caption, HORIZONTAL_ALIGNMENT_LEFT,
 				r.size.x, 12, COLOR_TEXT)

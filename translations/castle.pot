@@ -677,6 +677,12 @@ msgstr ""
 msgid "Sound off"
 msgstr ""
 
+msgid "Debug on"
+msgstr ""
+
+msgid "Debug off"
+msgstr ""
+
 msgid "Sound on"
 msgstr ""
 
