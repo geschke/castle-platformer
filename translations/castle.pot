@@ -762,3 +762,17 @@ msgstr ""
 
 msgid "You drink the herbal lemonade."
 msgstr ""
+
+# --- Klappstuhl (chair_spot.gd) ---
+
+msgid "Folding Chair"
+msgstr ""
+
+msgid "Currently a stick. Potentially a chair."
+msgstr ""
+
+msgid "You unfold the chair. Somebody had to."
+msgstr ""
+
+msgid "E: Unfold chair"
+msgstr ""

@@ -74,6 +74,7 @@ Gegenstände in der Kachelmitte).
 | `fireplace` | Füße = Mitte der Kamin-Unterkante (Kamin-Gag, braucht `firewood`, `lighter`, `fuel_can` in anderen Räumen) |
 | `squirrel` | Füße, in einer Raumecke, `facing=-1` schaut nach links (zur Raummitte), optional `flee_distance`, `flee_run` |
 | `cow` | Kuh-Gag, Füße = Unterkante Mitte (ca. 100 px breit, frei auf dem Boden, nicht an einer Wand), `facing=-1` gespiegelt; höchstens eine pro Gebäude |
+| `chair_spot` | Stellplatz für den Klappstuhl (Rätsel), Füße = Boden, Mitte des Stuhls, optional `spot_width=64`; Absatz daneben ca. 120 bis 140 px über dem Boden (ohne Stuhl zu hoch, mit Stuhl erreichbar), der Stuhl (`item … id=folding_chair`) liegt woanders |
 | `prop` | Deko ohne Wirkung, Füße = Unterkante Mitte, `kind=spruce` (Arten in `prop.gd` `KINDS`), optional `width=960` (Bild nebeneinander wiederholt, z. B. `grass_top`, `fence_iron`), `flip=true` |
 | `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |

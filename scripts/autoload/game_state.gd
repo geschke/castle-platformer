@@ -102,6 +102,9 @@ const ITEMS := {
 			"missing": "A fireplace without wood. Cosy, in theory.", "fit": "You stack the firewood.", "consumed": true},
 	"lighter": {"title": "Lighter", "text": "Still works. Unlike most things here.", "kind": "tool"},
 	"fuel_can": {"title": "Fuel Can", "text": "Smells like a bad idea.", "kind": "tool", "consumed": true},
+	# Folding chair puzzle (chair_spot.gd): unfolded for good at a fixed spot, a step up to a ledge.
+	"folding_chair": {"title": "Folding Chair", "text": "Currently a stick. Potentially a chair.", "kind": "tool",
+			"fit": "You unfold the chair. Somebody had to.", "consumed": true},
 	# Parts: assemble by themselves once all are found (RECIPES).
 	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
 	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},

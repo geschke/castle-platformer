@@ -1926,6 +1926,36 @@ func test_palace() -> void:
 				and game_state.RECIPES[item_id].all(func(part: String) -> bool: return lying.has(part)))
 		check(found, "the %s for %s can be found before it is needed" % [item_id, needed[item_id]])
 	check(needed.has("crank") and needed.has("meat_hook"), "the palace uses the crank and the meat hook")
+	# Folding chair: every spot has its own chair, found without the ledge (rooms are not split
+	# here: the chair just must lie in a reachable room), and the ledge next to the spot is above
+	# Arnold's jump but below jump + seat (without the chair too high, with it reachable).
+	var spot_script: Script = load("res://scripts/chair_spot.gd")
+	var player_script: Script = load("res://scripts/player.gd")
+	var jump_height: float = player_script.JUMP_VELOCITY * player_script.JUMP_VELOCITY / (2.0 * player_script.GRAVITY)
+	var spots := 0
+	var chairs := 0
+	for id in palace:
+		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+			if pickup.item_id == "folding_chair":
+				chairs += 1
+				check(reach.has(id), "the folding chair in %s can be reached" % id)
+		for spot in nodes_with_script(rooms[id], "chair_spot.gd"):
+			spots += 1
+			var at := room_pos(spot, rooms[id])
+			check(solid_at(rooms[id], at + Vector2(0, 2)), "%s/%s stands on solid ground" % [id, spot.name])
+			var heights := []
+			for dx in range(-160, 161, 16):
+				for h in range(48, 200, 4):
+					var p := at + Vector2(dx, -h)
+					if solid_at(rooms[id], p + Vector2(0, 2)) and not solid_at(rooms[id], p - Vector2(0, 2)):
+						heights.append(h)
+			var ledge := heights.filter(func(h: int) -> bool:
+					return h > jump_height + 4.0 and h <= jump_height + spot_script.SEAT_HEIGHT - 8.0)
+			var easy := heights.filter(func(h: int) -> bool: return h <= jump_height + 4.0)
+			check(not ledge.is_empty() and easy.is_empty(),
+					"%s/%s: a ledge %s px up, nothing lower nearby %s (jump %d, with chair %d)"
+					% [id, spot.name, ledge, easy, jump_height, jump_height + spot_script.SEAT_HEIGHT])
+	check(spots >= 1 and chairs == spots, "the palace has a chair spot and one chair per spot (%d / %d)" % [spots, chairs])
 	var counts := {}
 	for id in palace:
 		for t in ["secret_wall.gd", "spider.gd", "walker.gd"]:
@@ -2607,6 +2637,111 @@ func test_fireplace(player: CharacterBody2D) -> void:
 	await frames(3)
 	var study_fp: Node = main.room.get_node_or_null("Props/Fireplace")
 	check(study_fp != null and study_fp.state() == "empty", "the study has a cold fireplace")
+
+
+func test_chair(player: CharacterBody2D) -> void:
+	print("== Folding chair")
+	var spot_script: Script = load("res://scripts/chair_spot.gd")
+	check(spot_script.action(false, true) == "unfold" and spot_script.action(true, true) == ""
+			and spot_script.action(false, false) == "", "E unfolds only a carried chair at a free spot")
+	check(is_equal_approx(spot_script.pop_scale(0.0), spot_script.POP_START) and spot_script.pop_scale(spot_script.POP_TIME) == 1.0
+			and spot_script.pop_scale(spot_script.POP_TIME * 0.7) > 1.0, "the chair pops up: small, a bit too big, then normal")
+	check(game_state.ITEMS["folding_chair"]["kind"] == "tool" and game_state.ITEMS["folding_chair"].get("consumed", false),
+			"the folding chair is a tool that is used up")
+	check(ResourceLoader.exists(spot_script.PICTURE), "the open chair picture exists")
+	var jump_height: float = player.JUMP_VELOCITY * player.JUMP_VELOCITY / (2.0 * player.GRAVITY)
+	check(spot_script.SEAT_HEIGHT > 24.0 and spot_script.SEAT_HEIGHT < jump_height,
+			"the seat can be jumped on from the floor (%d of %d px)" % [spot_script.SEAT_HEIGHT, jump_height])
+
+	game_state.reset("beginner")
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(3)
+	var floor_y := 640.0
+	var spot: Node = (load("res://scenes/chair_spot.tscn") as PackedScene).instantiate()
+	spot.name = "TestChair"
+	spot.position = Vector2(920, floor_y)
+	main.room.add_child(spot)
+	var hints := []
+	var on_hint := func(text: String) -> void: hints.append(text)
+	game_state.hint_changed.connect(on_hint)
+	await place(player, Vector2(920, floor_y - 120))
+	await frames(20)
+	check(absf(player.global_position.y - floor_y) < 1.0, "without the chair Arnold falls through the empty spot")
+	check(not hints.has("E: Unfold chair"), "no hint without the chair")
+	await place(player, Vector2(700, floor_y))
+	game_state.add_item("folding_chair")
+	hints.clear()
+	await place(player, Vector2(920, floor_y))
+	check(hints.has("E: Unfold chair"), "with the chair in the bag the spot says E: Unfold chair")
+	spot.unfold()
+	check(spot.is_set_up() and not game_state.has_item("folding_chair") and game_state.is_fitted("test_hearth/TestChair"),
+			"unfolding uses the chair up and remembers the spot")
+	check(player.get_node_or_null("Bubble") != null and player.get_node("Bubble").text == "You unfold the chair. Somebody had to.",
+			"Arnold comments on it")
+	hints.clear()
+	spot.unfold()
+	check(spot.is_set_up() and hints.is_empty(), "a second E does nothing")
+	await frames(5)
+	# One-way seat: from the floor Arnold jumps up through it and lands on top.
+	var seat_y: float = floor_y - spot_script.SEAT_HEIGHT
+	Input.action_press("jump")
+	var top := floor_y
+	for i in 60:
+		await frames(1)
+		top = minf(top, player.global_position.y)
+	Input.action_release("jump")
+	await frames(30)
+	check(top < seat_y - 20.0 and absf(player.global_position.y - seat_y) < 2.0 and player.is_on_floor(),
+			"Arnold jumps up through the seat and stands on it (top %d, now %d)" % [top, player.global_position.y])
+	await place(player, Vector2(980, floor_y))
+	check(absf(player.global_position.y - floor_y) < 1.0, "next to the chair the floor is free, nothing blocks the way")
+	game_state.hint_changed.disconnect(on_hint)
+	var data: Dictionary = game_state.to_dict()
+	game_state.reset("beginner")
+	game_state.from_dict(data)
+	await main._transition("test_hearth", "from_ramp", false, false)
+	await frames(3)
+	var again: Node = (load("res://scenes/chair_spot.tscn") as PackedScene).instantiate()
+	again.name = "TestChair"
+	again.position = Vector2(920, floor_y)
+	main.room.add_child(again)
+	await frames(3)
+	await place(player, Vector2(920, floor_y - 100))
+	await frames(20)
+	check(again.is_set_up() and absf(player.global_position.y - seat_y) < 2.0,
+			"after loading the chair stands there again and carries Arnold")
+	again.queue_free()
+
+	print("== Folding chair in the library")
+	var shelf_y := 416.0
+	for with_chair in [false, true]:
+		game_state.reset("beginner")
+		await main._transition("room_02", "from_room_01", false, false)
+		await frames(3)
+		var library_spot: Node = main.room.get_node("Mechanics/ReadingChair")
+		await place(player, library_spot.global_position)
+		if with_chair:
+			game_state.add_item("folding_chair")
+			library_spot.unfold()
+			await place(player, library_spot.global_position + Vector2(0, -spot_script.SEAT_HEIGHT))
+		# Best try: run up from the left edge of the platform, jump at the spot, keep pushing right.
+		var reached := false
+		for start_dx in [0.0, -32.0, -64.0, -96.0]:
+			var base: Vector2 = library_spot.global_position + Vector2(start_dx, -spot_script.SEAT_HEIGHT if with_chair else 0.0)
+			if with_chair and start_dx != 0.0:
+				continue
+			await place(player, base)
+			Input.action_press("move_right")
+			await frames(2)
+			Input.action_press("jump")
+			await frames(50)
+			Input.action_release("jump")
+			await frames(30)
+			Input.action_release("move_right")
+			await frames(5)
+			reached = reached or (absf(player.global_position.y - shelf_y) < 2.0 and player.is_on_floor())
+		check(reached == with_chair, "the shelf in the library %s" % ("is reached from the chair" if with_chair
+				else "cannot be reached without the chair"))
 
 
 func test_outdoor(player: CharacterBody2D) -> void:
@@ -3419,6 +3554,7 @@ func _run() -> void:
 	await test_door_looks()
 	test_key_coin_looks()
 	await test_fireplace(player)
+	await test_chair(player)
 	await test_squirrel(player)
 	await test_cow(player)
 	await test_outdoor(player)

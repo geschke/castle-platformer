@@ -30,6 +30,7 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `lighter_click` ×2: Feuerzeug klickt, Holz zu feucht (Kamin Schritt 2) (0,4 bis 0,8 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – Feuerzeug-Schnipsen ohne Flamme, zweimal kurz hintereinander
 - [ ] `fire_burst` ×2: Stichflamme im Kamin (0,5 bis 0,9 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – tiefes "Wumm" und Fauchen, kurze Gasflamme
 - [ ] `treasure_get` ×1: Schatz genommen, Gebäude geschafft (3,0 bis 5,0 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – triumphierendes Synth-Motiv, kurz, mit Pomp
+- [ ] `chair_unfold` ×2: Klappstuhl aufgestellt (0,3 bis 0,6 s; Klappstuhl-Rätsel 25.11.2026) – Klacken, kurzes Scheppern von Holz und Stoff
 
 ## Priorität 2 (schön)
 

@@ -180,6 +180,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `player_hurt(false, "squirrel")`, `main._on_player_hurt` zieht vor der Rüstung ein Leben ab (nur wenn der Modus
   Leben kostet), Toast „You stepped on a squirrel. Shame on you.“, Arnold sagt „I'm a monster.“; das Eichhörnchen
   verschwindet in einem Staubwölkchen und kommt wieder. Generator: Objektzeilen `fireplace` und `squirrel` (Knoten `Props`).
+- **Klappstuhl** (`chair_spot.gd`, `scenes/chair_spot.tscn`, Area2D, Ursprung = Boden, Mitte des Stuhls, `spot_width`, Knoten unter
+  `Mechanics`): unsichtbar, bis Arnold den Stuhl (`folding_chair`, Werkzeug, verbraucht) trägt, dann Hinweis „E: Unfold chair“; E ruft
+  `GameState.use_item()` (Stelle in `fitted`), Sprechblase mit dem `fit`-Text, Ton `chair_unfold`, Auf-Effekt `pop_scale()`. Danach
+  steht er für immer dort (`assets/props/folding_chair_open_2x.png`, halbe Größe) mit einer Einweg-Sitzfläche (`SEAT_HEIGHT` 40 px,
+  Ebene 1): von unten durchspringbar, oben trittfest, seitlich kein Hindernis. Absatz dazu 120 bis 140 px über dem Stellplatz (Sprung
+  ca. 108 px, mit Stuhl ca. 148). Jeder Stellplatz braucht einen eigenen Stuhl (prüft der Smoke-Test). Generator: Objektzeile
+  `chair_spot`. Stadtschloss: Stuhl in der Abstellkammer, Stellplatz in der Bibliothek.
 - **Kuh** (Gag, `cow.gd`, `scenes/cow.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`, nichts im Spielstand):
   liegt und kaut (`assets/outdoor/props/cow_<n>_2x.png` mit `DRAW_SCALE` 1/3 wie die Deko, ca. 100×41 px; Bild 0/1 im Takt
   `CHEW_TIME`, ab und zu Ohr (2) oder Schwanz (3), eigener Zufall), `facing` spiegelt. E im Bereich (Kuh plus `TALK_MARGIN`,
@@ -1215,6 +1222,7 @@ Abspringen oder Aufstehen etwas tut. Ruhiger Raum, Handy nah am Mund, jede Varia
 | `fire_crackle` | brennender Kamin im Raum (Schleife) | leises Holzknistern, loopfähig | 1 | 8,0 bis 10,0 | 3 |
 | `cow_moo` | Kuh antwortet kurz oder wird angesprungen (Kuh-Gag, 22.11.2026) | kurzes Muhen, am liebsten Ralfs eigenes | 2 | 0,5 bis 1,0 | 3 |
 | `cow_moo_long` | Kuh antwortet lang | langes, gemütliches Muuuuh | 1 | 1,5 bis 2,5 | 3 |
+| `chair_unfold` | Klappstuhl aufgestellt (Klappstuhl-Rätsel, 25.11.2026) | Klacken, kurzes Scheppern von Holz und Stoff | 2 | 0,3 bis 0,6 | 1 |
 
 Hinweise für den Bau: Beim Eichhörnchen **nicht** `enemy_stomp` und kein Gegner-`coin_drop` spielen, sondern `squirrel_squeak`
 und `arnold_squirrel_oops` (es ist kein Gegner). `fire_crackle` ist der einzige Dauerton: dafür `AudioManager.play_loop(id)` und
@@ -1748,6 +1756,29 @@ auf dieses Item um. **Symbol (Ralf 22.11.2026): grünes Kreuz, ein Erste-Hilfe-T
 Tests: reine Funktionen für den Stufenwechsel (`eat_step`: 0 → 1 → 2 → pappsatt, Essen in der Pappsatt-Phase abgelehnt), `speed_factor(stage)` (nie unter 1,0),
 Timer-Abbau (2 → 1 → 0, Pappsatt → 0), Leben-Item nur bei fehlendem Leben, Smoke-Test grün.
 
+### Getränke zählen halb (Ergänzung, Entscheidung von Ralf 25.11.2026)
+
+**Problem:** „Du trinkst die Kräuterlimonade“ und dann „pappsatt“ passt nicht. **Entscheidung (Ralf):** ein gemeinsamer Boost-Balken, aber **Getränke geben nur die halbe Wirkung**, und
+**Essen und Trinken haben getrennte Texte**.
+
+1. **Eintrag:** Gegenstände mit `kind = "food"` bekommen das optionale Feld `"drink": true` (jetzt `cola_bottle` und `herb_lemonade`; die Energydrink-Dose bleibt Kuriosität). Optional ein Feld
+   `"portion"` (Standard: Essen 2, Getränk 1), damit ein Energydrink später stärker wirken kann, ohne Code zu ändern.
+2. **Zählung in halben Schritten:** Aus der Stufe wird ein Zähler `boost_points` (0 bis 6). Essen `+PORTION_FOOD := 2`, Getränk `+PORTION_DRINK := 1`. **Stufe = min(`boost_points` / 2, 2)** (ganzzahlig),
+   also Stufe 1 ab 2 Punkten, Stufe 2 ab 4. **Voll (Stuffed) ab 6 Punkten** (drei Essen, sechs Getränke oder gemischt). Ein Happen oder Schluck, der über 6 hinausginge, macht ebenfalls voll.
+   Tempo je Stufe bleibt `BOOST_SPEED_FACTORS`. Reine Funktionen anpassen: `eat_step(points, portion)` (gibt die neuen Punkte zurück, −1 wenn schon voll), `stage_of(points)`,
+   `boost_decay(points)`: Zeit abgelaufen, dann **eine Stufe weniger = 2 Punkte weniger, nicht unter 0** (voll → 0, wie bisher).
+   `boost_duration()` und `reset_boost()` wie bisher, nicht im Spielstand.
+3. **Timer:** Jeder Happen oder Schluck füllt den Timer wie bisher voll (`BOOST_STAGE_TIME`); ein Getränk allein gibt trotzdem nur 1 Punkt (Stufe 0 bleibt 0 bei einem einzelnen Getränk, **erst zwei Getränke bringen Stufe 1**).
+   Dafür **zeigt das HUD den Boost auch bei 1 Punkt** (Balken sichtbar, Pips noch keiner), damit der Spieler sieht, dass es etwas bewirkt hat.
+4. **Texte getrennt** (`castle.pot`, `de.po`, in `item_pickup.gd` nach `drink` auswählen):
+   - Voll durch Essen: „Whoa. I'm stuffed.“ / „Boah, jetzt bin ich aber verdammt satt.“ (wie bisher)
+   - Voll durch ein Getränk: **„Whoa. I'm sloshing.“** / **„Boah, ich gluckere schon.“** (dazu `arnold_burp`, falls vorhanden; fehlt die Datei, bleibt es still)
+   - Abgelehnt (schon voll), Essen: „Nope. Not another bite.“ / „Boah, nee, mehr geht echt nicht rein.“ (wie bisher)
+   - Abgelehnt, Getränk: **„Nope. Not another drop.“** / **„Boah, nee, da passt kein Tropfen mehr rein.“**
+   - HUD-Beschriftung neutral: **„Full“ / „Voll“** statt „Stuffed“ (passt zu Essen und Trinken); in der Doku und im Code darf „stuffed“ als interner Name bleiben.
+5. **Tests:** `eat_step` mit Essen und Getränk (0 → 2 → 4 → voll, 0 → 1 → 2 → … 6 → voll, gemischt 2 + 1 + 1 + 2 = voll), `stage_of`, `boost_decay` (6 → 0, 5 → 3 → 1 → 0, 2 → 0), ein Getränk im vollen Zustand wird abgelehnt und bleibt liegen,
+   Text-Auswahl nach `drink`, Smoke-Test grün. Danach Architektur „Essen = Boost“ und den Absatz „Boost (Essen)“ oben auf Punkte umschreiben.
+
 ## Kuh-Gag: eine liegende Kuh zum Ansprechen (erledigt, 22.11.2026, siehe Architektur „Kuh“)
 
 Eine ruhig liegende, wiederkäuende Kuh als Gag für Höfe und Weiden. **Kein Gegner**, nicht tötbar. Arnold kann sie mit E ansprechen („Moo.“), sie antwortet nur
@@ -1880,6 +1911,51 @@ Kurz, locker, ohne Fachwörter:
 4. **Tests:** reine Funktion für die Halte-Logik (`debug_hold_step(delta)`: unter 2 s nichts, nach 2 s genau ein Umschalten, erst nach Loslassen wieder), `debug_overlay()` ohne und mit Schalter,
    Smoke-Test: im Release-Modus (Simulation: `dev_mode()` gefälscht auf false) ist die Anzeige aus und wird nach dem Schalten an. Dokumentation in der README (Abschnitt für Tester: „F3 zwei Sekunden halten“) und in `README-PLAYER.txt`.
 
+## Klappstuhl-Rätsel: ein Stuhl, der an einer festen Stelle aufgestellt wird (erledigt, 25.11.2026, siehe Architektur „Klappstuhl“)
+
+**Stand nach dem Bau:** Stuhl in der Abstellkammer (`palace_storeroom`, Boden rechts), Stellplatz `ReadingChair` in der Bibliothek
+auf der rechten Holzplattform. Darüber ein Regalbrett genau 128 px höher, das bis ans Dach des Geheimraums reicht (Brett und Dach
+zusammen sind die Bonus-Nische, vier Münzen; ohne Lücke, sonst fiel Arnold dazwischen hinunter). Entscheidung Ralf: Abstellkammer →
+Bibliothek. Die Erreichbarkeit innerhalb eines Raums modelliert der Test nicht allgemein; er prüft die Höhe (Absatz über der Sprunghöhe,
+nichts Niedrigeres im Umkreis von 160 px) und spielt den Sprung in der Bibliothek mit und ohne Stuhl nach.
+
+
+**Idee:** Arnold findet einen zugeklappten Klappstuhl. An einer festen Stelle, wo er einen Absatz nicht erreicht, drückt er E, klappt den Stuhl auf und stellt ihn hin. Er steht dort
+für immer. Auf dem Stuhl kommt Arnold auf die Ebene, die er sonst nicht erreicht. Ein kleines Rätsel, kein großes System.
+
+**Entscheidungen (Ralf):** Fester Stellplatz (nicht frei platzierbar), einmalig und dauerhaft (der Stuhl kommt nicht wieder ins Inventar), **kein Sitzen** auf dem Stuhl (vielleicht später),
+der Spieler merkt selbst „hier komme ich nicht hoch“, und **wenn der Stuhl im Gepäck ist, erscheint an der Stelle der Hinweis „Stuhl aufstellen“**. Es darf mehrere Stellplätze im Spiel geben,
+aber jeder braucht einen **eigenen Stuhl** (nicht erneut aufheben).
+
+**Bilder (liegen vor):** `assets/items/folding_chair_64.png`/`_32.png` (zugeklappt), `assets/props/folding_chair_open.png` (48×72) und `folding_chair_open_2x.png` (96×144, Füße = untere Mitte,
+wird wie die übrigen Props mit halber Größe gezeichnet). Skripte `tools/art/draw_items.py` (Funktion `folding_chair`) und `tools/art/draw_folding_chair.py`. Nicht neu zeichnen.
+
+**Technik (nach dem Werkzeug-Prinzip, siehe Architektur „Werkzeuge“):**
+1. **Gegenstand** `folding_chair` in `GameState.ITEMS`: `kind = "tool"`, `consumed = true`; Titel „Folding Chair“, Text „Currently a stick. Potentially a chair.“, `fit`-Text „You unfold the chair. Somebody had to.“
+   (Deutsch in `de.po`: „Klappstuhl“, „Im Moment ein Stock. Eventuell ein Stuhl.“, „Du klappst den Stuhl auf. Einer muss es ja tun.“; Artikel-Felder wie bei den anderen Gegenständen). Ralf liest die Texte gegen.
+2. **Stellplatz** `scripts/chair_spot.gd` + `scenes/chair_spot.tscn` (Ursprung: Boden, Mitte des Stuhls; `@export var spot_width := 64`; id wie bei den anderen Stellen `<room_id>/<Name>`):
+   - `Area2D` über die Breite plus ca. 24 px Rand; unsichtbar und ohne Wirkung, solange der Stuhl nicht im Inventar ist und nicht aufgestellt wurde.
+   - Ist der Stuhl im Gepäck und Arnold im Bereich: Hinweis **„E: Stuhl aufstellen“** (`tr("E: Unfold chair")`, im Stil der anderen Hinweise, oder wenn die anderen keinen zeigen, ein kurzer Toast beim Betreten, einmal pro Betreten).
+   - E: `GameState.use_item("folding_chair", place_id)` (Stuhl verlässt das Inventar, die Stelle steht in `fitted`), `fit`-Text als `player.say`, Sound `chair_unfold`, der Stuhl **erscheint** mit einem kleinen Auf-Effekt
+     (Skalierung 0,6 → 1,0 in ca. 0,25 s mit leichtem Überschwingen, Füße bleiben am Boden). Keine neue Arnold-Pose nötig.
+   - Beim Laden oder erneuten Betreten des Raums steht der Stuhl sofort da (aus `GameState.is_fitted(place_id)`), ohne Effekt und ohne Ton.
+3. **Kollision:** `StaticBody2D` mit einer **One-Way-Plattform** (`one_way_collision = true`), Rechteck ca. 44 px breit, 4 px hoch, Oberkante **40 px über dem Boden** (Sitzfläche des Bildes, Füße = Ursprung).
+   Von unten durchspringbar, oben steht Arnold. Kein Hindernis seitlich (Arnold läuft am Stuhl vorbei und kann sich nicht darin verfangen). Steht Arnold beim Aufstellen im Bereich, ist das kein Problem (One-Way).
+4. **Höhe:** Arnolds Sprung ist ca. 108 px hoch (`JUMP_VELOCITY` −520, `GRAVITY` 1250), Sitzfläche 40 px: mit Stuhl reicht Arnold also ca. 145 px (Absprung auf der Sitzfläche). Der **Absatz**, den der Stuhl erreichbar
+   macht, soll **ca. 120 bis 140 px** über dem Boden liegen (ohne Stuhl nicht erreichbar, mit Stuhl sicher erreichbar), und der Stuhl steht **unter dem Absatz oder davor**, so dass der Sprung vom Stuhl auf den Absatz machbar ist.
+   Der Absatz darf keine Wand sein, die man auch ohne Stuhl irgendwie hochkommt, und es darf kein Leiter- oder Seilweg daneben geben.
+5. **Raumbau:** `tools/build_rooms.gd` und die Rauminhalte kennen `chair_spot` als Instanz (wie Hebel, Kamin). Im Erreichbarkeitstest (Smoke-Test) gilt: Ein Absatz hinter einem Stellplatz zählt erst als erreichbar, wenn der Stuhl
+   beschaffbar ist (der Stuhl selbst liegt **ohne** den Absatz erreichbar, sonst Fehler), und **ohne Stuhl nicht erreichbar** ist (Höhe über der Sprunghöhe, sonst Fehler, damit der Stuhl nicht überflüssig ist).
+6. **Sound:** `chair_unfold` (Klacken, kurzes Scheppern) in `assets/audio/SOUNDS.md` (Liste der Soundeffekte) und als hässlicher Platzhalter über `tools/make_placeholder_sounds.gd`; Ralf ersetzt ihn später.
+
+**Erster Einsatz im Stadtschloss (Vorschlag, Ralf nimmt ab):** Der Stuhl liegt irgendwo auffindbar und **nicht hinter dem Absatz** (z. B. im Gebäude abseits des Pflichtwegs), der Absatz führt in eine kleine **Bonus-Nische**
+(Münzen oder eine Kuriosität, **kein Pflichtweg**, nie ein Schlüssel), damit niemand festhängt. Claude Code schlägt Raum und Stelle vor und fragt Ralf vor dem Bau (Raum, Höhe, Fundort), weil das den Raumplan berührt.
+
+**Tests:** Hinweis nur mit Stuhl im Inventar, `use_item` verbraucht den Stuhl und merkt die Stelle, Speichern und Laden stellt den Stuhl wieder hin, die Plattform ist One-Way (von unten durch, von oben tragend),
+Erreichbarkeit wie in Punkt 5, Smoke-Test grün. Danach den Raum einmal von Hand durchspielen.
+
+**Nicht Teil dieses Auftrags:** Sitzen auf dem Stuhl, Stuhl wieder aufheben, frei platzierbare Stühle.
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
 **Höhere Priorität als die Gegenstände unten: Außenbereich** (Muster-Hof ist gebaut, offen bleibt die Übernahme ins Stadtschloss). Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
@@ -1957,6 +2033,8 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 12. ~~**Titel-Schriftzug und „GAME OVER“ als Overlay**~~ Erledigt. Offen: endgültiger Spielname, eigene Schrift.
 13. ~~**Export: portable Windows-ZIP für Beta-Tests**~~ Erledigt (`tools/export.ps1`, siehe Abschnitt „Export“). Offen: Kontakt in `tools/export/README-PLAYER.txt` eintragen (`<contact>`).
 14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
+15. ~~**Klappstuhl-Rätsel**~~ Erledigt (Abstellkammer → Bibliothek).
+16. **Getränke zählen halb** (siehe „Boost-Essen und Leben-Item“, Unterabschnitt „Getränke zählen halb“): kleine Änderung an der Boost-Logik und den Texten, vor dem Beta-Export sinnvoll.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

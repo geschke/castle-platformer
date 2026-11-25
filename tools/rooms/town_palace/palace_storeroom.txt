@@ -32,3 +32,4 @@ spawn from_gallery at=37,19
 enemy StoreroomWalker1 walker at=5,19 direction=1
 enemy StoreroomSpider spider at=27,1 drop=560 wait_top=1.6 wait_bottom=0.8
 item FuelCan at=13,17 id=fuel_can
+item FoldingChair at=28,19 id=folding_chair

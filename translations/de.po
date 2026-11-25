@@ -766,3 +766,17 @@ msgstr "Schmeckt nach Wiese. Einer sprudelnden."
 
 msgid "You drink the herbal lemonade."
 msgstr "Du trinkst die Kräuterlimonade."
+
+# --- Klappstuhl (chair_spot.gd) ---
+
+msgid "Folding Chair"
+msgstr "Klappstuhl"
+
+msgid "Currently a stick. Potentially a chair."
+msgstr "Im Moment ein Stock. Eventuell ein Stuhl."
+
+msgid "You unfold the chair. Somebody had to."
+msgstr "Du klappst den Stuhl auf. Einer muss es ja tun."
+
+msgid "E: Unfold chair"
+msgstr "E: Stuhl aufstellen"

@@ -514,10 +514,26 @@ def herb_lemonade(a):
         a.paint(a.circle((x, y), 0.9), (255, 240, 170), 0.8)
 
 
+def folding_chair(a):
+    """Folded camping chair: two wooden frames pressed together with the striped canvas between, strap in the middle.
+    Neutral on purpose (wood and green canvas), no brand look."""
+    wood = mat((176, 120, 66))
+    canvas = mat((96, 140, 92))
+    a.add(a.poly([(21, 56), (43, 56), (39, 10), (25, 10)]), mat((86, 118, 82)), outline=True)       # canvas bundle behind
+    for x0 in (26.5, 32, 37.5):                                                                      # canvas stripes
+        a.paint(a.strip([(x0 - 1.5, 55), (x0 + 0.5 - 1.5 * 0.4, 12)], 2.2, False), (232, 224, 190), 0.9)
+    a.add(a.strip([(21, 58), (27, 8)], 4.6), wood)                                                  # left frame
+    a.add(a.strip([(43, 58), (37, 8)], 4.6), wood)                                                  # right frame
+    a.add(a.strip([(25, 24), (39, 24)], 3.2, False), mat((200, 160, 90)))                            # cross brace
+    a.add(a.rrect(19, 33, 26, 7, 2), mat((120, 70, 44)))                                             # strap
+    a.add(a.rrect(29.5, 31.5, 5, 10, 1.4), mat((226, 190, 90)))                                      # buckle
+    a.paint(a.rrect(31, 33.4, 2, 6, 0.6), mat((70, 50, 40)))
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
-                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade)}
+                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair)}
 
 
 def main(out_dir, ids):

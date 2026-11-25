@@ -39,6 +39,7 @@ const SOUNDS := {
 	"lighter_click": ["steps", 2500, 2500, 0.5],
 	"fire_burst": ["noise", 0, 0, 0.7],
 	"treasure_get": ["beeps", 523, 1046, 3.0],
+	"chair_unfold": ["steps", 700, 400, 0.4],
 }
 
 
