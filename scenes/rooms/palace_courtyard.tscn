@@ -151,7 +151,7 @@ collision_mask = 2
 script = ExtResource("12_hac3m")
 
 [node name="Firewood" type="Area2D" parent="Items" unique_id=1356513041 instance=ExtResource("13_l3c5o")]
-position = Vector2(400, 592)
+position = Vector2(432, 592)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("14_5m50u")

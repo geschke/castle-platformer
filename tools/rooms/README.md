@@ -13,6 +13,9 @@ Nach dem Bauen ist die `.tscn` die Quelle der Wahrheit, im Godot-Editor nachbear
 
 Ablage: `tools/rooms/<building>/<room_id>.txt`, der Dateiname ist die `room_id`, der Ordner das Gebäude.
 
+**Regel:** Schlüssel, Gegenstände, Rüstung und Schatz mindestens 6 Kacheln waagerecht von jedem Spawn weg, wenn sie auf
+derselben Höhe liegen (weniger als 3 Kacheln darüber oder darunter, auch oben auf einem Block, über den man springt). Münzen sind ausgenommen. Der Smoke-Test prüft es.
+
 ## Aufbau
 
 ```

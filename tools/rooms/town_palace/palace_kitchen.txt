@@ -37,4 +37,4 @@ item Lantern at=36,14 id=lantern
 enemy KitchenWalker1 walker at=20,19 direction=-1
 enemy KitchenWalker2 walker at=16,16 direction=1
 item Crisps at=21,13 id=chips_bag
-item Lighter at=30,17 id=lighter
+item Lighter at=24,16 id=lighter

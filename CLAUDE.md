@@ -169,7 +169,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`fire_burst_*`, einmal) und danach Flammen-Schleife und additiver Schein (`fire_glow.png`). Entscheidung als reine
   Funktion `interact_result()`. Bilder in `assets/props/`. Testraum `test_hearth` (#97, Tür
   „Fireplace“ rechts in `test_ramp`). Stadtschloss (22.11.2026): Kamin im Arbeitszimmer, Holz im Schlosshof neben dem
-  Holzstapel, Feuerzeug in der Küche auf dem Steinblock, Benzin in der Abstellkammer auf einem Kistenstapel (vier Räume,
+  Holzstapel, Feuerzeug in der Küche auf der Holzplattform neben dem Sandwich, Benzin in der Abstellkammer auf einem Kistenstapel (vier Räume,
   prüft der Smoke-Test).
 - **Eichhörnchen** (Gag, `squirrel.gd`, `scenes/squirrel.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`):
   sitzt (`facing`, Bilder `squirrel_idle_*`), rennt weg, wenn Arnold näher als `flee_distance` kommt (bis `flee_run`,
@@ -364,6 +364,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `room._ready()` legt außerdem eine Schattenebene `Shadow` (`tile_shadow.gd`, nur zur Laufzeit) zwischen
   Hintergrund und Kacheln. Alle Räume des Stadtschlosses sind gekachelt,
   nur die Testräume nutzen noch Greybox-Blöcke (`Block`, Rechtecke per `_draw`).
+- **Abstand von Gegenständen zum Eingang** (Regel für alle Räume, Ralf 24.11.2026): Schlüssel, Gegenstände, Rüstung und
+  Schatz liegen mindestens `MIN_PICKUP_DISTANCE` (192 px = 6 Kacheln, `room.gd`) waagerecht von jedem Spawn entfernt, sonst
+  läuft Arnold hinein und hat sie eingesammelt, bevor man sie gesehen hat. Ausgenommen: Münzen und alles, was mindestens
+  `PICKUP_PATH_HEIGHT` (96 px = 3 Kacheln) über oder unter dem Spawn liegt (nicht auf dem Laufweg; ein 2 Kacheln hoher Block, über den man springt, zählt noch als Weg). Der Smoke-Test prüft es (ohne Testräume).
 - **Raumgenerator:** `godot --headless --path . -s tools/build_rooms.gd` baut aus Textskizzen
   `tools/rooms/<building>/<room_id>.txt` die `.tscn` (Logik in `tools/room_builder.gd`, Format in
   `tools/rooms/README.md`). Überschreibt nie, außer `-- --replace <room_id>` für genau einen Raum. Danach ist die

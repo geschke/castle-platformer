@@ -30,7 +30,7 @@ dark: true
 stairs ToKitchen at=4,19 kind=up target=palace_kitchen/from_cellar label="Kitchen"
 door ToWineCellar at=37,19 target=palace_wine_cellar/from_cellar label="Wine Cellar"
 key RedKey at=37,11 color=red
-item Pie at=32,19 id=pie
+item Pie at=29,19 id=pie
 item SaltShaker at=32,11 id=salt_shaker
 spawn from_kitchen at=7,19
 spawn from_wine_cellar at=35,19

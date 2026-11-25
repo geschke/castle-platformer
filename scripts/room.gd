@@ -46,6 +46,12 @@ const MIN_ENEMY_DISTANCE := 256.0
 ## Fixed enemies (spider) never come toward Arnold, so they only must not hang right above
 ## the entry point.
 const MIN_FIXED_ENEMY_DISTANCE := 96.0
+## Rule for room design (checked by the smoke test, not used in the game): keys, items, armor and
+## the treasure lie at least this far (horizontally) from every entry point, unless they are clearly
+## above or below Arnold's path (PICKUP_PATH_HEIGHT). Otherwise he runs in and has picked them up
+## before he even saw them. Coins are exempt.
+const MIN_PICKUP_DISTANCE := 192.0
+const PICKUP_PATH_HEIGHT := 96.0
 const COIN_SCENE := preload("res://scenes/coin.tscn")
 const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
 const TILESET_PATH := "res://assets/tiles/castle_tileset_%s.tres"

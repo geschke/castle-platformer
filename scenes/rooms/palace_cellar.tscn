@@ -120,7 +120,7 @@ collision_mask = 2
 script = ExtResource("13_gi8f6")
 
 [node name="Pie" type="Area2D" parent="Items" unique_id=291831431 instance=ExtResource("14_cpfqg")]
-position = Vector2(1040, 624)
+position = Vector2(944, 624)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("15_58ewl")

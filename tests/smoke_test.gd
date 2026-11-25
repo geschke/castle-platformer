@@ -1777,6 +1777,22 @@ func test_palace() -> void:
 				crowded.append("%s/%s" % [id, m.name])
 	check(crowded.is_empty(), "from every entrance at least one enemy slot can be rolled %s" % [crowded])
 
+	print("== Rooms: things to pick up lie away from the entrances")
+	var room_rules: Script = load("res://scripts/room.gd")
+	var too_close := []
+	for id in rooms:
+		if rooms[id].building == "test" or rooms[id].get_node_or_null("Spawns") == null:
+			continue
+		for script_name in ["key_pickup.gd", "item_pickup.gd", "armor_pickup.gd", "treasure.gd"]:
+			for p in nodes_with_script(rooms[id], script_name):
+				var at: Vector2 = p.position + p.get_parent().position  # rooms are not in the tree here
+				for m in rooms[id].get_node("Spawns").get_children():
+					if absf(at.x - m.position.x) < room_rules.MIN_PICKUP_DISTANCE \
+							and absf(at.y - m.position.y) < room_rules.PICKUP_PATH_HEIGHT:
+						too_close.append("%s/%s (%s)" % [id, p.name, m.name])
+	check(too_close.is_empty(), "nothing lies within %d px of an entrance on Arnold's path %s"
+			% [room_rules.MIN_PICKUP_DISTANCE, too_close])
+
 	print("== Town palace: wall tones by floor")
 	var tones_ok := true
 	for id in rooms:
