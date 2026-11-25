@@ -64,6 +64,8 @@ const KEY_PHRASES := {
 ## `if GameState.has_item("crank")` in the lever.
 ## Optional fields:
 ##   eat:      food only, message when eaten
+##   drink:    food only, true = a drink (half the boost, own messages)
+##   portion:  food only, boost points (default PORTION_FOOD, drinks PORTION_DRINK)
 ##   heal:     heal only, message when used ("+1 life" is added)
 ##   missing:  tool, message at the place that needs it while you don't have it
 ##   fit:      tool, message when it is used there
@@ -78,13 +80,13 @@ const ITEMS := {
 	"chicken_leg": {"title": "Chicken Leg", "text": "The rest of the chicken is not your business.",
 			"kind": "food", "eat": "You eat the chicken leg."},
 	"cola_bottle": {"title": "Cola", "text": "Fizzy, brown and suspiciously modern.", "kind": "food",
-			"eat": "You drink the cola."},
+			"eat": "You drink the cola.", "drink": true},
 	"chips_bag": {"title": "Crisps", "text": "Still crunchy. Somehow.", "kind": "food",
 			"eat": "You eat the crisps."},
 	"gummy_bears": {"title": "Gummy Bears", "text": "Chewy. Vaguely bear-shaped.", "kind": "food",
 			"eat": "You eat the gummy bears."},
 	"herb_lemonade": {"title": "Herbal Lemonade", "text": "Tastes like a meadow. A fizzy one.", "kind": "food",
-			"eat": "You drink the herbal lemonade."},
+			"eat": "You drink the herbal lemonade.", "drink": true},
 	# Heal: a life back when one is missing, otherwise it stays where it is.
 	"first_aid_kit": {"title": "First Aid Kit", "text": "Plasters, a bandage and a note saying: be more careful.",
 			"kind": "heal", "heal": "You patch yourself up."},
@@ -279,41 +281,59 @@ func gain_life() -> bool:
 
 
 # --- Boost (food) -------------------------------------------------------------
-# Eating makes Arnold faster for a while: stage 1, stage 2, then stuffed (normal speed, no more
-# food for STUFFED_TIME). Each bite fills the timer; when it runs out he drops one stage.
+# Eating makes Arnold faster for a while. Counted in boost points: food gives PORTION_FOOD (2),
+# a drink PORTION_DRINK (1). Stage = points / 2 (at most 2); at BOOST_FULL points he is full
+# ("stuffed": normal speed, no more food or drink for STUFFED_TIME). Each bite or sip fills the
+# timer; when it runs out he drops one stage (2 points).
 # Only walking and climbing get faster, never slower than normal; jumps and fall damage stay.
 # Not part of the save game: after loading he is normal.
 
 const BOOST_SPEED_FACTORS := [1.0, 1.1, 1.2]   # walking speed per stage (0 = normal)
 const BOOST_CLIMB_FACTORS := [1.0, 1.1, 1.2]   # ladder and rope speed per stage
 const BOOST_STAGE_TIME := 60.0   # seconds per boost stage
-const STUFFED_TIME := 30.0       # seconds stuffed
-const BOOST_STUFFED := 3         # the stage value for "stuffed"
+const STUFFED_TIME := 30.0       # seconds full
+const BOOST_STUFFED := 3         # the stage value for "full"
+const PORTION_FOOD := 2          # boost points of a bite
+const PORTION_DRINK := 1         # boost points of a drink
+const POINTS_PER_STAGE := 2
+const BOOST_FULL := 6            # points: full
 
-var boost_stage: int = 0         # 0 normal, 1 and 2 boost, BOOST_STUFFED
+var boost_points: int = 0        # 0 .. BOOST_FULL
 var boost_time: float = 0.0      # seconds left in this stage
+## 0 normal, 1 and 2 boost, BOOST_STUFFED (derived from boost_points).
+var boost_stage: int:
+	get:
+		return stage_of(boost_points)
 
 
-## The stage after a bite (pure): 0 -> 1 -> 2 -> stuffed; -1 = refused (already stuffed).
-static func eat_step(stage: int) -> int:
-	if stage == BOOST_STUFFED:
+## The stage of some boost points (pure): points / 2, at most 2; BOOST_STUFFED when full.
+static func stage_of(points: int) -> int:
+	if points >= BOOST_FULL:
+		return BOOST_STUFFED
+	return clampi(floori(points / float(POINTS_PER_STAGE)), 0, 2)
+
+
+## The points after a bite or sip of `portion` points (pure); full at BOOST_FULL (also when it
+## would go beyond); -1 = refused (already full).
+static func eat_step(points: int, portion: int = PORTION_FOOD) -> int:
+	if points >= BOOST_FULL:
 		return -1
-	return stage + 1 if stage < 2 else BOOST_STUFFED
+	return mini(points + maxi(portion, 0), BOOST_FULL)
 
 
-## The stage when the timer runs out (pure): 2 -> 1 -> 0, stuffed -> 0.
-static func boost_decay(stage: int) -> int:
-	return 0 if stage == BOOST_STUFFED else maxi(stage - 1, 0)
+## The points when the timer runs out (pure): one stage (2 points) down, full -> 0.
+static func boost_decay(points: int) -> int:
+	return 0 if points >= BOOST_FULL else maxi(points - POINTS_PER_STAGE, 0)
 
 
-## Seconds a stage lasts (pure).
-static func boost_duration(stage: int) -> float:
-	if stage == BOOST_STUFFED:
+## Seconds the boost lasts at these points (pure); a single sip (1 point) runs too.
+static func boost_duration(points: int) -> float:
+	if points >= BOOST_FULL:
 		return STUFFED_TIME
-	return BOOST_STAGE_TIME if stage > 0 else 0.0
+	return BOOST_STAGE_TIME if points > 0 else 0.0
 
 
-## Walking speed factor of a stage (pure), never below 1.0; stuffed is normal.
+## Walking speed factor of a stage (pure), never below 1.0; full is normal.
 static func speed_factor(stage: int) -> float:
 	return maxf(BOOST_SPEED_FACTORS[stage], 1.0) if stage >= 0 and stage < BOOST_SPEED_FACTORS.size() else 1.0
 
@@ -332,37 +352,47 @@ func climb_speed_factor() -> float:
 
 
 func is_stuffed() -> bool:
-	return boost_stage == BOOST_STUFFED
+	return boost_points >= BOOST_FULL
 
 
-## A bite. False while stuffed (the food stays where it is).
-func eat() -> bool:
-	var next := eat_step(boost_stage)
+## True for a drink (food with "drink": true).
+func is_drink(id: String) -> bool:
+	return bool(ITEMS.get(id, {}).get("drink", false))
+
+
+## Boost points of a food or drink.
+func item_portion(id: String) -> int:
+	return int(ITEMS.get(id, {}).get("portion", PORTION_DRINK if is_drink(id) else PORTION_FOOD))
+
+
+## A bite or sip. False while full (the food stays where it is).
+func eat(portion: int = PORTION_FOOD) -> bool:
+	var next := eat_step(boost_points, portion)
 	if next < 0:
 		return false
-	boost_stage = next
+	boost_points = next
 	boost_time = boost_duration(next)
 	return true
 
 
 ## Runs the boost timer (main, only while the game runs).
 func tick_boost(delta: float) -> void:
-	if boost_stage == 0:
+	if boost_points == 0:
 		return
 	boost_time -= delta
 	if boost_time <= 0.0:
-		boost_stage = boost_decay(boost_stage)
-		boost_time = boost_duration(boost_stage)
+		boost_points = boost_decay(boost_points)
+		boost_time = boost_duration(boost_points)
 
 
 ## Share of the stage time left, 1.0 = just eaten (HUD bar).
 func boost_share() -> float:
-	var d := boost_duration(boost_stage)
+	var d := boost_duration(boost_points)
 	return clampf(boost_time / d, 0.0, 1.0) if d > 0.0 else 0.0
 
 
 func reset_boost() -> void:
-	boost_stage = 0
+	boost_points = 0
 	boost_time = 0.0
 
 

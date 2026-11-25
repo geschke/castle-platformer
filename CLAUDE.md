@@ -124,13 +124,17 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Filter nearest; ohne Bild ein Säckchen) nutzen Raum, HUD und Inventar gemeinsam. Der Smoke-Test prüft, dass jeder
   Gegenstand außer `test_item` beide Bilder hat. `test_item` liegt in `test_mechanics`.
 - **Essen = Boost** (`kind = food`, `eat`-Text in `ITEMS`, in allen Modi): `item_pickup.gd` isst sofort
-  (`GameState.eat()`), erst dann gilt es als eingesammelt. Stufen in `GameState` (nicht im Spielstand, `reset_boost()` bei
-  `reset()`/`from_dict()`): 0 normal, 1 und 2 schneller (`BOOST_SPEED_FACTORS`, Klettern `BOOST_CLIMB_FACTORS`, nie unter 1,0),
-  dritter Happen `BOOST_STUFFED` („Whoa. I'm stuffed.“, normales Tempo, `STUFFED_TIME` 30 s, Essen bleibt liegen: „Nope. Not
-  another bite.“). Jeder Happen füllt den Timer (`BOOST_STAGE_TIME` 60 s), abgelaufen eine Stufe tiefer. Reine Funktionen
-  `eat_step()`, `boost_decay()`, `boost_duration()`, `speed_factor()`, `climb_factor()`; `main._physics_process` ruft
-  `tick_boost()` nur im laufenden Spiel. Sprung und Fallschaden bleiben. Wirkt in `player.gd` (`walk_factor()`,
-  `climb_speed_factor()`). HUD unter der Statuszeile: „Boost“ mit zwei Pips und grünem Balken, „Stuffed“ mit orangem Balken.
+  (`GameState.eat(portion)`), erst dann gilt es als eingesammelt. Gezählt in **Punkten** `boost_points` (0 bis `BOOST_FULL` 6,
+  nicht im Spielstand, `reset_boost()` bei `reset()`/`from_dict()`): Essen `PORTION_FOOD` 2, Getränk (`"drink": true`, Cola und
+  Kräuterlimonade) `PORTION_DRINK` 1, optional `"portion"` im Eintrag (`item_portion()`, `is_drink()`). Stufe = Punkte / 2, höchstens 2
+  (`stage_of()`, abgeleitet als `boost_stage`), schneller über `BOOST_SPEED_FACTORS`, Klettern `BOOST_CLIMB_FACTORS`, nie unter 1,0.
+  Ab 6 Punkten voll (`BOOST_STUFFED`, normales Tempo, `STUFFED_TIME` 30 s, Essen und Trinken bleiben liegen). Sprüche getrennt
+  (`item_pickup.full_text(drink, refused)`): „Whoa. I'm stuffed.“ / „Whoa. I'm sloshing.“, abgelehnt „Nope. Not another bite.“ /
+  „Nope. Not another drop.“. Jeder Happen oder Schluck füllt den Timer (`BOOST_STAGE_TIME` 60 s, auch bei 1 Punkt), abgelaufen eine
+  Stufe (2 Punkte) tiefer, voll → 0. Reine Funktionen `eat_step(points, portion)`, `stage_of()`, `boost_decay()`, `boost_duration()`,
+  `speed_factor()`, `climb_factor()`; `main._physics_process` ruft `tick_boost()` nur im laufenden Spiel. Sprung und Fallschaden
+  bleiben. Wirkt in `player.gd` (`walk_factor()`, `climb_speed_factor()`). HUD unter der Statuszeile (ab 1 Punkt): „Boost“ mit zwei
+  Pips und grünem Balken, „Full“ (deutsch „Voll“) mit orangem Balken.
   Stadtschloss: Pastete im Keller und Tresorraum, Hähnchenkeule im Turm, Chips in der Küche, Cola im Arbeitszimmer,
   Gummibärchen in der Galerie, Kräuterlimonade im Ballsaal (die Energydrink-Dose bleibt Kuriosität, Ralf 22.11.2026).
 - **Erste-Hilfe-Täschchen** (`first_aid_kit`, `kind = heal`, `heal`-Text): gibt ein Leben zurück, wenn eines fehlt
@@ -1727,7 +1731,8 @@ Essen gibt künftig **keine Leben** mehr, sondern einen zeitlich begrenzten **Te
 Leben auffüllen übernimmt ein **eigenes Item** (siehe unten). Der Umbau macht beides zusammen. Die Zahlen sind Startwerte und werden
 beim Spielen getunt (Konstanten oben im Skript).
 
-**Boost (Essen):**
+**Boost (Essen):** (Stand seit 25.11.2026: gezählt in Punkten, Essen 2, Getränk 1, voll ab 6, siehe „Getränke zählen halb“ unten und
+Architektur „Essen = Boost“; die Stufen unten gelten für Essen.)
 - Zustände: **Normal** (Stufe 0, nichts gegessen), **Boost Stufe 1**, **Boost Stufe 2** (Maximum) und **Pappsatt**.
 - Erster Happen: Stufe 1, zweiter: Stufe 2 (`BOOST_SPEED_FACTORS := [1.0, 1.1, 1.2]`, also etwa +10 % und +20 % Lauftempo, spürbar, kein Sprint).
   **Dritter Happen: Arnold ist pappsatt**: Tempo zurück auf normal (Faktor 1,0), Sprechblase „Whoa. I'm stuffed.“ (DE „Boah, jetzt bin ich aber verdammt satt.“).
@@ -1756,7 +1761,7 @@ auf dieses Item um. **Symbol (Ralf 22.11.2026): grünes Kreuz, ein Erste-Hilfe-T
 Tests: reine Funktionen für den Stufenwechsel (`eat_step`: 0 → 1 → 2 → pappsatt, Essen in der Pappsatt-Phase abgelehnt), `speed_factor(stage)` (nie unter 1,0),
 Timer-Abbau (2 → 1 → 0, Pappsatt → 0), Leben-Item nur bei fehlendem Leben, Smoke-Test grün.
 
-### Getränke zählen halb (Ergänzung, Entscheidung von Ralf 25.11.2026)
+### Getränke zählen halb (erledigt, 25.11.2026, Entscheidung von Ralf; siehe Architektur „Essen = Boost“)
 
 **Problem:** „Du trinkst die Kräuterlimonade“ und dann „pappsatt“ passt nicht. **Entscheidung (Ralf):** ein gemeinsamer Boost-Balken, aber **Getränke geben nur die halbe Wirkung**, und
 **Essen und Trinken haben getrennte Texte**.
@@ -2034,7 +2039,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 13. ~~**Export: portable Windows-ZIP für Beta-Tests**~~ Erledigt (`tools/export.ps1`, siehe Abschnitt „Export“). Offen: Kontakt in `tools/export/README-PLAYER.txt` eintragen (`<contact>`).
 14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
 15. ~~**Klappstuhl-Rätsel**~~ Erledigt (Abstellkammer → Bibliothek).
-16. **Getränke zählen halb** (siehe „Boost-Essen und Leben-Item“, Unterabschnitt „Getränke zählen halb“): kleine Änderung an der Boost-Logik und den Texten, vor dem Beta-Export sinnvoll.
+16. ~~**Getränke zählen halb**~~ Erledigt (Punkte statt Stufen, eigene Sprüche fürs Trinken, HUD „Full“/„Voll“).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

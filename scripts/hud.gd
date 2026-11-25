@@ -5,7 +5,7 @@ extends CanvasLayer
 const KeyPickup := preload("res://scripts/key_pickup.gd")
 const COIN_ICON := preload("res://assets/items/coin_0_2x.png")
 const COIN_ICON_SIZE := Vector2(16, 16)
-# Boost display below the stats: "Boost" with two pips and a bar, "Stuffed" with an orange bar.
+# Boost display below the stats: "Boost" with two pips and a bar, "Full" with an orange bar.
 const BOOST_COLOR := Color(0.45, 0.85, 0.35)
 const STUFFED_COLOR := Color(1.0, 0.6, 0.2)
 const BOOST_BAR := Vector2(96, 8)
@@ -120,14 +120,14 @@ func _process(_delta: float) -> void:
 	if _dev_label.visible:
 		_dev_label.text = debug_text(_room_line, ProjectSettings.get_setting("application/config/version", ""),
 				_player_position(), Engine.get_frames_per_second())
-	var stage: int = GameState.boost_stage
-	_boost_box.visible = stage != 0
-	if stage != 0:
-		_boost_label.text = tr("Stuffed") if GameState.is_stuffed() else tr("Boost")
+	var points: int = GameState.boost_points
+	_boost_box.visible = points != 0   # a single drink (no stage yet) shows the bar, too
+	if points != 0:
+		_boost_label.text = tr("Full") if GameState.is_stuffed() else tr("Boost")
 		_boost_meter.queue_redraw()
 
 
-## Pips (boost stages) and the bar of the time left; stuffed: only an orange bar.
+## Pips (boost stages) and the bar of the time left; full: only an orange bar.
 func _draw_boost() -> void:
 	var stuffed: bool = GameState.is_stuffed()
 	var color := STUFFED_COLOR if stuffed else BOOST_COLOR

@@ -748,10 +748,16 @@ msgstr ""
 msgid "Nope. Not another bite."
 msgstr ""
 
+msgid "Whoa. I'm sloshing."
+msgstr ""
+
+msgid "Nope. Not another drop."
+msgstr ""
+
 msgid "Boost"
 msgstr ""
 
-msgid "Stuffed"
+msgid "Full"
 msgstr ""
 
 msgid "Herbal Lemonade"

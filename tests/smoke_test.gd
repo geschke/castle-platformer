@@ -2082,17 +2082,39 @@ func test_food(player: CharacterBody2D) -> void:
 	print("== Boost food (pure functions)")
 	var gs: Node = game_state
 	var stuffed: int = gs.BOOST_STUFFED
-	check(gs.eat_step(0) == 1 and gs.eat_step(1) == 2 and gs.eat_step(2) == stuffed and gs.eat_step(stuffed) == -1,
-			"bites: 0 -> 1 -> 2 -> stuffed, refused while stuffed")
-	check(gs.boost_decay(2) == 1 and gs.boost_decay(1) == 0 and gs.boost_decay(0) == 0 and gs.boost_decay(stuffed) == 0,
-			"timer runs out: 2 -> 1 -> 0, stuffed -> 0")
+	var food: int = gs.PORTION_FOOD
+	var drink: int = gs.PORTION_DRINK
+	var full: int = gs.BOOST_FULL
+	check(food == 2 and drink == 1 and full == 6, "food 2 points, drink 1, full at 6")
+	check(gs.eat_step(0, food) == 2 and gs.eat_step(2, food) == 4 and gs.eat_step(4, food) == full
+			and gs.eat_step(full, food) == -1, "bites: 0 -> 2 -> 4 -> full, refused while full")
+	var sips: Array = []
+	var p := 0
+	while p >= 0 and sips.size() < 10:
+		p = gs.eat_step(p, drink)
+		sips.append(p)
+	check(sips == [1, 2, 3, 4, 5, 6, -1], "sips: 0 -> 1 -> ... -> 6 = full, then refused (%s)" % [sips])
+	check(gs.eat_step(gs.eat_step(gs.eat_step(2, drink), drink), food) == full and gs.eat_step(5, food) == full,
+			"mixed: 2 + 1 + 1 + 2 = full; a bite beyond 6 makes full, too")
+	check(gs.stage_of(0) == 0 and gs.stage_of(1) == 0 and gs.stage_of(2) == 1 and gs.stage_of(3) == 1
+			and gs.stage_of(4) == 2 and gs.stage_of(5) == 2 and gs.stage_of(6) == stuffed, "stage = points / 2, full at 6")
+	check(gs.boost_decay(6) == 0 and gs.boost_decay(5) == 3 and gs.boost_decay(3) == 1 and gs.boost_decay(1) == 0
+			and gs.boost_decay(2) == 0 and gs.boost_decay(0) == 0, "timer runs out: one stage (2 points) down, full -> 0")
+	check(gs.boost_duration(1) == gs.BOOST_STAGE_TIME, "a single sip runs the timer, too")
+	check(gs.is_drink("cola_bottle") and gs.is_drink("herb_lemonade") and not gs.is_drink("pie")
+			and not gs.is_drink("energy_drink_can"), "cola and lemonade are drinks")
+	check(gs.item_portion("cola_bottle") == drink and gs.item_portion("pie") == food, "portions of drink and food")
+	var pickup_script: Script = load("res://scripts/item_pickup.gd")
+	check(pickup_script.full_text(false, false) == "Whoa. I'm stuffed." and pickup_script.full_text(true, false) == "Whoa. I'm sloshing."
+			and pickup_script.full_text(false, true) == "Nope. Not another bite."
+			and pickup_script.full_text(true, true) == "Nope. Not another drop.", "own lines for food and drinks")
 	var never_slower := true
 	for stage in [0, 1, 2, stuffed, -1, 7]:
 		never_slower = never_slower and gs.speed_factor(stage) >= 1.0 and gs.climb_factor(stage) >= 1.0
 	check(never_slower, "never slower than normal")
 	check(gs.speed_factor(0) == 1.0 and gs.speed_factor(2) > gs.speed_factor(1) and gs.speed_factor(1) > 1.0
 			and gs.speed_factor(stuffed) == 1.0, "stage 1 and 2 are faster, stuffed is normal")
-	check(gs.boost_duration(1) == gs.BOOST_STAGE_TIME and gs.boost_duration(stuffed) == gs.STUFFED_TIME
+	check(gs.boost_duration(2) == gs.BOOST_STAGE_TIME and gs.boost_duration(full) == gs.STUFFED_TIME
 			and gs.boost_duration(0) == 0.0, "stage times")
 
 	print("== Boost food")
@@ -2111,27 +2133,40 @@ func test_food(player: CharacterBody2D) -> void:
 	await place(player, Vector2(300, 640))
 	var boost_speed := await walk_speed(player)
 	check(boost_speed > normal_speed * 1.05, "Arnold walks faster (%.0f -> %.0f px/s)" % [normal_speed, boost_speed])
-	spawn_pickup("Cola1", "cola_bottle", 700)
-	await place(player, Vector2(700, 640))
-	check(gs.boost_stage == 2, "second bite: stage 2")
 	spawn_pickup("Crisps1", "chips_bag", 800)
 	await place(player, Vector2(800, 640))
-	check(gs.is_stuffed() and player.get_node("Bubble").text == "Whoa. I'm stuffed.", "third bite: stuffed")
-	check(main.hud._boost_label.text == "Stuffed", "the HUD shows stuffed")
-	var refused: Node = spawn_pickup("Bears1", "gummy_bears", 1000)
+	check(gs.boost_stage == 2, "second bite: stage 2")
+	spawn_pickup("Bears1", "gummy_bears", 700)
+	await place(player, Vector2(700, 640))
+	check(gs.is_stuffed() and player.get_node("Bubble").text == "Whoa. I'm stuffed.", "third bite: full")
+	check(main.hud._boost_label.text == "Full", "the HUD shows full")
+	var refused: Node = spawn_pickup("Cola1", "cola_bottle", 1000)
 	await place(player, Vector2(1000, 640))
-	check(gs.is_stuffed() and not gs.is_collected("test_mechanics/Bears1") and is_instance_valid(refused)
-			and not refused.is_queued_for_deletion(), "while stuffed the food stays where it is")
-	check(player.get_node("Bubble").text == "Nope. Not another bite.", "Arnold refuses")
+	check(gs.is_stuffed() and not gs.is_collected("test_mechanics/Cola1") and is_instance_valid(refused)
+			and not refused.is_queued_for_deletion(), "while full a drink stays where it is")
+	check(player.get_node("Bubble").text == "Nope. Not another drop.", "Arnold refuses the drink")
 	await place(player, Vector2(300, 640))
 	var stuffed_speed := await walk_speed(player)
-	check(absf(stuffed_speed - normal_speed) < normal_speed * 0.03, "stuffed: normal speed again")
+	check(absf(stuffed_speed - normal_speed) < normal_speed * 0.03, "full: normal speed again")
 	gs.tick_boost(gs.STUFFED_TIME + 0.1)
-	check(gs.boost_stage == 0, "after the stuffed time: normal")
+	check(gs.boost_points == 0, "after the full time: normal")
 	await frames(2)
 	check(not main.hud._boost_box.visible, "the HUD hides the boost")
 	await place(player, Vector2(1000, 640))
-	check(gs.boost_stage == 1 and gs.is_collected("test_mechanics/Bears1"), "coming back later, Arnold eats it")
+	check(gs.boost_points == 1 and gs.boost_stage == 0 and gs.is_collected("test_mechanics/Cola1"),
+			"coming back later, Arnold drinks it: half a stage")
+	await frames(2)
+	check(main.hud._boost_box.visible and main.hud._boost_label.text == "Boost", "one sip shows the boost bar")
+	gs.boost_points = 5
+	spawn_pickup("Lemonade1", "herb_lemonade", 600)
+	await place(player, Vector2(600, 640))
+	check(gs.is_stuffed() and player.get_node("Bubble").text == "Whoa. I'm sloshing.", "full by a drink: sloshing")
+	var refused_food: Node = spawn_pickup("Pie2", "pie", 500)
+	await place(player, Vector2(500, 640))
+	check(is_instance_valid(refused_food) and not gs.is_collected("test_mechanics/Pie2")
+			and player.get_node("Bubble").text == "Nope. Not another bite.", "Arnold refuses food")
+	gs.reset_boost()
+	gs.eat(gs.PORTION_FOOD)
 	gs.eat()
 	gs.tick_boost(gs.BOOST_STAGE_TIME - 1.0)
 	check(gs.boost_stage == 2, "the timer is still running")

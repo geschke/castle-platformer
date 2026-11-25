@@ -2,7 +2,7 @@ extends Area2D
 ## Inventory item lying in a room. Origin = center.
 ## Collected like a key: once taken it never reappears (also after saving and loading).
 ## Food is eaten on the spot (speed boost, GameState.eat()) and only then counts as collected;
-## while Arnold is stuffed it stays here. A first aid kit (kind heal) gives a life back when one
+## while Arnold is full it stays here (drinks count half, own messages). A first aid kit (kind heal) gives a life back when one
 ## is missing, otherwise it stays here; with infinite lives it is a normal item.
 ## Look: the item's picture from assets/items/ (draw_icon), otherwise a pouch whose outline
 ## is colored by the item kind.
@@ -18,7 +18,9 @@ const KIND_COLORS := {
 	"heal": Color(0.40, 0.85, 0.45),
 }
 const SAY_STUFFED := "Whoa. I'm stuffed."
+const SAY_SLOSHING := "Whoa. I'm sloshing."
 const SAY_REFUSED := "Nope. Not another bite."
+const SAY_REFUSED_DRINK := "Nope. Not another drop."
 const ICON_SIZE := 32.0   # px, picture size at scale 1
 const SPRITE_PATH := "res://assets/items/%s_%d.png"
 const BOB_HEIGHT := 3.0   # px up and down
@@ -55,14 +57,15 @@ func _on_body_entered(body: Node) -> void:
 		return
 	var data: Dictionary = GameState.ITEMS.get(item_id, {})
 	if data.get("kind") == "food":
-		if not GameState.eat():
-			_say(body, SAY_REFUSED)
+		var drink := GameState.is_drink(item_id)
+		if not GameState.eat(GameState.item_portion(item_id)):
+			_say(body, full_text(drink, true))
 			return
 		GameState.collect(_pickup_id())
 		AudioManager.play_sfx("eat")
 		GameState.toast.emit(GameState.item_eat_text(item_id))
 		if GameState.is_stuffed():
-			_say(body, SAY_STUFFED)
+			_say(body, full_text(drink, false))
 			AudioManager.play_sfx("arnold_burp")
 		queue_free()
 		return
@@ -81,6 +84,13 @@ func _on_body_entered(body: Node) -> void:
 	GameState.toast.emit(tr("You found the %s!") % GameState.item_title(item_id))
 	GameState.add_item(item_id)
 	queue_free()
+
+
+## Arnold's line when he gets full (refused = false) or is already full (pure).
+static func full_text(drink: bool, refused: bool) -> String:
+	if refused:
+		return SAY_REFUSED_DRINK if drink else SAY_REFUSED
+	return SAY_SLOSHING if drink else SAY_STUFFED
 
 
 func _say(player: Node, text: String) -> void:

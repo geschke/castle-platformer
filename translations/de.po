@@ -752,11 +752,17 @@ msgstr "Boah, jetzt bin ich aber verdammt satt."
 msgid "Nope. Not another bite."
 msgstr "Boah, nee, mehr geht echt nicht rein."
 
+msgid "Whoa. I'm sloshing."
+msgstr "Boah, ich gluckere schon."
+
+msgid "Nope. Not another drop."
+msgstr "Boah, nee, da passt kein Tropfen mehr rein."
+
 msgid "Boost"
 msgstr "Boost"
 
-msgid "Stuffed"
-msgstr "Pappsatt"
+msgid "Full"
+msgstr "Voll"
 
 msgid "Herbal Lemonade"
 msgstr "Kräuterlimonade"
