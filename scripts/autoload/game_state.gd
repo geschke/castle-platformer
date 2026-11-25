@@ -448,6 +448,14 @@ func enemy_coin_position(id: String) -> Vector2:
 	return Vector2(float(p[0]), float(p[1]))
 
 
+## Enemies met so far: all occupied slots of the rooms entered (rolled on the first visit).
+func enemies_met() -> int:
+	var n := 0
+	for room_id in enemy_rolls:
+		n += (enemy_rolls[room_id] as Array).size()
+	return n
+
+
 func add_coins(amount: int) -> void:
 	coins += amount
 	stats_changed.emit()

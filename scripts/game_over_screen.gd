@@ -103,27 +103,49 @@ static func next_quip(random: RandomNumberGenerator) -> String:
 
 ## Pure: the number lines for the stats that are there (a missing key = no line).
 ## Keys: play_time (seconds), coins, enemies, rooms, buildings.
+## A value with "<key>_total" in stats is shown as "12 / 20". The end view adds curiosities.
 static func stat_lines(stats: Dictionary) -> Array:
 	var out := []
 	if stats.has("play_time"):
 		out.append(TranslationServer.translate("Time: %s") % GameState.format_play_time(stats["play_time"]))
-	if stats.has("coins"):
-		out.append(TranslationServer.translate("Coins: %d") % int(stats["coins"]))
-	if stats.has("enemies"):
-		out.append(TranslationServer.translate("Enemies defeated: %d") % int(stats["enemies"]))
-	if stats.has("rooms"):
-		out.append(TranslationServer.translate("Rooms visited: %d") % int(stats["rooms"]))
-	if stats.has("buildings"):
-		out.append(TranslationServer.translate("Buildings cleared: %d") % int(stats["buildings"]))
+	_add_line(out, stats, "coins", "Coins: %d", "Coins: %d / %d")
+	if stats.has("curiosities") and stats.has("curiosities_total"):
+		out.append(TranslationServer.translate("Curiosities %d/%d") % [int(stats["curiosities"]), int(stats["curiosities_total"])])
+	_add_line(out, stats, "enemies", "Enemies defeated: %d", "Enemies defeated: %d / %d")
+	_add_line(out, stats, "rooms", "Rooms visited: %d", "Rooms visited: %d / %d")
+	_add_line(out, stats, "buildings", "Buildings cleared: %d", "Buildings cleared: %d / %d")
 	return out
 
 
-## The numbers of the running game and the active player.
-static func current_stats() -> Dictionary:
-	return {
+static func _add_line(out: Array, stats: Dictionary, key: String, single: String, with_total: String) -> void:
+	if not stats.has(key):
+		return
+	if stats.has(key + "_total"):
+		out.append(TranslationServer.translate(with_total) % [int(stats[key]), int(stats[key + "_total"])])
+	else:
+		out.append(TranslationServer.translate(single) % int(stats[key]))
+
+
+## The numbers of the running game and the active player. With the map (map_view.gd) also
+## the totals: coins lying in the building plus one per enemy met, enemies met (the rolls
+## happen on the first visit, so the total grows while exploring), rooms of the building,
+## buildings in the menu. Without enemies met (relaxed) the enemy line is left out.
+static func current_stats(map: Node = null) -> Dictionary:
+	var stats := {
 		"play_time": GameState.play_time,
 		"coins": GameState.coins,
 		"enemies": GameState.defeated_enemies.size(),
 		"rooms": GameState.visited_rooms.size(),
 		"buildings": SaveManager.buildings_done.size(),
 	}
+	if map == null:
+		return stats
+	var met: int = GameState.enemies_met()
+	stats["coins_total"] = int(map.coin_total(GameState.building)) + met
+	if met > 0 or GameState.defeated_enemies.size() > 0:
+		stats["enemies_total"] = maxi(met, GameState.defeated_enemies.size())
+	else:
+		stats.erase("enemies")
+	stats["rooms_total"] = int(map.room_counts().get(GameState.building, 0))
+	stats["buildings_total"] = GameState.menu_buildings().size()
+	return stats

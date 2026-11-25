@@ -267,7 +267,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `arnold_game_over`, dann `gameover`-Musik (fehlt sie: Effekt `game_over`). Darunter ein Spruch (`QUIPS`, englische
   Sätze als Schlüssel, nie zweimal derselbe hintereinander, `next_quip()`) und die Zahlen (`stat_lines()`: Spielzeit,
   Münzen, besiegte Gegner = `defeated_enemies.size()`, besuchte Räume, geschaffte Gebäude; fehlt ein Wert, fehlt die
-  Zeile). Nach `MENU_DELAY` 1,5 s das Menü (`open_game_over()`, ohne Abdunklung): „Load last save“ (nur mit
+  Zeile). Mit Gesamtzahl „12 / 47“ (`current_stats(map)`, Ralf 25.11.2026): Münzen von liegenden Münzen im Gebäude
+  (`map_view.coin_total()`) plus eine pro getroffenem Gegner, Gegner = getroffene (`GameState.enemies_met()`, belegte Plätze
+  der betretenen Räume, wächst beim Erkunden; ohne Gegner keine Zeile), Räume des Gebäudes, Gebäude im Menü. Nach `MENU_DELAY` 1,5 s das Menü (`open_game_over()`, ohne Abdunklung): „Load last save“ (nur mit
   Spielstand), „New Game“, „Main menu“. Esc öffnet nichts, nichts wird gespeichert. Neues Spiel, Laden und Hauptmenü
   entfernen das Bild (`clear_game_over()`).
 - **Rüstung** (`armor_pickup.gd`, `scenes/armor_pickup.tscn`, Ursprung Mitte, `hits` = Haltbarkeit, Standard 5):
@@ -365,7 +367,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   **Schatz** (`treasure.gd`, `scenes/treasure.tscn`, Ursprung Mitte, wie Schlüssel über `collected_items`): trägt das
   Gebäude in `SaveManager.buildings_done` ein (`progress.json` im Spielerordner, über alle Spiele dieses Spielers, ein neues Spiel löscht es nicht),
   Signal `GameState.building_cleared` → Main speichert und öffnet nach `CLEARED_VIEW_DELAY` die Endansicht
-  (`Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
+  (dieselben Zahlen wie Game Over über `stat_lines()`, dazu Kuriositäten; `Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
   (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
   Eine Tür mit `dev_only = true` gibt es nur im Debug-Build (im Release entfernt sie sich, die Karte lässt sie weg).
   Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein

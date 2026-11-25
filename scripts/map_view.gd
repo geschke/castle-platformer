@@ -107,6 +107,7 @@ func read_room(room_id: String) -> Dictionary:
 			"exits": [],
 			"sketch": [],
 			"curiosities": 0,
+			"coins": 0,
 		}
 		_scan(room, room, room_id, info)
 		room.free()
@@ -141,6 +142,8 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 	if script.resource_path.get_file() == "item_pickup.gd" \
 			and GameState.ITEMS.get(node.item_id, {}).get("kind") == "curiosity":
 		info["curiosities"] += 1
+	if script.resource_path.get_file() == "coin.gd":
+		info["coins"] += int(node.value)
 	match script.resource_path.get_file():
 		"block.gd":
 			sketch.append({"t": "wall", "r": Rect2(p, node.size)})
@@ -261,12 +264,21 @@ func room_counts() -> Dictionary:
 
 ## Number of curiosities lying in all rooms of a building.
 func curiosity_total(building: String) -> int:
+	return _building_sum(building, "curiosities")
+
+
+## Value of the coins lying in all rooms of a building (without the coins of enemies).
+func coin_total(building: String) -> int:
+	return _building_sum(building, "coins")
+
+
+func _building_sum(building: String, key: String) -> int:
 	var total := 0
 	for file in ResourceLoader.list_directory(ROOM_DIR):
 		if file.get_extension() == "tscn":
 			var info := read_room(file.get_basename())
 			if info.get("building", "") == building:
-				total += int(info["curiosities"])
+				total += int(info[key])
 	return total
 
 

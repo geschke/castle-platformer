@@ -1628,8 +1628,9 @@ func test_buildings(player: CharacterBody2D) -> void:
 	await create_timer(main.CLEARED_VIEW_DELAY + 0.3).timeout
 	check(menu.visible and paused and menu._cleared_box.visible, "the end view opens and pauses the game")
 	var end_text := _labels_text(menu._cleared_box)
-	check(end_text.contains("You cleared Town Palace") and end_text.contains("Coins:") and end_text.contains("Time:"),
-			"it shows title, coins and play time")
+	check(end_text.contains("You cleared Town Palace") and end_text.contains("Coins: %d / " % game_state.coins)
+			and end_text.contains("Time:") and end_text.contains("Rooms visited: %d / 13" % game_state.visited_rooms.size())
+			and end_text.contains("Buildings cleared: 1 / "), "it shows title, coins, rooms and buildings with totals, play time")
 	menu._unhandled_input(_pause_event())
 	check(menu._cleared_box.visible, "Esc does not close the end view")
 	menu._close()  # Keep exploring
@@ -3100,6 +3101,29 @@ func test_audio() -> void:
 	check(lines.size() == 5 and lines[1] == "Coins: 3" and lines[2] == "Enemies defeated: 2", "five number lines %s" % [lines])
 	check(screen_script.stat_lines({"coins": 3}).size() == 1 and screen_script.stat_lines({}).is_empty(),
 			"a missing number leaves its line out")
+	lines = screen_script.stat_lines({"coins": 12, "coins_total": 47, "enemies": 5, "enemies_total": 9,
+			"rooms": 12, "rooms_total": 13, "buildings": 0, "buildings_total": 1, "curiosities": 2, "curiosities_total": 13})
+	check(lines == ["Coins: 12 / 47", "Curiosities 2/13", "Enemies defeated: 5 / 9", "Rooms visited: 12 / 13",
+			"Buildings cleared: 0 / 1"], "with totals: '12 / 47' %s" % [lines])
+	var stat_map: Node = main.get_node("Map")
+	var stats: Dictionary = screen_script.current_stats(stat_map)
+	var met := 0
+	for r in game_state.enemy_rolls:
+		met += game_state.enemy_rolls[r].size()
+	check(game_state.enemies_met() == met, "enemies met = occupied slots of the rooms entered (%d)" % met)
+	check(stats["coins_total"] == stat_map.coin_total(game_state.building) + met
+			and stats["rooms_total"] == stat_map.room_counts()[game_state.building]
+			and stats["buildings_total"] == game_state.menu_buildings().size(),
+			"totals: coins lying + one per enemy met, rooms of the building, buildings %s" % [stats])
+	check(stat_map.coin_total("town_palace") > 0 and stat_map.room_counts()["town_palace"] == 13,
+			"the town palace has %d coins lying in 13 rooms" % stat_map.coin_total("town_palace"))
+	var saved_rolls: Dictionary = game_state.enemy_rolls.duplicate(true)
+	var saved_defeated: Dictionary = game_state.defeated_enemies.duplicate(true)
+	game_state.enemy_rolls = {}
+	game_state.defeated_enemies = {}
+	check(not screen_script.current_stats(stat_map).has("enemies"), "no enemies met (relaxed): no enemy line")
+	game_state.enemy_rolls = saved_rolls
+	game_state.defeated_enemies = saved_defeated
 	var quips_ok := true
 	var last_quip := ""
 	for i in 30:

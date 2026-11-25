@@ -17,6 +17,7 @@ extends CanvasLayer
 signal new_game_requested(building: String, mode: String)
 
 const ItemPickup := preload("res://scripts/item_pickup.gd")
+const GAME_OVER_SCRIPT := preload("res://scripts/game_over_screen.gd")   # stat_lines() for the end view
 const INVENTORY_WIDTH := 480.0
 # Main menu (and its sub-views): the title picture blurred and dimmed behind it.
 const BACKDROP_PATH := "res://assets/ui/title.png"
@@ -288,8 +289,11 @@ func open_cleared() -> void:
 	_locked = true
 	_clear(_cleared_box)
 	_add_title(_cleared_box, tr("You cleared %s") % GameState.building_title())
-	for line in [tr("Coins: %d") % GameState.coins, _curiosity_line(),
-			tr("Time: %s") % GameState.format_play_time(GameState.play_time)]:
+	var map: Node = get_parent().get_node("Map")
+	var stats: Dictionary = GAME_OVER_SCRIPT.current_stats(map)
+	stats["curiosities"] = GameState.curiosities_found()
+	stats["curiosities_total"] = map.curiosity_total(GameState.building)
+	for line in GAME_OVER_SCRIPT.stat_lines(stats):
 		var label := Label.new()
 		label.text = line
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

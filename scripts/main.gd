@@ -204,7 +204,7 @@ func _game_over() -> void:
 	game_over_screen = GAME_OVER_SCRIPT.new()
 	add_child(game_over_screen)
 	game_over_screen.show_text(GAME_OVER_SCRIPT.next_quip(AudioManager.rng),
-			GAME_OVER_SCRIPT.stat_lines(GAME_OVER_SCRIPT.current_stats()))
+			GAME_OVER_SCRIPT.stat_lines(GAME_OVER_SCRIPT.current_stats(get_node("Map"))))
 	AudioManager.play_sfx("arnold_game_over")
 	await get_tree().create_timer(AudioManager.MUSIC_FADE_OUT).timeout
 	if not GameState.game_over:

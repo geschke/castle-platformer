@@ -677,6 +677,18 @@ msgstr "Besuchte Räume: %d"
 msgid "Buildings cleared: %d"
 msgstr "Geschaffte Gebäude: %d"
 
+msgid "Coins: %d / %d"
+msgstr "Münzen: %d / %d"
+
+msgid "Enemies defeated: %d / %d"
+msgstr "Besiegte Gegner: %d / %d"
+
+msgid "Rooms visited: %d / %d"
+msgstr "Besuchte Räume: %d / %d"
+
+msgid "Buildings cleared: %d / %d"
+msgstr "Geschaffte Gebäude: %d / %d"
+
 # Mute key (M)
 msgid "Sound off"
 msgstr "Ton aus"
