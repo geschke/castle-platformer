@@ -107,10 +107,10 @@ position = Vector2(150, 292)
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_upper" type="Marker2D" parent="Spawns"]
-position = Vector2(150, 640)
+position = Vector2(80, 640)
 
 [node name="from_mechanics" type="Marker2D" parent="Spawns"]
-position = Vector2(1120, 640)
+position = Vector2(1180, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 300.0

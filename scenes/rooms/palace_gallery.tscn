@@ -150,7 +150,7 @@ position = Vector2(496, 448)
 script = ExtResource("15_pcrgp")
 
 [node name="GalleryFlyer1" type="Node2D" parent="Enemies" unique_id=972585418 instance=ExtResource("16_jfron")]
-position = Vector2(272, 208)
+position = Vector2(208, 208)
 script = ExtResource("17_5yqpu")
 travel = Vector2(448, 0)
 speed = 80.0
@@ -158,16 +158,16 @@ speed = 80.0
 [node name="Spawns" type="Node2D" parent="." unique_id=1288853528]
 
 [node name="from_hall" type="Marker2D" parent="Spawns" unique_id=1165460195]
-position = Vector2(592, 640)
+position = Vector2(656, 640)
 
 [node name="from_ballroom" type="Marker2D" parent="Spawns" unique_id=1790794104]
-position = Vector2(144, 640)
+position = Vector2(80, 640)
 
 [node name="from_study" type="Marker2D" parent="Spawns" unique_id=58905070]
-position = Vector2(1136, 320)
+position = Vector2(1200, 320)
 
 [node name="from_tower" type="Marker2D" parent="Spawns" unique_id=1800257125]
 position = Vector2(1072, 32)
 
 [node name="from_storeroom" type="Marker2D" parent="Spawns" unique_id=1929671417]
-position = Vector2(560, 640)
+position = Vector2(496, 640)

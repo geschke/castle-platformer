@@ -177,4 +177,4 @@ speed = 70.0
 [node name="Spawns" type="Node2D" parent="." unique_id=237816296]
 
 [node name="from_hall" type="Marker2D" parent="Spawns" unique_id=1239578211]
-position = Vector2(240, 608)
+position = Vector2(144, 608)

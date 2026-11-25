@@ -80,7 +80,7 @@ label = "Enemies"
 position = Vector2(180, 640)
 
 [node name="from_enemies" type="Marker2D" parent="Spawns"]
-position = Vector2(500, 640)
+position = Vector2(560, 640)
 
 [node name="from_above" type="Marker2D" parent="Spawns"]
 position = Vector2(656, 40)

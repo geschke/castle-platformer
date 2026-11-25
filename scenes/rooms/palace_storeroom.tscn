@@ -116,4 +116,4 @@ wait_bottom = 0.8
 [node name="Spawns" type="Node2D" parent="." unique_id=2082293550]
 
 [node name="from_gallery" type="Marker2D" parent="Spawns" unique_id=1783750658]
-position = Vector2(1136, 640)
+position = Vector2(1200, 640)

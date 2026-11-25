@@ -125,4 +125,4 @@ speed = 80.0
 [node name="Spawns" type="Node2D" parent="." unique_id=1295519602]
 
 [node name="from_gallery" type="Marker2D" parent="Spawns" unique_id=404349596]
-position = Vector2(144, 640)
+position = Vector2(80, 640)

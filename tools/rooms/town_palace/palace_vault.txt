@@ -29,6 +29,6 @@ tone: mid
 door ToLibrary at=2,19 target=room_02/from_vault label="Library"
 item Badge at=16,13 id=visitor_badge
 item Pie at=30,13 id=pie
-spawn from_library at=4,19
+spawn from_library at=2,19
 enemy VaultFlyer1 flyer at=20,6 travel=10,0 speed=80
 enemy VaultWalker1 walker at=24,16 direction=1

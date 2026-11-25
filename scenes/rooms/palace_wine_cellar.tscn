@@ -130,4 +130,4 @@ script = ExtResource("14_re3sj")
 [node name="Spawns" type="Node2D" parent="." unique_id=300778206]
 
 [node name="from_cellar" type="Marker2D" parent="Spawns" unique_id=232371656]
-position = Vector2(144, 640)
+position = Vector2(80, 640)

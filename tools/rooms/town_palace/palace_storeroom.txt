@@ -28,7 +28,7 @@ tone: light
 ########################################
 door ToGallery at=37,19 target=palace_gallery/from_storeroom label="Gallery"
 item UsbCable at=22,12 id=usb_cable
-spawn from_gallery at=35,19
+spawn from_gallery at=37,19
 enemy StoreroomWalker1 walker at=5,19 direction=1
 enemy StoreroomSpider spider at=27,1 drop=560 wait_top=1.6 wait_bottom=0.8
 item FuelCan at=13,17 id=fuel_can

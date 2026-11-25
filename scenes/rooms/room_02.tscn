@@ -120,7 +120,7 @@ script = ExtResource("10_djg8w")
 key_color = "green"
 
 [node name="Duck" type="Area2D" parent="Items" unique_id=205155376 instance=ExtResource("11_lfer4")]
-position = Vector2(1072, 624)
+position = Vector2(1104, 624)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("12_36asd")
@@ -155,7 +155,7 @@ speed = 70.0
 [node name="Spawns" type="Node2D" parent="." unique_id=573183474]
 
 [node name="from_vault" type="Marker2D" parent="Spawns" unique_id=924888283]
-position = Vector2(848, 640)
+position = Vector2(912, 640)
 
 [node name="from_room_01" type="Marker2D" parent="Spawns" unique_id=1059650939]
-position = Vector2(144, 640)
+position = Vector2(80, 640)

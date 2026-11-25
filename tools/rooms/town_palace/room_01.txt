@@ -31,10 +31,10 @@ door ToRoom02 at=37,19 target=room_02/from_room_01 label="Library"
 door ToCourtyard at=29,19 target=palace_courtyard/from_hall label="Courtyard" style=oak_arched
 stairs ToGallery at=20,19 kind=up target=palace_gallery/from_hall label="Gallery"
 spawn start at=6,19
-spawn from_kitchen at=4,19
-spawn from_room_02 at=35,19
-spawn from_gallery at=22,19
-spawn from_courtyard at=27,19
+spawn from_kitchen at=2,19
+spawn from_room_02 at=37,19
+spawn from_gallery at=20,19
+spawn from_courtyard at=29,19
 enemy HallWalker1 walker at=14,19 direction=1
 enemy HallWalker2 walker at=30,13 direction=1
 item Portrait at=11,13 id=stern_portrait

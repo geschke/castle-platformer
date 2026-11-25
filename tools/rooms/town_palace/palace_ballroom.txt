@@ -31,7 +31,7 @@ lever Lever at=4,8 one_way=true required_item=crank
 item Gauntlet at=7,8 id=left_gauntlet
 item CrestB at=14,10 id=crest_b
 item Feather at=2,8 id=feather
-spawn from_gallery at=35,19
+spawn from_gallery at=37,19
 enemy BallroomWalker1 walker at=15,19 direction=1
 enemy BallroomWalker2 walker at=21,13 direction=-1
 enemy BallroomFlyer1 flyer at=10,6 travel=10,0 speed=70 wait=0.5

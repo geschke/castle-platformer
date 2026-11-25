@@ -128,13 +128,13 @@ direction = 1
 position = Vector2(208, 640)
 
 [node name="from_kitchen" type="Marker2D" parent="Spawns" unique_id=369013829]
-position = Vector2(144, 640)
+position = Vector2(80, 640)
 
 [node name="from_room_02" type="Marker2D" parent="Spawns" unique_id=685361691]
-position = Vector2(1136, 640)
+position = Vector2(1200, 640)
 
 [node name="from_gallery" type="Marker2D" parent="Spawns" unique_id=736524487]
-position = Vector2(720, 640)
+position = Vector2(656, 640)
 
 [node name="Help" type="Label" parent="." unique_id=712254795]
 offset_left = 64.0
@@ -146,4 +146,4 @@ text = "Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down
 Door: E    Map: Tab    Inventory: I    Menu: Esc"
 
 [node name="from_courtyard" type="Marker2D" parent="Spawns" unique_id=1264930517]
-position = Vector2(880, 640)
+position = Vector2(944, 640)

@@ -417,6 +417,8 @@ func test_rules(player: CharacterBody2D) -> void:
 	print("== Hazards (relaxed)")
 	await main._transition("test_hazards", "from_upper", false, false)
 	await frames(20)
+	await place(player, safe)
+	await frames(20)
 	await place(player, Vector2(384, 680))
 	await settle()
 	check(game_state.has_infinite_lives() and player.global_position.distance_to(safe) < 2.0,
@@ -986,7 +988,7 @@ func test_mechanics(player: CharacterBody2D) -> void:
 	await place(player, Vector2(1180, 640))
 	await tap("move_up")
 	await wait_idle()
-	check(main.room.room_id == "test_mechanics" and absf(player.global_position.x - 1100.0) < 2.0,
+	check(main.room.room_id == "test_mechanics" and absf(player.global_position.x - 1180.0) < 2.0,
 			"and back up into test_mechanics")
 
 	print("== Lever states are kept")
@@ -1803,6 +1805,23 @@ func test_palace() -> void:
 						too_close.append("%s/%s (%s)" % [id, p.name, m.name])
 	check(too_close.is_empty(), "nothing lies within %d px of an entrance on Arnold's path %s"
 			% [room_rules.MIN_PICKUP_DISTANCE, too_close])
+
+	print("== Rooms: Arnold arrives standing in the door he came through")
+	var off_door := []
+	for id in rooms:
+		for d in nodes_with_script(rooms[id], "door.gd"):
+			var there: Node = rooms.get(d.target_room)
+			var marker: Node = there.get_node_or_null("Spawns/" + d.target_spawn) if there else null
+			if marker == null:
+				continue
+			var in_door := false
+			for back in nodes_with_script(there, "door.gd"):
+				if back.target_room == id:
+					var at: Vector2 = back.position + back.get_parent().position
+					in_door = in_door or at.distance_to(marker.position) < 1.0
+			if not in_door:
+				off_door.append("%s/%s" % [d.target_room, d.target_spawn])
+	check(off_door.is_empty(), "every door spawn stands on the door back %s" % [off_door])
 
 	print("== Town palace: wall tones by floor")
 	var tones_ok := true
@@ -2689,6 +2708,9 @@ func test_cow(player: CharacterBody2D) -> void:
 	var cow: Node = main.room.get_node("Props/Cow")
 	check(cow != null and not cow.is_in_group("enemy"), "the cow is not an enemy (the posthorn ignores it)")
 	var spot: Vector2 = cow.global_position
+	# Step off the door first: leaving it clears the hint, also in the same frame as the cow's.
+	await place(player, Vector2(spot.x + 200, 608))
+	await frames(5)
 	await place(player, Vector2(spot.x + 60, 608))
 	await frames(5)
 	check(main.hud._hint.text == "E: Say moo", "next to the cow: E says moo ('%s')" % main.hud._hint.text)

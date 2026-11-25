@@ -160,4 +160,4 @@ direction = 1
 [node name="Spawns" type="Node2D" parent="." unique_id=716374039]
 
 [node name="from_library" type="Marker2D" parent="Spawns" unique_id=1206378831]
-position = Vector2(144, 640)
+position = Vector2(80, 640)

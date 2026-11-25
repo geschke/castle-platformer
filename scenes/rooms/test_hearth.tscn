@@ -72,10 +72,10 @@ style = "oak_arched"
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_ramp" type="Marker2D" parent="Spawns"]
-position = Vector2(150, 640)
+position = Vector2(80, 640)
 
 [node name="from_courtyard" type="Marker2D" parent="Spawns"]
-position = Vector2(600, 640)
+position = Vector2(560, 640)
 
 [node name="Help" type="Label" parent="."]
 offset_left = 60.0

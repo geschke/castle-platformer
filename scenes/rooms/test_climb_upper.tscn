@@ -64,7 +64,7 @@ position = Vector2(280, 400)
 position = Vector2(656, 700)
 
 [node name="from_ramp" type="Marker2D" parent="Spawns"]
-position = Vector2(200, 400)
+position = Vector2(110, 400)
 
 [node name="from_hazards" type="Marker2D" parent="Spawns"]
-position = Vector2(920, 400)
+position = Vector2(1000, 400)

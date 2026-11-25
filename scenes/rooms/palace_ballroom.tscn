@@ -134,4 +134,4 @@ wait = 0.5
 [node name="Spawns" type="Node2D" parent="." unique_id=1874477730]
 
 [node name="from_gallery" type="Marker2D" parent="Spawns" unique_id=551538524]
-position = Vector2(1136, 640)
+position = Vector2(1200, 640)

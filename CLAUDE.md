@@ -43,7 +43,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Ein Raum = genau ein Bildschirm** (1280×720 = 40×22,5 Kacheln, `ROOM_SIZE` in `room.gd`). Es gibt keine
   Kamera und kein Scrolling, (0, 0) ist die linke obere Bildschirmecke. Der Smoke-Test prüft, dass jeder Raum passt.
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
-  (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name.
+  (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name. Der Spawn einer Tür oder Treppe steht **genau auf der Tür zurück** (Arnold kommt in der Tür an,
+  nicht daneben, Ralf 25.11.2026; prüft der Smoke-Test). Die Tür reagiert nur auf neues Drücken, er läuft also nicht zurück.
   Aussehen: `style` = eine der 11 Ids aus `assets/doors/doors.json` (nur Einträge mit `lock`, die Datei beschreibt auch
   die Gitterkacheln) oder `auto` (stabil aus den beiden verbundenen Räumen, sortiert: **beide Seiten einer Tür sehen
   gleich aus**, Ralf 21.11.2026; der Smoke-Test prüft das für alle Räume, auch feste Stile). Gezeichnet `door_<id>_2x.png` mit halber

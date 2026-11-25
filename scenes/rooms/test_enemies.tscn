@@ -73,7 +73,7 @@ label = "Stomp"
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_test_climb" type="Marker2D" parent="Spawns"]
-position = Vector2(150, 640)
+position = Vector2(80, 640)
 
 [node name="from_stomp" type="Marker2D" parent="Spawns"]
 position = Vector2(1210, 640)

@@ -144,7 +144,7 @@ direction = 1
 position = Vector2(1072, 704)
 
 [node name="from_treasury" type="Marker2D" parent="Spawns" unique_id=1967132249]
-position = Vector2(144, 640)
+position = Vector2(80, 640)
 
 [node name="Hint" type="Label" parent="." unique_id=605572608]
 offset_left = 768.0

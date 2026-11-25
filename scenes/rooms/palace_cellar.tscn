@@ -150,7 +150,7 @@ direction = 1
 [node name="Spawns" type="Node2D" parent="." unique_id=1659205103]
 
 [node name="from_kitchen" type="Marker2D" parent="Spawns" unique_id=582789095]
-position = Vector2(240, 640)
+position = Vector2(144, 640)
 
 [node name="from_wine_cellar" type="Marker2D" parent="Spawns" unique_id=1205467205]
-position = Vector2(1136, 640)
+position = Vector2(1200, 640)

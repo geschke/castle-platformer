@@ -29,7 +29,7 @@ all_enemies: true
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 door ToHearth at=35,18 target=test_hearth/from_courtyard label="Fireplace" style=oak_arched
-spawn from_hearth at=33,18
+spawn from_hearth at=35,18
 prop Spruce at=4,18 kind=spruce
 prop Thuja at=9,18 kind=thuja
 prop Bush1 at=12,18 kind=bush

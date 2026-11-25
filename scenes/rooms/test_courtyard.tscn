@@ -159,4 +159,4 @@ script = ExtResource("14_nc681")
 [node name="Spawns" type="Node2D" parent="." unique_id=1110045290]
 
 [node name="from_hearth" type="Marker2D" parent="Spawns" unique_id=667289116]
-position = Vector2(1072, 608)
+position = Vector2(1136, 608)

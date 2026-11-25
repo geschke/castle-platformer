@@ -87,7 +87,7 @@ label = "Fireplace"
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_upper" type="Marker2D" parent="Spawns"]
-position = Vector2(140, 640)
+position = Vector2(80, 640)
 
 [node name="from_hearth" type="Marker2D" parent="Spawns"]
 position = Vector2(1200, 640)

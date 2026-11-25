@@ -30,13 +30,13 @@ stairs ToHall at=20,19 kind=down target=room_01/from_gallery label="Entrance Hal
 door ToBallroom at=2,19 target=palace_ballroom/from_gallery key=red label="Ballroom"
 door ToStudy at=37,9 target=palace_study/from_gallery key=green label="Study"
 ladder LadderToTower at=33,5 up=palace_tower/from_gallery
-spawn from_hall at=18,19
-spawn from_ballroom at=4,19
-spawn from_study at=35,9
+spawn from_hall at=20,19
+spawn from_ballroom at=2,19
+spawn from_study at=37,9
 spawn from_tower at=33,0
 door ToStoreroom at=15,19 target=palace_storeroom/from_gallery boarded=true required_item=meat_hook label="Storeroom"
-spawn from_storeroom at=17,19
+spawn from_storeroom at=15,19
 item Sock at=12,16 id=single_sock
 enemy GalleryWalker1 walker at=15,13 direction=-1
-enemy GalleryFlyer1 flyer at=8,6 travel=14,0 speed=80
+enemy GalleryFlyer1 flyer at=6,6 travel=14,0 speed=80
 item GummyBears at=15,13 id=gummy_bears
