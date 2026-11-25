@@ -3492,6 +3492,38 @@ func test_title() -> void:
 	st = Title.idle_step(10.0, 0.5, true)
 	check(not st["start_credits"] and st["idle"] == 0.0, "no idle time counts while the credits run")
 
+	print("== Title and game over lettering")
+	check(Title.display_name("Castle Platformer (Arbeitstitel)") == "Castle Platformer", "the bracket note is cut off")
+	check(Title.display_name("  No Hudln ") == "No Hudln" and Title.display_name("") == "", "without a bracket the name stays")
+	var font: Font = ThemeDB.fallback_font
+	var fs: int = Title.fit_font_size(font, "Castle Platformer", 500.0, Title.TITLE_FONT_SIZE)
+	check(fs <= Title.TITLE_FONT_SIZE and fs >= Title.TITLE_MIN_FONT_SIZE
+			and font.get_string_size("Platformer", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= 500.0,
+			"the longest word fits next to the castle (%d)" % fs)
+	check(Title.fit_font_size(font, "", 500.0, 96) == 96, "an empty name gives no trouble")
+	var GameOver := load("res://scripts/game_over_screen.gd")
+	for with_picture in [true, false]:
+		var tl: CanvasLayer = Title.new()
+		if not with_picture:
+			tl.picture_path = "res://assets/ui/does_not_exist.png"
+		root.add_child(tl)
+		await frames(2)
+		var r: Rect2 = tl.title_label.get_global_rect()
+		check(tl.title_label.visible and tl.title_label.text == Title.display_name(
+				str(ProjectSettings.get_setting("application/config/name", "")))
+				and r.position.x >= Title.TITLE_ANCHOR.x - 1 and r.end.x <= Title.TITLE_MAX_X + 1,
+				"title: the name shows top left, left of the castle (picture: %s)" % with_picture)
+		tl.queue_free()
+		var go: CanvasLayer = GameOver.new()
+		if not with_picture:
+			go.picture_path = "res://assets/ui/does_not_exist.png"
+		root.add_child(go)
+		await frames(2)
+		check(go.title_label.visible and go.title_label.text == "GAME OVER",
+				"game over: 'GAME OVER' shows (picture: %s)" % with_picture)
+		go.queue_free()
+	await frames(2)
+
 	print("== Title screen: a key during the credits")
 	var t: CanvasLayer = Title.new()
 	var done := [false]

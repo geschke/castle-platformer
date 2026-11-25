@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Title screen, only at program start: full-screen picture (assets/ui/title.png, the game name is
-## part of it; without it a dark placeholder with the name) and a slowly pulsing "Press any key".
+## Title screen, only at program start: full-screen picture (assets/ui/title.png, without text;
+## without it a dark placeholder), the game name from project.godot drawn on top (top left, the sky
+## of the picture) and a slowly pulsing "Press any key".
 ## Any key, mouse button or gamepad button (after INPUT_LOCK) fades over to the main menu:
 ## `finished` is emitted, then the node frees itself. Without input for TITLE_IDLE_TO_CREDITS
 ## the credits run once, then again after the same idle time, and so on.
@@ -19,8 +20,22 @@ const PROMPT_CYCLE := 2.5
 const PROMPT_MIN_ALPHA := 0.25
 const PROMPT_MAX_ALPHA := 1.0
 const PLACEHOLDER_COLOR := Color(0.06, 0.06, 0.09)
+## Game name on top of the picture: top left corner of the text, it never reaches past TITLE_MAX_X
+## (the right half of the picture is the castle). Too wide: the font gets smaller.
+const TITLE_ANCHOR := Vector2(60, 70)
+const TITLE_MAX_X := 560.0
+const TITLE_FONT_SIZE := 96
+const TITLE_MIN_FONT_SIZE := 40
+const SUBTITLE := ""          # empty = no subtitle; neither name nor subtitle is translated
+const SUBTITLE_FONT_SIZE := 32
+const TITLE_FONT_PATH := ""   # later a free (OFL) font, e.g. "res://assets/ui/fonts/x.ttf"; empty = Godot default
+const TITLE_COLOR := Color(1.0, 0.97, 0.9)
+const TITLE_OUTLINE_COLOR := Color(0.1, 0.07, 0.05)
+const TITLE_OUTLINE := 8
 
 var credits: Control
+var picture_path := TITLE_PATH   # the test points it elsewhere to check the placeholder
+var title_label: Label
 var _time: float = 0.0
 var _idle: float = 0.0
 var _leaving: bool = false
@@ -32,9 +47,9 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	AudioManager.play_music("menu")  # goes on without a break in the main menu
-	if ResourceLoader.exists(TITLE_PATH):
+	if ResourceLoader.exists(picture_path):
 		var picture := TextureRect.new()
-		picture.texture = load(TITLE_PATH)
+		picture.texture = load(picture_path)
 		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -44,15 +59,7 @@ func _ready() -> void:
 		bg.color = PLACEHOLDER_COLOR
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(bg)
-		var name_label := Label.new()
-		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		name_label.text = str(ProjectSettings.get_setting("application/config/name", ""))
-		name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		name_label.offset_bottom = -160
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 56)
-		add_child(name_label)
+	_add_title()
 
 	_prompt = Label.new()
 	_prompt.text = "Press any key"
@@ -80,7 +87,58 @@ func _ready() -> void:
 	_update_prompt()
 
 
+## Name (and subtitle) top left. The black fade rect lies above, so they fade with the picture.
+func _add_title() -> void:
+	var font: Font = load(TITLE_FONT_PATH) if TITLE_FONT_PATH != "" else ThemeDB.fallback_font
+	var max_width := TITLE_MAX_X - TITLE_ANCHOR.x
+	var box := VBoxContainer.new()
+	box.position = TITLE_ANCHOR
+	box.add_theme_constant_override("separation", 0)
+	add_child(box)
+	var text := display_name(str(ProjectSettings.get_setting("application/config/name", "")))
+	title_label = _title_text(text, fit_font_size(font, text, max_width, TITLE_FONT_SIZE), font, max_width)
+	box.add_child(title_label)
+	if SUBTITLE != "":
+		box.add_child(_title_text(SUBTITLE, SUBTITLE_FONT_SIZE, font, max_width))
+
+
+func _title_text(text: String, size: int, font: Font, max_width: float) -> Label:
+	var l := Label.new()
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.text = text
+	l.custom_minimum_size.x = max_width
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", TITLE_COLOR)
+	l.add_theme_color_override("font_outline_color", TITLE_OUTLINE_COLOR)
+	l.add_theme_constant_override("outline_size", TITLE_OUTLINE)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	l.add_theme_constant_override("shadow_offset_x", 3)
+	l.add_theme_constant_override("shadow_offset_y", 4)
+	return l
+
+
 # --- Rules (pure) ------------------------------------------------------------
+
+## The game name without a bracket note: "Castle Platformer (Arbeitstitel)" -> "Castle Platformer".
+static func display_name(raw: String) -> String:
+	var cut := raw.find("(")
+	return (raw.substr(0, cut) if cut >= 0 else raw).strip_edges()
+
+
+## Largest font size (from `size` down to TITLE_MIN_FONT_SIZE) at which the longest word fits into
+## max_width, so the name wraps between words and never runs into the picture's castle.
+static func fit_font_size(font: Font, text: String, max_width: float, size: int) -> int:
+	var widest := ""
+	for word in text.split(" ", false):
+		if word.length() > widest.length():
+			widest = word
+	while size > TITLE_MIN_FONT_SIZE \
+			and font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + TITLE_OUTLINE > max_width:
+		size -= 4
+	return size
+
 
 ## Input counts only after the lock time, so nobody skips the picture by accident.
 static func accepts_input(time: float) -> bool:

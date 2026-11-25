@@ -208,8 +208,11 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Liste plus Namensfeld, bekannter Name → Ja/Nein-Frage). „Switch player“ nur im Hauptmenü, „Delete player …“ nur in
   den Optionen des Hauptmenüs (nie unter einem laufenden Spiel). Keine Übernahme alter Dateien aus `user://`.
 - **Titelbild** (`scripts/title_screen.gd`, eigene CanvasLayer `layer` 100, nur beim Programmstart aus `main._ready()`,
-  `main.title`, danach `null`): `assets/ui/title.png` (fehlt es: dunkler Platzhalter mit dem Namen aus `project.godot`),
-  „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
+  `main.title`, danach `null`): `assets/ui/title.png` ohne Schrift (fehlt es: dunkler Platzhalter). Darüber immer der
+  Spielname aus `project.godot` ohne Klammerzusatz (`display_name()`), links oben an `TITLE_ANCHOR` (60, 70), höchstens bis
+  `TITLE_MAX_X` 560 (rechts steht die Burg), Größe 96, bricht zwischen Wörtern um, zu breite Wörter verkleinern die Schrift
+  (`fit_font_size()`), helle Schrift mit dunkler Kontur 8 und Schatten; `SUBTITLE` (leer = keiner), `TITLE_FONT_PATH` (leer =
+  Godot-Schrift), nie übersetzt. „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
   Gamepad-Knopf (auch Esc) nach `INPUT_LOCK` 0,5 s (`accepts_input()`) blendet in 0,5 s ab, Signal `finished` →
   `menu.open_main_menu()`. Solange es zu sehen ist, schluckt es jede Eingabe. Leerlauf (`idle_step()`): nach
   `TITLE_IDLE_TO_CREDITS` 30 s laufen die Credits einmal, danach wieder 30 s. Musik `menu`, läuft im Hauptmenü weiter.
@@ -246,7 +249,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Musikquellen (WAV) in `assets/audio/music_src/` (nicht im Git, `.gdignore`), `tools/convert_music.ps1` macht OGG q5
   mit loudnorm. Einkaufsliste der Klänge: `assets/audio/SOUNDS.md`.
 - **Game Over** (`scripts/game_over_screen.gd`, CanvasLayer `layer` 9, `main.game_over_screen`): `main._game_over()`
-  blendet die Musik aus, das Bild `assets/ui/game_over.png` (sonst Platzhalter „GAME OVER“) in 1 s ein, dazu
+  blendet die Musik aus, das Bild `assets/ui/game_over.png` ohne Schrift (sonst dunkler Platzhalter) in 1 s ein, darüber immer „GAME OVER“ (72,
+  Kontur 8), unten ein dunkler Verlauf (`SHADE_TOP` 470 durchsichtig bis schwarz `SHADE_ALPHA` 0,65) hinter den Zahlen, dazu
   `arnold_game_over`, dann `gameover`-Musik (fehlt sie: Effekt `game_over`). Darunter ein Spruch (`QUIPS`, englische
   Sätze als Schlüssel, nie zweimal derselbe hintereinander, `next_quip()`) und die Zahlen (`stat_lines()`: Spielzeit,
   Münzen, besiegte Gegner = `defeated_enemies.size()`, besuchte Räume, geschaffte Gebäude; fehlt ein Wert, fehlt die
@@ -1593,8 +1597,8 @@ Ersetzt Teil 2, Punkt 5 des Musik-Auftrags ("Menü über dem Titelbild"): Das Sp
 nach Game Over und nicht beim Verlassen ins Hauptmenü aus dem Spiel (dort geht es direkt ins Hauptmenü).
 
 **Ablauf:**
-- Vollbild `assets/ui/title.png` (1280×720, Ralf liefert es, **der Spielname ist Teil des Bildes**). Fehlt die Datei: dunkler Platzhalter
-  mit dem Spielnamen als Text. Fade-in des Bildes und der Musik in ca. 1 s.
+- Vollbild `assets/ui/title.png` (1280×720, Ralf liefert es, **ohne Schrift im Bild**; der Spielname wird vom Spiel darübergelegt, siehe „Titel-Schriftzug als Overlay“
+  unten). Fehlt die Datei: dunkler Platzhalter mit dem Spielnamen als Text. Fade-in des Bildes und der Musik in ca. 1 s.
 - Darüber, unten mittig, der Text **"Taste drücken"** bzw. **"Press any key"** (Übersetzungsschlüssel, Sprache vom zuletzt aktiven
   Spieler, sonst System, sonst Englisch). Der Text **faded langsam ein und aus** (Sinus, ca. 2,5 s pro Zyklus, Deckkraft
   zwischen 0,25 und 1,0), kein Blinken.
@@ -1622,6 +1626,37 @@ nach Game Over und nicht beim Verlassen ins Hauptmenü aus dem Spiel (dort geht 
 **Tests (reine Funktionen):** Parser für `credits.txt` (Blöcke, Leerzeilen am Rand, leere Datei ergibt keine Blöcke und keinen
 Absturz), Leerlauf-Zeitgeber (nach 30 s Start, nach Durchlauf wieder 30 s, Eingabe setzt zurück), Eingabesperre 0,5 s,
 Smoke-Test: Spiel startet ohne `title.png`, `credits.txt` und ohne Musikdatei grün.
+
+## Titel-Schriftzug als Overlay (erledigt, 24.11.2026, siehe Architektur „Titelbild“ und „Game Over“)
+
+Abweichung: Ist ein Wort bei Größe 96 breiter als der freie Platz (heute „Platformer“), wird die Schrift in 4er-Schritten
+kleiner (bis 40), statt über x = 560 hinauszulaufen. Mit „No Hudln“ bleibt es bei 96.
+
+**Warum:** Ralf liefert `title.png` und `game_over.png` ohne Schrift (KI-Bildgeneratoren schreiben Text gern falsch, und der Name ist noch nicht
+endgültig). Titel und „GAME OVER“ setzt das Spiel selbst darüber, dann lässt sich der Name jederzeit ändern, ohne das Bild anzufassen.
+
+**Spielname (offen, nur Kandidat, noch nicht festgelegt):** „No Hudln“ (Kärntner/österreichisch für „nur nicht hetzen“), Untertitel-Kandidat „A Castle Walkthrough“
+(Alternative „A Castle Walk“). Bis Ralf es bestätigt, bleibt `application/config/name` bei „Castle Platformer (Arbeitstitel)“. **Nichts umbenennen,
+solange Ralf es nicht sagt.** Der Name steht dann an genau einer Stelle (`project.godot`), der Overlay liest ihn von dort.
+
+**Titelbild (`title_screen.gd`):**
+1. Der Spielname wird immer als Label über das Bild gelegt (nicht nur beim Platzhalter): Name aus `application/config/name`
+   (ohne Klammerzusatz wie „(Arbeitstitel)“, also bis zur ersten Klammer abschneiden und trimmen), **links oben, linksbündig** (Ralfs Titelbild: Himmel links, Turm rechts; Rand 60 px vom linken Rand, Oberkante ca. 70 px; nur die linke Hälfte ist frei, der Schriftzug darf höchstens x = 560 erreichen; Anker als Konstante `TITLE_ANCHOR`),
+   Schriftgröße 96, heller Schriftzug mit dunkler Kontur (`font_outline_color`, Konturbreite 8) und leichtem Schatten, damit er auf jedem Bild lesbar ist.
+2. Darunter optional ein Untertitel (Konstante `SUBTITLE := ""`, leer = nicht anzeigen), Größe 32, gleiche Kontur. Kein Übersetzungsschlüssel, Name und
+   Untertitel werden nicht übersetzt.
+3. Der Schriftzug blendet mit dem Bild ein und aus (gleiche Alpha wie das Bild), „Press any key“ und die Credits bleiben unverändert (unten).
+   Platz im Bild: der Himmel links oben ist frei (`assets/ui/title.png` liegt vor, 24.11.2026).
+4. Schrift zunächst der Godot-Standard. Eine eigene Schrift (muss OFL oder ähnlich frei sein, mit Eintrag in `assets/LICENSE-ASSETS.md`) kommt später,
+   wenn Ralf eine ausgesucht hat. Dafür eine einzige Konstante für die Schriftart vorsehen.
+
+**Game Over (`game_over_screen.gd`):** „GAME OVER“ steht bisher nur im Platzhalter. Künftig immer als Label über dem Bild (Größe 72, weiße Schrift mit
+dunkler Kontur wie die übrigen Texte), nicht mehr nur ohne Bild. Das Bild bleibt ohne Schrift. Der Spruch und die Zahlen darunter bleiben wie sie sind. `assets/ui/game_over.png` liegt vor (Tageslicht, Arnold sitzt links an der Mauer,
+unten Gras, Pflaster und Weg, Fassung vom 24.11.2026). Weil das Bild hell ist, damit die Zeilen lesbar bleiben: ein dunkler Verlauf (`TextureRect` mit `GradientTexture2D`, oben durchsichtig bei y = 470, unten schwarz mit
+Deckkraft 0,65) hinter Spruch und Zahlen; „GAME OVER“ und Spruch bekommen dieselbe dunkle Kontur (Breite 8) wie bisher. Kein Abdunkeln des ganzen Bildes.
+
+**Tests:** Funktion für den Namen ohne Klammerzusatz („Castle Platformer (Arbeitstitel)“ gibt „Castle Platformer“, ohne Klammer bleibt der Name, leerer Name
+gibt leeren Text und keinen Absturz), Smoke-Test: Start ohne `title.png` und ohne `game_over.png` bleibt grün, Label sichtbar.
 
 ## Stadtschloss: Schlosshof (Teil 1 erledigt, 22.11.2026, siehe Architektur „Stadtschloss“; Ralf spielt ihn an)
 
@@ -1741,6 +1776,81 @@ Gebaut wird **ohne Abhängigkeit** vom Boost-Essen, Audio oder dem Schlosshof. B
 Posthorn im selben Raum löst immer die lange Antwort aus; Draufspringen ändert Leben und Rüstung **nicht** und sendet kein `player_hurt`; die Kuh ist nicht in der Gruppe `enemy` (Posthorn und Gegnerlogik ignorieren sie); Generator baut eine `cow`-Zeile; `test_courtyard` lädt weiterhin.
 Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er achten soll (Größe neben Arnold, wirkt das Kauen ruhig, Antwortverzögerung und Häufigkeit).
 
+## Export: portable Windows-ZIP für Beta-Tests (Auftrag, Entscheidung von Ralf 24.11.2026)
+
+**Ziel:** Ein Befehl baut eine ZIP, die Ralf an ca. 3 Beta-Tester gibt. Entpacken, `.exe` starten, fertig: kein Installer, keine Registry, kein Godot nötig. Später
+dieselbe ZIP als GitHub-Release. Es dürfen noch Platzhalter-Sounds drin sein (siehe `assets/audio/SOUNDS.md`), das ist ein Test, kein Release.
+
+**Entscheidungen (Ralf):**
+- **Eine einzige `.exe`** (`binary_format/embed_pck=true`), nicht `.exe` + `.pck`. Nur **Windows x86_64** zuerst (Linux später, Mac erst viel später, braucht ein Apple-Konto).
+- **Kein Signieren** (kein Zertifikat). Stattdessen ein Hinweis in der README und in der Spieler-Anleitung (Teil 3): Windows kann beim ersten Start warnen
+  („Der Computer wurde durch Windows geschützt“), dann *Weitere Informationen → Trotzdem ausführen*. Tipp dazu: ZIP vor dem Entpacken per Rechtsklick → Eigenschaften → *Zulassen*.
+  Dazu die SHA256-Prüfsumme der ZIP.
+- Der Spielname ist noch offen (siehe „Titel-Schriftzug als Overlay“). **Dateinamen der Ausgabe aus einer Variablen im Skript** (`$GameName`, vorerst `CastlePlatformer`), damit nichts umgebaut werden muss.
+
+### Teil 1: Projekt vorbereiten
+1. `export_presets.cfg` (liegt schon, Preset „Windows Desktop“): `binary_format/embed_pck=true`, `debug/export_console_wrapper=0` (keine zweite `*.console.exe`),
+   `application/file_version` und `product_version` aus der Spielversion, `product_name` und `file_description` auf den Spielnamen, `company_name` leer, `copyright` „Ralf“.
+   `export_filter` bleibt `all_resources`; `include_filter="*.txt"` (damit `assets/ui/credits.txt` im Export steckt, es wird per Dateizugriff geladen und ist keine Ressource);
+   `exclude_filter="tests/*, tools/*, *.md"`. **Prüfen**, dass nichts Nötiges ausgeschlossen wird (Übersetzungen `translations/*.po` kommen als Ressourcen mit).
+2. **Fester Ordnername für Spielstände:** in `project.godot` `application/config/use_custom_user_dir=true` und `application/config/custom_user_dir_name="CastlePlatformer"`
+   (ein Name ohne Leerzeichen und Klammern, der auch bei der Umbenennung des Spiels **gleich bleibt**, sonst sind alle Spielstände weg). Vorhandene Entwicklungs-Spielstände
+   im alten Ordner dürfen verloren gehen (Ralf hat das erlaubt); die Tests nutzen weiter einen Testspieler. Die README-Stelle zum Speicherort anpassen (`%APPDATA%\CastlePlatformer`).
+3. **Spielversion:** `application/config/version="0.1.0-beta1"` in `project.godot`. Im Hauptmenü klein unten rechts anzeigen („v0.1.0-beta1“, halbtransparent), damit Tester die Version
+   nennen können (aus `ProjectSettings` lesen, kein zweiter Wert im Code).
+4. **Icon (liegt vor, 24.11.2026):** `assets/ui/icon.ico` (16 bis 256 px) und `assets/ui/icon.png` (256 px). Im Export-Preset `application/icon="res://assets/ui/icon.ico"`, in `project.godot` `application/config/icon="res://assets/ui/icon.png"`. Nicht selbst malen oder verändern.
+
+### Teil 2: Exportskript `tools/export.ps1`
+Aufruf: `./tools/export.ps1 [-Version 0.1.0-beta1] [-Godot "C:\Pfad\Godot_v4.7.2.exe"]` (Godot-Pfad sonst aus der Umgebungsvariablen `GODOT`, sonst `godot` im PATH, sonst mit klarer Meldung abbrechen).
+1. Prüft, dass die **Export-Vorlagen** zur Editor-Version passen (`%APPDATA%\Godot\export_templates\<Version>.stable`). Fehlen sie, abbrechen und Ralf sagen, er soll sie im Editor über
+   *Editor → Export-Vorlagen verwalten* laden (nicht selbst laden).
+2. `godot --headless --path . --export-release "Windows Desktop" build/<GameName>-<Version>/<GameName>.exe`.
+3. Legt daneben: `LICENSE` (MIT), `LICENSE-ASSETS.md`, `THIRD-PARTY.txt`, `README-PLAYER.txt` (siehe Teil 3).
+4. `THIRD-PARTY.txt`: Hinweis „Made with the Godot Engine (MIT), © Juan Linietsky, Ariel Manzur and contributors“ samt dem Godot-Lizenztext (aus der Godot-Quelle holen, nicht aus dem Gedächtnis) und Verweis auf
+   die weiteren Engine-Lizenzen (Godots `COPYRIGHT.txt` bzw. *Hilfe → Urheberrecht* im Editor); dazu die **Namensnennungen aus `credits.txt` und dem Lizenzlog** (CC-BY-Klänge, falls vorhanden; Suno; Gemini).
+5. Zippt zu `build/<GameName>-<Version>-windows-x64.zip` (ein Ordner in der ZIP, nicht lose Dateien) und schreibt `build/<GameName>-<Version>-windows-x64.zip.sha256`.
+   `build/` in `.gitignore`.
+6. Gibt am Ende Dateigröße und SHA256 aus.
+
+### Teil 3: Spieler-Anleitung `README-PLAYER.txt` (in der ZIP, Englisch und darunter Deutsch)
+Kurz, locker, ohne Fachwörter:
+- Entpacken, `<GameName>.exe` starten. Windows kann warnen (nicht signiert): *Weitere Informationen → Trotzdem ausführen*; die Quelle ist offen (GitHub-Link später).
+- Steuerung (Tasten wie im Spiel, aus der README übernehmen, nicht erfinden), Hinweis auf Pause und Speichern.
+- Wo die Spielstände liegen (`%APPDATA%\CastlePlatformer`) und dass man sie einfach löschen kann; Spielerprofile gibt es im Spiel.
+- **Beta-Hinweis:** Das ist eine Testfassung, einige Geräusche sind Platzhalter (hässlich mit Absicht), Texte können sich ändern.
+- **Feedback:** Version (steht im Hauptmenü), was man gemacht hat, was schiefging, bei Absturz die letzte Szene beschreiben. Wohin man schreibt, trägt Ralf selbst ein (`<contact>` als Platzhalter).
+
+### Teil 4: Prüfung (Ablauf, nicht überspringen)
+1. Skript laufen lassen, ZIP in einen **leeren Ordner außerhalb des Projekts** entpacken (am besten ohne Godot im PATH).
+2. `<GameName>.exe --quit-after 300` (oder kurz starten): Spiel startet ohne Fehlermeldung. Danach kurz mit sichtbarem Fenster: Titelbild mit Schriftzug, Credits nach 30 s
+   Leerlauf (zeigt, dass `credits.txt` im Export steckt), Musik spielt (zeigt, dass `ResourceLoader.list_directory` im Export die `.ogg`-Dateien findet), Sprachwahl Englisch und Deutsch,
+   ein neuer Spieler, ein Raum, Speichern und Laden, Beenden. Spielstand liegt im festen Ordner.
+3. Größe der `.exe` und der ZIP melden. Fehlt etwas im Export (typisch: Dateien, die nur per Pfad geladen werden), im Filter ergänzen und **hier festhalten**.
+4. Smoke-Test und Unit-Tests laufen unverändert grün (Export berührt keinen Spielcode, bis auf Version und Ordnername).
+5. Nichts veröffentlichen und nichts auf GitHub hochladen; die ZIP gibt Ralf selbst weiter.
+
+**Nicht Teil dieses Auftrags:** Code-Signing, Installer, Linux/Mac-Export, GitHub-Release-Automatik, Auto-Update.
+
+## Debug-Anzeige im Release (Auftrag, Entscheidung von Ralf 24.11.2026)
+
+**Stand (geprüft):** `GameState.dev_mode()` ist `OS.is_debug_build()`: im Editor und im Smoke-Test an, im Export (Release) aus. Das ist so gewollt. Es steuert die Raumnummer unten links
+(`hud.gd`, `_dev_label`), die Nummern auf der Karte (`map_view.gd`), das Gebäude „Test Rooms“ in der Gebäude-Wahl (`BUILDINGS[..].dev_only`) und `dev_only`-Türen.
+
+**Wunsch von Ralf:** Auch in der exportierten Fassung soll man die Debug-Anzeige (Raumnummer usw.) **einschalten** können, damit Tester Fehler genauer melden können
+(„Raum #14, `palace_cellar`“), ohne dass sie für alle sichtbar ist.
+
+**Umsetzung:**
+1. **Zwei Dinge trennen:** `dev_mode()` bleibt **nur** `OS.is_debug_build()` (Test-Gebäude, `dev_only`-Türen und alles, was Spielinhalt verändert, bleibt im Release weg).
+   Neu `GameState.debug_overlay()`: `dev_mode() or debug_overlay_on`. Nur die **Anzeigen** (Raumnummer in `hud.gd`, Nummern in `map_view.gd`) fragen `debug_overlay()` ab.
+   `debug_overlay_on` ist eine Laufzeit-Variable, **nicht gespeichert** (nach jedem Programmstart aus, im Debug-Build ohnehin an).
+2. **Umschalten:** Aktion `debug_toggle` (in `input_setup.gd`), Taste **F3**, **2 Sekunden gedrückt halten** (ein versehentliches Tippen tut nichts). Beim Halten kein Zeichen, nach 2 s ein kurzer Hinweis
+   („Debug on“ / „Debug off“, wie der Stumm-Hinweis), erst Loslassen und erneutes Halten schaltet zurück. Nicht Strg+D: **D bewegt Arnold nach rechts** (WASD), Arnold würde zwei Sekunden loslaufen.
+   Funktioniert im Spiel, in der Pause und im Menü; auf Titelbild und Credits nicht nötig.
+3. **Was die Anzeige zeigt** (klein, halbtransparent, unten links, wie bisher): Raumnummer und Raum-ID (`#14  palace_cellar`), dazu in einer zweiten Zeile die **Spielversion** (`ProjectSettings` `application/config/version`),
+   die Arnold-Position (gerundet, Tilekoordinaten) und FPS. Nichts, was das Spielgefühl stört, keine Kollisionsboxen.
+4. **Tests:** reine Funktion für die Halte-Logik (`debug_hold_step(delta)`: unter 2 s nichts, nach 2 s genau ein Umschalten, erst nach Loslassen wieder), `debug_overlay()` ohne und mit Schalter,
+   Smoke-Test: im Release-Modus (Simulation: `dev_mode()` gefälscht auf false) ist die Anzeige aus und wird nach dem Schalten an. Dokumentation in der README (Abschnitt für Tester: „F3 zwei Sekunden halten“) und in `README-PLAYER.txt`.
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
 **Höhere Priorität als die Gegenstände unten: Außenbereich** (Muster-Hof ist gebaut, offen bleibt die Übernahme ins Stadtschloss). Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
@@ -1815,12 +1925,15 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 9c. ~~**Kuh-Gag**~~ Erledigt (Muster-Hof und Schlosshof).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 11. ~~**Boost-Essen und Leben-Item**~~ Erledigt. Ein Anlaufen auf das Boost-Tempo gibt es bewusst nicht (Ralf 22.11.2026: spielt sich so schon gut).
+12. ~~**Titel-Schriftzug und „GAME OVER“ als Overlay**~~ Erledigt. Offen: endgültiger Spielname, eigene Schrift.
+13. **Export: portable Windows-ZIP für Beta-Tests** (siehe Abschnitt „Export: portable Windows-ZIP für Beta-Tests“): eine `.exe` mit eingebettetem PCK, Skript `tools/export.ps1`, Spieler-Anleitung. Ralf will damit ca. 3 Tester versorgen, Platzhalter-Sounds sind ok.
+14. **Debug-Anzeige im Release** (siehe Abschnitt „Debug-Anzeige im Release“): F3 zwei Sekunden halten zeigt Raumnummer, Version und mehr, auch im Export. Gut vor dem Beta-Export zu erledigen.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
 
 Grafik läuft nach Bedarf parallel (Technik und Stil stehen: gemalt). Arnold, Türen, Gegner, Gegenstände, Kacheln und der Außenbereich
-haben echte Grafik. Offen: Titelbild und Game-Over-Bild (Ralf), Außenbereich im Stadtschloss, Abendstimmung für außen.
+haben echte Grafik. Offen: Außenbereich im Stadtschloss, Abendstimmung für außen.
 
 ## Umgang miteinander
 
