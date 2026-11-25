@@ -265,6 +265,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`flash()`) und eigene Bilder: `player_visual.set_armored()` tauscht Puppenteile und Leiter-/Seilbilder gegen
   `assets/characters/armor/` (`TEXTURES_ARMOR`, `PART_TEXTURES_ARMOR`, gleiche Leinwand, Pivots und Anker), nur wenn
   sich `has_armor()` ändert. Liegt in `test_hazards`, `test_stomp` und `room_03`.
+- **Hintergrund im Hauptmenü** (Ralf 25.11.2026): Hauptmenü und seine Unteransichten (Spieler, Optionen, Laden, Gebäude,
+  Modus) zeigen das Titelbild unscharf (`menu.blurred_picture()`: auf 1/`BACKDROP_BLUR` verkleinert, linear hochskaliert) unter
+  einer Abdunklung `BACKDROP_DIM` (0,5). Pause, Inventar, Endansicht und Game Over zeigen weiter das Spiel bzw. ihr Bild
+  (`_show_only()` prüft `_home == "main"`). Ohne `title.png` bleibt es schwarz.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
   Spielstand) und Game Over (Letzten Stand laden, New Game, Hauptmenü, ohne Autosave; Esc schließt nicht, Details im Musik-Auftrag, Teil 2, Punkt 4).
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.

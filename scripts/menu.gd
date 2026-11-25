@@ -18,6 +18,11 @@ signal new_game_requested(building: String, mode: String)
 
 const ItemPickup := preload("res://scripts/item_pickup.gd")
 const INVENTORY_WIDTH := 480.0
+# Main menu (and its sub-views): the title picture blurred and dimmed behind it.
+const BACKDROP_PATH := "res://assets/ui/title.png"
+const BACKDROP_BLUR := 16         # shrink by this factor: the larger, the softer
+const BACKDROP_DIM := 0.5         # black on top of the picture (pause menu: DIM)
+const DIM := 0.65
 const INVENTORY_LIST_HEIGHT := 320.0  # the item list scrolls beyond this
 const INVENTORY_ROW_HEIGHT := 52.0
 const INVENTORY_SCROLL_STEP := 40.0   # px per Up/Down press (repeats while held)
@@ -50,6 +55,7 @@ var _inventory_direct: bool = false
 var _inventory_scroll: ScrollContainer
 ## The dark layer behind the menu (off in game over: the picture stays visible).
 var _dim: ColorRect
+var _backdrop: TextureRect   # main menu only, null without a title picture
 ## true while a view sets its first focus (no "move" sound for that).
 var _quiet_focus: bool = false
 
@@ -100,8 +106,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build() -> void:
+	var picture := blurred_picture(BACKDROP_PATH, BACKDROP_BLUR)
+	if picture != null:
+		_backdrop = TextureRect.new()
+		_backdrop.texture = picture
+		_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+		_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_backdrop.visible = false
+		add_child(_backdrop)
 	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.65)
+	_dim.color = Color(0, 0, 0, DIM)
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_dim)
 
@@ -193,6 +209,10 @@ func _show_only(box: VBoxContainer) -> void:
 			_options_box, _players_box, _confirm_box]:
 		b.visible = b == box
 	_dim.visible = box != _over_box
+	var backdrop := _home == "main" and box != null
+	if _backdrop != null:
+		_backdrop.visible = backdrop
+	_dim.color.a = BACKDROP_DIM if backdrop and _backdrop != null else DIM
 	if box != null:
 		_quiet_focus = true
 		for child in box.get_children():
@@ -200,6 +220,21 @@ func _show_only(box: VBoxContainer) -> void:
 				child.grab_focus()
 				break
 		_quiet_focus = false
+
+
+## A picture, softened: shrunk by `factor`; drawn full screen with linear filtering it looks blurred. Null when the file is
+## missing, so the menu stays as it was (dimmed black).
+static func blurred_picture(path: String, factor: int) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var image := (load(path) as Texture2D).get_image()
+	if image == null:
+		return null
+	if image.is_compressed():
+		image.decompress()
+	var full := image.get_size()
+	image.resize(maxi(1, full.x / factor), maxi(1, full.y / factor), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(image)   # small: the TextureRect scales it up smoothly
 
 
 # --- Opening -----------------------------------------------------------------

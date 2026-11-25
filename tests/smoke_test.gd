@@ -1339,6 +1339,7 @@ func test_map(_player: CharacterBody2D) -> void:
 	await tap("pause")
 	check(not map.visible and not paused and not main.menu.visible, "Esc closes the map, not into the menu")
 	main.menu._open()
+	check(main.menu._backdrop == null or not main.menu._backdrop.visible, "the pause menu shows the game, not the title picture")
 	await tap("map")
 	check(not map.visible, "no map while the menu is open")
 	main.menu._close()
@@ -3497,6 +3498,9 @@ func test_profiles() -> void:
 	check(_labels_text(menu._main_box).contains("Player: __Test_B__"), "the main menu shows the active player")
 	menu._show_players(menu._show_main_menu)
 	check(_labels_text(menu._players_box).contains("Who is playing?"), "Switch player lists the players")
+	if ResourceLoader.exists(menu.BACKDROP_PATH):
+		check(menu._backdrop != null and menu._backdrop.visible, "the main menu and its views show the blurred title picture")
+	check(menu.blurred_picture("res://does/not/exist.png", 4) == null, "without a picture the menu stays plain")
 	menu._name_edit.text = " __TEST__ "
 	menu._on_name_entered(menu._show_main_menu)
 	check(menu._confirm_box.visible and _labels_text(menu._confirm_box).contains("There is already a player '__test__'"),
