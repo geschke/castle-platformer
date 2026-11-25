@@ -48,9 +48,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Aussehen: `style` = eine der 11 Ids aus `assets/doors/doors.json` (nur Einträge mit `lock`, die Datei beschreibt auch
   die Gitterkacheln) oder `auto` (stabil aus den beiden verbundenen Räumen, sortiert: **beide Seiten einer Tür sehen
   gleich aus**, Ralf 21.11.2026; der Smoke-Test prüft das für alle Räume, auch feste Stile). Gezeichnet `door_<id>_2x.png` mit halber
-  Größe; hatte die Tür ein Schloss (Schlüssel oder `required_item`) und ist offen, das Bild `_open`. Schlüsseltür:
-  Schild in der Schlüsselfarbe an der `lock`-Position und `KEY_TINT` 15 % Farbstich. Werkzeugtür: Medaillon an der
-  `lock`-Position, vernagelt: Bretter. **Rückseite:** Eine Tür ohne eigenes Schloss, deren Gegentür im Zielraum eins
+  Größe, **immer geschlossen**, auch aufgeschlossen (Ralf 25.11.2026: Arnold schließt jede Tür hinter sich, der Hinweis
+  „E: Tür öffnen“ passt dann; die Bilder `_open` werden nicht mehr benutzt). Schlüsseltür: `KEY_TINT` 15 % Farbstich (bleibt),
+  solange abgeschlossen dazu das Schild in der Schlüsselfarbe an der `lock`-Position. Werkzeugtür: Medaillon an der
+  `lock`-Position, vernagelt: Bretter (beides nur, solange zu). **Rückseite:** Eine Tür ohne eigenes Schloss, deren Gegentür im Zielraum eins
   hat, zeigt dasselbe Schild, Medaillon bzw. Bretter und deren Zustand (`_find_mirror()`, liest die Zielraum-Szene einmal,
   pro Tür zwischengespeichert; `_look()`). Sie schließt nie ab; wer sie öffnet, schließt die Gegentür mit auf. Treppen unverändert. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
   wurde das Gitter sonst weiß), sondern in `_ready()`/Setter.

@@ -2,7 +2,7 @@ extends Area2D
 ## Door or stairs. Origin = feet (bottom center).
 ## A door is opened with E (or X on a controller); stairs are taken with up or down.
 ## Both only know where they lead and whether they need a key.
-## Once unlocked it stays open (stored in the save game).
+## Once unlocked it stays unlocked (stored in the save game); it is drawn closed all the same.
 ## The key is not consumed and also fits other doors of the same color.
 
 ## door = E/Enter, stairs_up = up, stairs_down = down. Left/right never triggers anything.
@@ -247,14 +247,14 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(0.9, 0.9, 0.9))
 
 
-## The door picture: open once a lock (key or tool) is undone, otherwise closed. A key door is
-## tinted a little toward its color and carries a plate in that color at the lock.
+## The door picture, always closed: Arnold shuts every door behind him, an unlocked one too
+## (Ralf 25.11.2026). A key door keeps its slight tint toward the key color; the plate in that
+## color (or the medallion of a tool door) shows only while it is still locked.
 ## `look` = _look(): the door's own lock or the one of the door back.
 func _draw_door(look: Dictionary) -> void:
 	var key: String = look["key"]
 	var locked: bool = look["locked"]
-	var had_lock: bool = key != "" or look["item"] != ""
-	var tex := door_texture(_style, had_lock and not locked)
+	var tex := door_texture(_style, false)
 	if tex == null:
 		_draw_plain_door(locked)
 		return
@@ -292,8 +292,6 @@ func _draw_plain_door(locked: bool) -> void:
 	var body_color := Color(0.42, 0.28, 0.17)
 	if required_key != "":
 		body_color = GameState.key_color(required_key).darkened(0.35)
-	if required_key != "" and not locked:
-		body_color = Color(0.10, 0.08, 0.12)  # unlocked: dark doorway
 	draw_rect(DOOR_RECT, body_color)
 	draw_rect(DOOR_RECT, body_color.lightened(0.35), false, 3.0)
 	if locked and not boarded:
