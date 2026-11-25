@@ -13,6 +13,7 @@ const LIGHT_OFFSET := Vector2(0, -24)  # light on the body, not at the feet
 const LIGHT_TEXTURE_SIZE := 256
 
 const ROOM_DIR := "res://scenes/rooms/"
+const PARK_POSITION := Vector2(-10000, -10000)  # far away from every room, during a room change
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const TITLE_SCRIPT := preload("res://scripts/title_screen.gd")
 const GAME_OVER_SCRIPT := preload("res://scripts/game_over_screen.gd")
@@ -241,6 +242,13 @@ func _transition(room_id: String, spawn: String, use_saved_position: bool, autos
 	_changing = true
 	player.controls_enabled = false
 	await hud.fade_out()
+	# The physics server takes a teleported player's new position only with the next physics
+	# step (physics_frame fires before it, hence two). Without this park the new room's first
+	# step still sees Arnold where he stood in the old room, and an item lying there is
+	# picked up (posthorn in the wine cellar, next to the cellar door).
+	player.global_position = PARK_POSITION
+	for i in 2:
+		await get_tree().physics_frame
 	_place_room(room_id, spawn, use_saved_position)
 	await hud.fade_in()
 	player.controls_enabled = true

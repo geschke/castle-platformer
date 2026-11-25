@@ -1514,6 +1514,17 @@ func test_buildings(player: CharacterBody2D) -> void:
 	game_state.reset("relaxed", "nowhere")
 	check(game_state.building == "town_palace", "an unknown building becomes the town palace")
 
+	print("== Room change: nothing is picked up where Arnold stood in the old room")
+	game_state.reset("relaxed", "town_palace")
+	await main._transition("palace_cellar", "from_wine_cellar", false, false)
+	main.player.global_position = Vector2(1230, 640)  # cellar door; the posthorn lies here next door
+	for i in 5:
+		await physics_frame
+	await main._transition("palace_wine_cellar", "from_cellar", false, false)
+	for i in 10:
+		await physics_frame
+	check(not game_state.has_item("posthorn"), "entering the wine cellar does not pick up the posthorn")
+
 	print("== Buildings: separate save files")
 	game_state.reset("relaxed", "town_palace")
 	await main._transition("room_01", "start", false, false)
