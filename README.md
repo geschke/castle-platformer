@@ -70,7 +70,8 @@ Entwicklungsfassung (Editor) ist sie immer an.
   eine Taste führt ins Hauptmenü. „Continue“ lädt den neuesten Stand des aktiven Spielers.
 - Alles bleibt auf dem eigenen Rechner, das Spiel sendet nichts.
 - Im Pausenmenü führt „Main menu“ (nach dem Speichern) zum Hauptmenü, z. B. um das Gebäude zu wechseln.
-- Speicherort: der `user://`-Ordner des Projekts (in Godot: *Projekt → Projektdatenordner öffnen*).
+- Speicherort: `%APPDATA%\CastlePlatformer` (fester Ordnername `custom_user_dir_name` in `project.godot`, bleibt auch bei
+  einem neuen Spielnamen gleich; im Editor derselbe Ordner, *Projekt → Projektdatenordner öffnen*).
 
 ## Aufbau
 
@@ -114,6 +115,20 @@ godot --headless --path . -s tools/build_tiles.gd
 ```
 
 Ergebnis ist `assets/tiles/atlas.png` mit 32-px-Kacheln.
+
+## Export (Windows, Beta)
+
+```
+./tools/export.ps1            # Godot aus -Godot, $env:GODOT oder godot im PATH
+```
+
+Baut mit dem Preset „Windows Desktop“ eine einzige `.exe` (PCK eingebettet) nach `build/CastlePlatformer-<Version>/`,
+legt `LICENSE.txt`, `LICENSE-ASSETS.md`, `THIRD-PARTY.txt` (Godot-Lizenzen direkt aus der Engine, `tools/export_licenses.gd`)
+und `README-PLAYER.txt` (Vorlage `tools/export/README-PLAYER.txt`, Kontakt `<contact>` noch eintragen) daneben und packt
+alles als `build/CastlePlatformer-<Version>-windows-x64.zip` mit `.sha256`. Die Version kommt aus
+`application/config/version` in `project.godot` (steht unten rechts im Hauptmenü); `file_version`/`product_version` im
+Preset müssen dazu passen (`0.1.0-beta1` → `0.1.0.1`, das Skript prüft es). Export-Vorlagen der passenden Godot-Version
+müssen installiert sein (*Editor → Export-Vorlagen verwalten*). Die exe ist nicht signiert, Windows warnt beim ersten Start.
 
 ## Tests
 

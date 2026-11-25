@@ -56,6 +56,7 @@ var _inventory_scroll: ScrollContainer
 ## The dark layer behind the menu (off in game over: the picture stays visible).
 var _dim: ColorRect
 var _backdrop: TextureRect   # main menu only, null without a title picture
+var _version_label: Label    # bottom right, main menu only
 ## true while a view sets its first focus (no "move" sound for that).
 var _quiet_focus: bool = false
 
@@ -121,6 +122,19 @@ func _build() -> void:
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_dim)
 
+	# Game version for testers' reports (never translated).
+	_version_label = Label.new()
+	_version_label.text = version_text(ProjectSettings.get_setting("application/config/version", ""))
+	_version_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_version_label.modulate.a = 0.5
+	_version_label.add_theme_font_size_override("font_size", 14)
+	_version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_version_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_version_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_version_label.position -= Vector2(12, 8)
+	_version_label.visible = false
+	add_child(_version_label)
+
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
@@ -170,6 +184,11 @@ func _build() -> void:
 	_show_only(null)
 
 
+## "v0.1.0-beta1" for the main menu, "" without a version.
+static func version_text(version: String) -> String:
+	return "" if version.strip_edges() == "" else "v" + version.strip_edges()
+
+
 ## A view: a box with a big title (an empty title_text gives an empty box to fill later).
 func _make_box(parent: Control, title_text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
@@ -213,6 +232,7 @@ func _show_only(box: VBoxContainer) -> void:
 	if _backdrop != null:
 		_backdrop.visible = backdrop
 	_dim.color.a = BACKDROP_DIM if backdrop and _backdrop != null else DIM
+	_version_label.visible = box == _main_box and _version_label.text != ""
 	if box != null:
 		_quiet_focus = true
 		for child in box.get_children():

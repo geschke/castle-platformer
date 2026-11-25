@@ -1790,7 +1790,21 @@ Gebaut wird **ohne Abhängigkeit** vom Boost-Essen, Audio oder dem Schlosshof. B
 Posthorn im selben Raum löst immer die lange Antwort aus; Draufspringen ändert Leben und Rüstung **nicht** und sendet kein `player_hurt`; die Kuh ist nicht in der Gruppe `enemy` (Posthorn und Gegnerlogik ignorieren sie); Generator baut eine `cow`-Zeile; `test_courtyard` lädt weiterhin.
 Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er achten soll (Größe neben Arnold, wirkt das Kauen ruhig, Antwortverzögerung und Häufigkeit).
 
-## Export: portable Windows-ZIP für Beta-Tests (Auftrag, Entscheidung von Ralf 24.11.2026)
+## Export: portable Windows-ZIP für Beta-Tests (erledigt, 25.11.2026, Entscheidung von Ralf 24.11.2026)
+
+**Stand nach dem Bau:** `./tools/export.ps1` baut `build/CastlePlatformer-<Version>-windows-x64.zip` (exe ca. 171 MB, ZIP ca. 101 MB,
+davon ca. 109 MB Engine). Geprüft: entpackt außerhalb des Projekts gestartet, keine Fehler im Log, Musik, Credits (also `credits.txt`),
+Titelbild, Hauptmenü mit unscharfem Hintergrund und Version, deutsche Systemsprache, Speicherordner `%APPDATA%\CastlePlatformer`.
+Abweichungen und Funde:
+- `include_filter="*.txt, *.json"` (auch `assets/doors/doors.json` wird per `FileAccess` gelesen), `exclude_filter` zusätzlich `build/*`
+  (sonst packt `*.txt` die Ausgabe des letzten Exports mit ein); das Skript legt außerdem `build/.gdignore` an.
+- `file_version`/`product_version` müssen in Windows rein numerisch sein: `0.1.0-beta1` → `0.1.0.1`. Steht fest im Preset, das Skript
+  prüft, dass es zur Version in `project.godot` passt, und bricht sonst mit einer Meldung ab. `-Version` ändert nur die Dateinamen.
+- `THIRD-PARTY.txt` schreibt `tools/export_licenses.gd` aus der laufenden Engine (`Engine.get_license_text()`, `get_copyright_info()`,
+  `get_license_info()`) plus `credits.txt`, damit nichts aus dem Gedächtnis stammt. `LICENSE` liegt als `LICENSE.txt` in der ZIP.
+- Die Anleitung ist eine Vorlage `tools/export/README-PLAYER.txt` (`{GAME}`, `{VERSION}`, `{EXE}`), der Kontakt `<contact>` ist offen.
+- Der Fenstertitel zeigt weiter `config/name` („Castle Platformer (Arbeitstitel)“), bis der Name feststeht.
+
 
 **Ziel:** Ein Befehl baut eine ZIP, die Ralf an ca. 3 Beta-Tester gibt. Entpacken, `.exe` starten, fertig: kein Installer, keine Registry, kein Godot nötig. Später
 dieselbe ZIP als GitHub-Release. Es dürfen noch Platzhalter-Sounds drin sein (siehe `assets/audio/SOUNDS.md`), das ist ein Test, kein Release.
@@ -1940,7 +1954,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 11. ~~**Boost-Essen und Leben-Item**~~ Erledigt. Ein Anlaufen auf das Boost-Tempo gibt es bewusst nicht (Ralf 22.11.2026: spielt sich so schon gut).
 12. ~~**Titel-Schriftzug und „GAME OVER“ als Overlay**~~ Erledigt. Offen: endgültiger Spielname, eigene Schrift.
-13. **Export: portable Windows-ZIP für Beta-Tests** (siehe Abschnitt „Export: portable Windows-ZIP für Beta-Tests“): eine `.exe` mit eingebettetem PCK, Skript `tools/export.ps1`, Spieler-Anleitung. Ralf will damit ca. 3 Tester versorgen, Platzhalter-Sounds sind ok.
+13. ~~**Export: portable Windows-ZIP für Beta-Tests**~~ Erledigt (`tools/export.ps1`, siehe Abschnitt „Export“). Offen: Kontakt in `tools/export/README-PLAYER.txt` eintragen (`<contact>`).
 14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
