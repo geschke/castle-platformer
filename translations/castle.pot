@@ -583,10 +583,41 @@ msgstr ""
 msgid "Somewhere a lever rattles..."
 msgstr ""
 
-#. Tutorial-Text in room_01
-msgid ""
-"Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down\n"
-"Door: E    Map: Tab    Inventory: I    Menu: Esc"
+#. Key overview (hud.gd HELP_LINES, pause menu "Help")
+msgid "Help (H)"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Walk"
+msgstr ""
+
+msgid "Arrows / A D"
+msgstr ""
+
+msgid "Jump"
+msgstr ""
+
+msgid "Space"
+msgstr ""
+
+msgid "Climb, stairs"
+msgstr ""
+
+msgid "Up / Down"
+msgstr ""
+
+msgid "Doors, levers and more"
+msgstr ""
+
+msgid "Use item"
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+msgid "Sound on/off"
 msgstr ""
 
 #. Player profiles

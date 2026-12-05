@@ -17,6 +17,7 @@ func _ready() -> void:
 	_add("mute", [KEY_M], [], [])  # all sound on/off (AudioManager)
 	_add("inventory", [KEY_I], [JOY_BUTTON_Y], [])
 	_add("use", [KEY_U], [JOY_BUTTON_B], [])  # use an item (posthorn ...)
+	_add("help", [KEY_H], [], [])  # key overview on/off (HUD), also in the pause menu
 	_add("quick_save", [KEY_F5], [], [])
 	_add("quick_load", [KEY_F9], [], [])
 	# Hold 2 s: debug overlay on/off, also in a release (for bug reports). Not Ctrl+D: D walks.

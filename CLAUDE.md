@@ -283,6 +283,11 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Modus) zeigen das Titelbild unscharf (`menu.blurred_picture()`: auf 1/`BACKDROP_BLUR` verkleinert, linear hochskaliert) unter
   einer Abdunklung `BACKDROP_DIM` (0,5). Pause, Inventar, Endansicht und Game Over zeigen weiter das Spiel bzw. ihr Bild
   (`_show_only()` prüft `_home == "main"`). Ohne `title.png` bleibt es schwarz.
+- **HUD und Hilfe** (`hud.gd`): Die Anzeigen oben stehen ganz auf dem Hintergrund, innerhalb der einen Kachel dicken
+  Randmauer (`WALL_THICKNESS` 32 + 10 = `HUD_MARGIN`, alle Positionen oben davon abgeleitet; unten Hinweis, Toast und Dev-Label
+  bleiben, Ralf 04.12.2026). **Tastenübersicht** (`HELP_LINES`, Paare Aktion/Taste, `help_grid()` auch fürs Menü): nach
+  Spielstart und Laden `HELP_SHOW_TIME` 3 s sichtbar, dann ausgeblendet; **H** (Aktion `help`) schaltet sie an (bleibt) und aus;
+  im Pausenmenü „Help (H)“ als eigene Ansicht. Einen festen Tastentext im Raum gibt es nicht mehr. Neue Taste = Zeile in `HELP_LINES` plus `.pot`/`.po`.
 - **Menü** (`menu.gd`) hat die Ansichten Pause, Laden, Modus-Wahl (auch beim allerersten Start ohne
   Spielstand) und Game Over (Letzten Stand laden, New Game, Hauptmenü, ohne Autosave; Esc schließt nicht, Details im Musik-Auftrag, Teil 2, Punkt 4).
 - **Gegner-Plätze:** Unter dem Knoten `Enemies` eines Raums liegen fertig eingestellte Gegner-Instanzen.
@@ -467,6 +472,7 @@ Spieltexte, Meldungen und Bezeichner bleiben Englisch (siehe oben).
 | Inventar | I (Controller: Y) |
 | Gegenstand benutzen | U (Controller: B), allgemein; bisher nur das Posthorn |
 | Ton aus/an | M |
+| Tastenübersicht | H (auch im Pausenmenü „Help“) |
 
 Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`).
 
@@ -1664,9 +1670,9 @@ kleiner (bis 40), statt über x = 560 hinauszulaufen. Mit „No Hudln“ bleibt 
 **Warum:** Ralf liefert `title.png` und `game_over.png` ohne Schrift (KI-Bildgeneratoren schreiben Text gern falsch, und der Name ist noch nicht
 endgültig). Titel und „GAME OVER“ setzt das Spiel selbst darüber, dann lässt sich der Name jederzeit ändern, ohne das Bild anzufassen.
 
-**Spielname (offen, nur Kandidat, noch nicht festgelegt):** „No Hudln“ (Kärntner/österreichisch für „nur nicht hetzen“), Untertitel-Kandidat „A Castle Walkthrough“
-(Alternative „A Castle Walk“). Bis Ralf es bestätigt, bleibt `application/config/name` bei „Castle Platformer (Arbeitstitel)“. **Nichts umbenennen,
-solange Ralf es nicht sagt.** Der Name steht dann an genau einer Stelle (`project.godot`), der Overlay liest ihn von dort.
+**Spielname (festgelegt von Ralf, 04.12.2026):** **„Castles and Things“**, Untertitel **„Arnold Takes a Walk“**. Schreibweise mit „and“, **nicht** mit „&“
+(Dateinamen, Shell und Repo-Namen vertragen kein „&“). Die Umbenennung steht als Punkt 18 in „Nächste Schritte“. Der Name steht an genau einer Stelle (`project.godot`), der Overlay liest ihn von dort.
+Frühere Kandidaten („No Hudln“, „A Castle Walkthrough“ usw.) sind verworfen.
 
 **Titelbild (`title_screen.gd`):**
 1. Der Spielname wird immer als Label über das Bild gelegt (nicht nur beim Platzhalter): Name aus `application/config/name`
@@ -1676,8 +1682,13 @@ solange Ralf es nicht sagt.** Der Name steht dann an genau einer Stelle (`projec
    Untertitel werden nicht übersetzt.
 3. Der Schriftzug blendet mit dem Bild ein und aus (gleiche Alpha wie das Bild), „Press any key“ und die Credits bleiben unverändert (unten).
    Platz im Bild: der Himmel links oben ist frei (`assets/ui/title.png` liegt vor, 24.11.2026).
-4. Schrift zunächst der Godot-Standard. Eine eigene Schrift (muss OFL oder ähnlich frei sein, mit Eintrag in `assets/LICENSE-ASSETS.md`) kommt später,
-   wenn Ralf eine ausgesucht hat. Dafür eine einzige Konstante für die Schriftart vorsehen.
+4. **Schriften (entschieden von Ralf, 04.12.2026):** Titel in **Cinzel Decorative Bold** (SIL OFL 1.1, liegt in `assets/fonts/CinzelDecorative-Bold.ttf`, Lizenztext `assets/fonts/OFL-CinzelDecorative.txt`, Eintrag in `assets/LICENSE-ASSETS.md` schon gemacht).
+   Die Schrift setzt Kleinbuchstaben als Kapitälchen, es erscheint also „CASTLES / AND THINGS“; das ist gewollt. Der **Untertitel** bewusst **schlicht und ironisch** in einer serifenlosen Schrift (Godot-Standardschrift, keine zusätzliche Datei);
+   die Schrift für den Titel in **einer Konstante** (`TITLE_FONT`), die für den Untertitel in einer zweiten (`SUBTITLE_FONT`, leer = Standard). Fondamento und andere Kandidaten sind verworfen. Kein eigener Schriftschnitt für Game Over und HUD, die bleiben bei der Standardschrift.
+5. **Maße und Layout (Vorlage: `tools/art/title_layout_reference.png`, 1280×720, so soll es aussehen):** Titel zweizeilig „Castles“ / „and Things“, **Schriftgröße 72**, Kontur 7, links oben bei etwa (60, 55), Zeilenabstand eng
+   (Zeile 2 beginnt etwa 8 px über dem Ende der Kontur von Zeile 1). Der **Untertitel „Arnold Takes a Walk“** in Größe **38**, Kontur 5, **rechtsbündig zur rechten Kante der Titelzeile „and Things“** (ca. x = 554), direkt unter dem Titel.
+   Die Untertitelzeile reicht höchstens bis **y = 260**, weil darunter **Arnolds Hut** (Oberkante ca. y = 285, x ca. 230 bis 395) liegt; **der Hut muss frei bleiben**. Der Titel darf höchstens x = 560 erreichen. Die Positionen aus den Textmaßen ableiten, nicht fest verdrahten, damit sich nichts verschiebt, falls die Schrift anders misst.
+   Nach dem Einbau einen Screenshot des Titelbildes machen und mit der Vorlage vergleichen; Ralf bekommt beides zu sehen.
 
 **Game Over (`game_over_screen.gd`):** „GAME OVER“ steht bisher nur im Platzhalter. Künftig immer als Label über dem Bild (Größe 72, weiße Schrift mit
 dunkler Kontur wie die übrigen Texte), nicht mehr nur ohne Bild. Das Bild bleibt ohne Schrift. Der Spruch und die Zahlen darunter bleiben wie sie sind. `assets/ui/game_over.png` liegt vor (Tageslicht, Arnold sitzt links an der Mauer,
@@ -1842,7 +1853,7 @@ Abweichungen und Funde:
 - `THIRD-PARTY.txt` schreibt `tools/export_licenses.gd` aus der laufenden Engine (`Engine.get_license_text()`, `get_copyright_info()`,
   `get_license_info()`) plus `credits.txt`, damit nichts aus dem Gedächtnis stammt. `LICENSE` liegt als `LICENSE.txt` in der ZIP.
 - Die Anleitung ist eine Vorlage `tools/export/README-PLAYER.txt` (`{GAME}`, `{VERSION}`, `{EXE}`), der Kontakt `<contact>` ist offen.
-- Der Fenstertitel zeigt weiter `config/name` („Castle Platformer (Arbeitstitel)“), bis der Name feststeht.
+- Der Fenstertitel zeigt `config/name` („Castles and Things“, siehe Nächste Schritte 18).
 
 
 **Ziel:** Ein Befehl baut eine ZIP, die Ralf an ca. 3 Beta-Tester gibt. Entpacken, `.exe` starten, fertig: kein Installer, keine Registry, kein Godot nötig. Später
@@ -1853,7 +1864,7 @@ dieselbe ZIP als GitHub-Release. Es dürfen noch Platzhalter-Sounds drin sein (s
 - **Kein Signieren** (kein Zertifikat). Stattdessen ein Hinweis in der README und in der Spieler-Anleitung (Teil 3): Windows kann beim ersten Start warnen
   („Der Computer wurde durch Windows geschützt“), dann *Weitere Informationen → Trotzdem ausführen*. Tipp dazu: ZIP vor dem Entpacken per Rechtsklick → Eigenschaften → *Zulassen*.
   Dazu die SHA256-Prüfsumme der ZIP.
-- Der Spielname ist noch offen (siehe „Titel-Schriftzug als Overlay“). **Dateinamen der Ausgabe aus einer Variablen im Skript** (`$GameName`, vorerst `CastlePlatformer`), damit nichts umgebaut werden muss.
+- Der Spielname steht fest („Castles and Things“, siehe „Titel-Schriftzug als Overlay“). **Dateinamen der Ausgabe aus einer Variablen im Skript** (`$GameName`, künftig `CastlesAndThings`, siehe Nächste Schritte 18).
 
 ### Teil 1: Projekt vorbereiten
 1. `export_presets.cfg` (liegt schon, Preset „Windows Desktop“): `binary_format/embed_pck=true`, `debug/export_console_wrapper=0` (keine zweite `*.console.exe`),
@@ -2042,6 +2053,27 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
 15. ~~**Klappstuhl-Rätsel**~~ Erledigt (Abstellkammer → Bibliothek).
 16. ~~**Getränke zählen halb**~~ Erledigt (Punkte statt Stufen, eigene Sprüche fürs Trinken, HUD „Full“/„Voll“).
+17. ~~**HUD vollständig auf den Hintergrund legen**~~ Erledigt (siehe Architektur „HUD und Hilfe“). Dabei ersetzt (Ralf 04.12.2026): der
+    feste Tastentext in der Eingangshalle durch die Tastenübersicht (kurz beim Start, H, Pausenmenü „Help“).
+
+18. **Spielname „Castles and Things“ umsetzen** (Ralf 04.12.2026, Name steht fest; Untertitel „Arnold Takes a Walk“). Nur der **Anzeigename** ändert sich, nicht der Ordner, nicht das Repo, nicht der Speicherordner:
+    1. `project.godot`: `config/name="Castles and Things"` (ohne „(Arbeitstitel)“). Der Fenstertitel zeigt dann den neuen Namen. **`config/custom_user_dir_name="CastlePlatformer"` bleibt unverändert**, sonst gehen Spielstände verloren.
+    2. `README.md` (Überschrift), Kopfzeile von `CLAUDE.md`, `export_presets.cfg` (`application/product_name` und `file_description`), `tools/export/README-PLAYER.txt` bzw. der Ersatz `{GAME}` in `tools/export.ps1`: Anzeigename „Castles and Things“.
+    3. `tools/export.ps1`: `$GameName = "CastlesAndThings"` (Dateiname ohne Leerzeichen für EXE und ZIP). Die Ersetzung `{GAME}` bekommt den Anzeigenamen mit Leerzeichen, nicht `$GameName`. Der alte Ordner `build/CastlePlatformer-…` bleibt liegen, wird nicht gelöscht.
+    4. Titelbild: `SUBTITLE := "Arnold Takes a Walk"`, Titel in zwei Zeilen („Castles“ / „and Things“) in **Cinzel Decorative**, Untertitel schlicht, rechtsbündig, **Hut frei**; Schriften, Maße und Vorlage stehen im Abschnitt „Titel-Schriftzug als Overlay“ (Punkte 4 und 5), sie ersetzen dort die älteren Angaben „Größe 96“ und „Untertitel 32“. Der Titel bleibt mit `fit_font_size` gegen zu große Breite abgesichert. Bild anschauen und Ralf zeigen (Screenshot), bevor es als fertig gilt; nicht blind raten.
+    5. Tests: Die Namenstests in `tests/smoke_test.gd` (bisher mit „Castle Platformer (Arbeitstitel)“) auf den neuen Namen umstellen; die Funktion für den Klammerzusatz bleibt (schadet nicht), bekommt aber zusätzlich einen Fall „Castles and Things“ (bleibt unverändert). Zeilenumbruch-Funktion testen.
+    6. `assets/LICENSE-ASSETS.md`, `credits.txt` und alle Texte mit „Castle Platformer“ durchsuchen (`rg "Castle Platformer"`) und anpassen. **Nicht anfassen:** Verzeichnisname `castle-platformer`, GitHub-Repo (Ralf benennt es selbst um, später, GitHub leitet alte Links weiter), Git-Verlauf, Commits.
+    7. Unit-Tests und Smoke-Test grün, Titelbild und Fenstertitel prüfen.
+
+19. **Treppen-Grafik zwischen den Räumen** (Ralf 04.12.2026, Bilder liegen vor, siehe `tools/art/stairs_reference.png`): Die Treppen zwischen zwei Räumen (`stairs_up`, `stairs_down`, Szene `scenes/stairs.tscn`, Code in `door.gd`) sind bisher ein Platzhalter (Rechteck mit ein paar Quadraten und einem Pfeil). Sie bekommen echte Bilder, wie die Türen.
+    1. **Dateien (liegen fertig im Projekt, nichts zu zeichnen):** `assets/stairs/stairs_<id>_<up|down>.png` (64×80) und `_2x.png` (128×160), ids `stone`, `wood`, `slate`. Seitenansicht einer Treppe, nach oben steigt sie nach rechts (hellerer Hintergrund), nach unten fällt sie nach rechts (dunklerer Hintergrund). **Nicht spiegeln und nicht umfärben.**
+       Erzeugt von `tools/art/draw_stairs.py` (Ralf und Claude in der Web-App, **nicht von hier aus neu erzeugen**, das Skript braucht OpenCV und die Fotoausschnitte in `tools/art/stairs_src/`).
+    2. **Anzeige wie bei der Tür:** `Rect2(-32, -80, 64, 80)` relativ zum Ursprung (Füße, unten Mitte; das ist auch die Größe der Kollisionsfläche, daran ändert sich nichts), das `_2x`-Bild mit Skalierung 0,5 und `TEXTURE_FILTER_LINEAR` (auch für `kind != "door"` setzen). Texturen **in `_ready` vorladen und zwischenspeichern** (nicht zum ersten Mal in `_draw()`), analog zu `door_texture()`; Ladepfad aus einer Konstante, Ids aus einer Liste an **einer** Stelle (`STAIRS_STYLES := ["stone", "wood", "slate"]`), nicht aus `doors.json`.
+    3. **Welches Material:** `style` (Export) akzeptiert die drei Ids oder `auto`. Bei `auto` stabil aus den beiden verbundenen Räumen wählen, **die Räume sortiert** wie in `style_for()` (die Treppe hinauf und die Gegentreppe haben dasselbe Material, nichts im Spielstand speichern). Wiederverwenden, was es gibt, kein zweites Verfahren erfinden.
+    4. **Bild je nach `kind`:** `stairs_up` zeigt `stairs_<id>_up`, `stairs_down` zeigt `stairs_<id>_down`. Das bisherige Rechteck, der Pfeil und der helle Rahmen entfallen. Wenn die Textur fehlt, bleibt der alte Platzhalter als Rückfall.
+    5. **Schloss und Schlüsselfarbe:** Bei `required_key` das Bild leicht in der Schlüsselfarbe tönen (wie bei der Tür, `KEY_TINT`) und **solange gesperrt** eine kleine Platte in der Schlüsselfarbe (`_draw_plate`) an fester Stelle, Konstante `STAIRS_LOCK_AT := Vector2(18, -62)` (relativ zum Ursprung, im hellen oberen Teil des Bildes); `required_item`-Treppen zeigen das Werkzeug-Medaillon wie die Tür. Bretter („verrammelt“) und die Beschriftung `label` bleiben wie bisher.
+    6. **Tests:** reine Funktion für das Material (gleiche Antwort für beide Seiten, Ids immer aus der Liste, unbekannte Id fällt auf `auto` zurück), alle sechs Texturen laden, Smoke-Test grün, dazu ein Screenshot eines Raums mit Treppe hinauf und eines mit Treppe hinunter, damit Ralf beide im Spiel sieht. Prüfen, dass `assets/stairs` im Export landet (Bilder werden per Pfad geladen, `.import`-Dateien müssen da sein).
+    Keine neue Logik, keine neuen Treppen, keine Änderung an Kollision, Raumwechsel oder Karte. Lizenzzeile in `assets/LICENSE-ASSETS.md` ist schon eingetragen.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

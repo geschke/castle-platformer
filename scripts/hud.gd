@@ -10,6 +10,21 @@ const BOOST_COLOR := Color(0.45, 0.85, 0.35)
 const STUFFED_COLOR := Color(1.0, 0.6, 0.2)
 const BOOST_BAR := Vector2(96, 8)
 const BOOST_PIP_RADIUS := 5.0
+# Indoor rooms have a one-tile border wall (32 px) on the left, top and right. The HUD sits fully on the
+# background inside it: wall thickness plus some air. Outdoor rooms have no wall, the offset does no harm there.
+const WALL_THICKNESS := 32
+const HUD_MARGIN := WALL_THICKNESS + 10
+const BOOST_ROW_GAP := 34   # stats row to boost row
+# Key overview: shown briefly when a game starts or is loaded, H toggles it, the pause menu has it too.
+# Pairs of action and keys (English keys for tr(), the labels translate themselves).
+const HELP_LINES := [
+	["Walk", "Arrows / A D"], ["Jump", "Space"], ["Climb, stairs", "Up / Down"],
+	["Doors, levers and more", "E"], ["Use item", "U"], ["Map", "Tab"], ["Inventory", "I"],
+	["Menu", "Esc"], ["Sound on/off", "M"], ["Help", "H"],
+]
+const HELP_SHOW_TIME := 3.0
+const HELP_FADE_TIME := 0.6
+const HELP_ROW_GAP := 80   # stats row to the key overview (below the boost row)
 
 var _keys_box: HBoxContainer
 var _title: Label
@@ -21,10 +36,12 @@ var _boost_box: HBoxContainer
 var _boost_label: Label
 var _boost_meter: Control
 var _fade: ColorRect
+var _help: GridContainer
 
 var _title_tween: Tween
 var _toast_tween: Tween
 var _save_tween: Tween
+var _help_tween: Tween
 
 
 func _ready() -> void:
@@ -39,12 +56,12 @@ func _ready() -> void:
 
 func _build() -> void:
 	_keys_box = HBoxContainer.new()
-	_keys_box.position = Vector2(20, 16)
+	_keys_box.position = Vector2(HUD_MARGIN, HUD_MARGIN)
 	_keys_box.add_theme_constant_override("separation", 8)
 	add_child(_keys_box)
 
 	_boost_box = HBoxContainer.new()
-	_boost_box.position = Vector2(20, 50)
+	_boost_box.position = Vector2(HUD_MARGIN, HUD_MARGIN + BOOST_ROW_GAP)
 	_boost_box.add_theme_constant_override("separation", 8)
 	_boost_box.visible = false
 	add_child(_boost_box)
@@ -58,15 +75,15 @@ func _build() -> void:
 	_boost_meter.draw.connect(_draw_boost)
 	_boost_box.add_child(_boost_meter)
 
-	_title = _make_label(Vector2(0, 28), 36)
+	_title = _make_label(Vector2(0, HUD_MARGIN), 36)
 	_title.modulate.a = 0.0
 	_hint = _make_label(Vector2(0, 668), 22)
 	_toast = _make_label(Vector2(0, 612), 24)
 	_toast.modulate.a = 0.0
 
-	_save_label = _make_label(Vector2(0, 16), 16)
+	_save_label = _make_label(Vector2(0, HUD_MARGIN), 16)
 	_save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_save_label.size.x = 1260
+	_save_label.size.x = 1280 - HUD_MARGIN
 	_save_label.modulate.a = 0.0
 
 	_dev_label = _make_label(Vector2(10, 676), 14)
@@ -75,12 +92,69 @@ func _build() -> void:
 	_dev_label.visible = GameState.debug_overlay()
 	GameState.debug_overlay_changed.connect(func() -> void: _dev_label.visible = GameState.debug_overlay())
 
+	_help = help_grid(18)
+	_help.position = Vector2(HUD_MARGIN, HUD_MARGIN + HELP_ROW_GAP)
+	_help.modulate.a = 0.0
+	add_child(_help)
+
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.position = Vector2.ZERO
 	_fade.size = Vector2(1280, 720)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
+
+
+## The key overview as a grid: two pairs of action and keys per row. Also used by the pause menu.
+static func help_grid(font_size: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 2)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for pair in HELP_LINES:
+		for i in 2:
+			var label := Label.new()
+			label.text = pair[i]   # translated by the label itself, also on a language change
+			label.add_theme_font_size_override("font_size", font_size)
+			label.add_theme_color_override("font_outline_color", Color.BLACK)
+			label.add_theme_constant_override("outline_size", 6)
+			if i == 1:
+				label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+			grid.add_child(label)
+	return grid
+
+
+## Shows the key overview; after `seconds` it fades out (0 = stays until hidden).
+func show_help(seconds: float = HELP_SHOW_TIME) -> void:
+	if _help_tween != null:
+		_help_tween.kill()
+	_help.modulate.a = 1.0
+	if seconds > 0.0:
+		_help_tween = create_tween()
+		_help_tween.tween_interval(seconds)
+		_help_tween.tween_property(_help, "modulate:a", 0.0, HELP_FADE_TIME)
+
+
+func hide_help() -> void:
+	if _help_tween != null:
+		_help_tween.kill()
+	_help_tween = create_tween()
+	_help_tween.tween_property(_help, "modulate:a", 0.0, HELP_FADE_TIME * 0.5)
+
+
+func help_visible() -> bool:
+	return _help.modulate.a > 0.0
+
+
+## H: overview on (stays) or off. Only in the running game; the HUD pauses with the tree.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("help") and SaveManager.game_running and not GameState.game_over:
+		if help_visible():
+			hide_help()
+		else:
+			show_help(0.0)
+		get_viewport().set_input_as_handled()
 
 
 func _make_label(pos: Vector2, font_size: int) -> Label:

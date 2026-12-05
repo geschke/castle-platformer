@@ -38,4 +38,3 @@ spawn from_courtyard at=29,19
 enemy HallWalker1 walker at=14,19 direction=1
 enemy HallWalker2 walker at=30,13 direction=1
 item Portrait at=11,13 id=stern_portrait
-text Help at=2,2 text="Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down\nDoor: E    Map: Tab    Inventory: I    Menu: Esc"

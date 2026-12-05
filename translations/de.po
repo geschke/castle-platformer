@@ -585,13 +585,42 @@ msgstr "Schatzkammer"
 msgid "Somewhere a lever rattles..."
 msgstr "Irgendwo klappert ein Hebel ..."
 
-#. Tutorial-Text in room_01
-msgid ""
-"Walk: Arrows / A D    Jump: Space    Climb, stairs: Up / Down\n"
-"Door: E    Map: Tab    Inventory: I    Menu: Esc"
-msgstr ""
-"Gehen: Pfeiltasten / A D    Springen: Leertaste    Klettern, Treppen: Hoch / Runter\n"
-"Tür: E    Karte: Tab    Inventar: I    Menü: Esc"
+#. Key overview (hud.gd HELP_LINES, pause menu "Help")
+msgid "Help (H)"
+msgstr "Hilfe (H)"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "Walk"
+msgstr "Gehen"
+
+msgid "Arrows / A D"
+msgstr "Pfeiltasten / A D"
+
+msgid "Jump"
+msgstr "Springen"
+
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "Climb, stairs"
+msgstr "Klettern, Treppen"
+
+msgid "Up / Down"
+msgstr "Hoch / Runter"
+
+msgid "Doors, levers and more"
+msgstr "Türen, Hebel und mehr"
+
+msgid "Use item"
+msgstr "Gegenstand benutzen"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Sound on/off"
+msgstr "Ton an/aus"
 
 #. Player profiles
 msgid "Player: %s"

@@ -25,6 +25,7 @@ Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
 | Menü | Esc | Start |
 | Schnellspeichern / -laden | F5 / F9 | – |
 | Ton aus/an | M | – |
+| Tastenübersicht | H | – |
 
 **Für Tester:** **F3 zwei Sekunden halten** blendet unten links die Debug-Anzeige ein (Raumnummer und -name, Version,
 Position, FPS), noch einmal halten blendet sie aus. Bitte bei Fehlermeldungen die Raumnummer nennen. In der

@@ -40,6 +40,7 @@ var _cleared_box: VBoxContainer
 var _options_box: VBoxContainer
 var _players_box: VBoxContainer
 var _confirm_box: VBoxContainer
+var _help_box: VBoxContainer
 ## Name input and its error line in the players view.
 var _name_edit: LineEdit
 var _name_error: Label
@@ -155,6 +156,7 @@ func _build() -> void:
 	_pause_box = _make_box(stack, "Paused")
 	_add_button(_pause_box, "Resume", _close)
 	_add_button(_pause_box, "Inventory (I)", _show_inventory)
+	_add_button(_pause_box, "Help (H)", _show_help)
 	_add_button(_pause_box, "Save (F5)", _on_save_pressed)
 	_add_button(_pause_box, "Load …", _show_load)
 	_add_button(_pause_box, "Options", _show_options)
@@ -182,6 +184,7 @@ func _build() -> void:
 	_building_box = _make_box(stack, "")
 	_cleared_box = _make_box(stack, "")
 	_options_box = _make_box(stack, "")
+	_help_box = _make_box(stack, "")
 	_show_only(null)
 
 
@@ -226,7 +229,7 @@ func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 
 func _show_only(box: VBoxContainer) -> void:
 	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box,
-			_options_box, _players_box, _confirm_box]:
+			_options_box, _players_box, _confirm_box, _help_box]:
 		b.visible = b == box
 	_dim.visible = box != _over_box
 	var backdrop := _home == "main" and box != null
@@ -342,6 +345,14 @@ func _close() -> void:
 
 
 # --- Views -------------------------------------------------------------------
+
+## Pause menu: the key overview (the same grid as the HUD shows on H).
+func _show_help() -> void:
+	_clear(_help_box)
+	_add_title(_help_box, "Help")
+	_help_box.add_child(get_parent().hud.help_grid(20))
+	_add_button(_help_box, "Back", _show_home)
+	_show_only(_help_box)
 
 func _show_main() -> void:
 	_show_only(_pause_box)

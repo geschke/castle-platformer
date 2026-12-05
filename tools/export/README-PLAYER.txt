@@ -22,6 +22,7 @@ Controls
   Menu, pause .............. Esc                    (controller: Start)
   Quick save / quick load .. F5 / F9
   Sound off/on ............. M
+  Key overview ............. H
 
   The game saves on its own when you change rooms, every 30 seconds and when you quit.
   You can also save any time from the menu (Esc).
@@ -36,7 +37,7 @@ This is a test version
   Some sounds are placeholders (ugly on purpose), and texts may still change.
 
 Feedback
-  Please send it to: <contact>
+  Please send it to: Ralf Geschke <ralf@kuerbis.org>
   - the version (bottom right in the main menu)
   - what you did and what went wrong
   - if the game crashed: describe where you were
@@ -68,6 +69,7 @@ Steuerung
   Menü, Pause .............. Esc                    (Controller: Start)
   Schnellspeichern / -laden  F5 / F9
   Ton aus/an ............... M
+  Tastenübersicht .......... H
 
   Das Spiel speichert von selbst bei jedem Raumwechsel, alle 30 Sekunden und beim
   Beenden. Speichern geht außerdem jederzeit über das Menü (Esc).
@@ -83,7 +85,7 @@ Das ist eine Testfassung
   ändern.
 
 Rückmeldung
-  Bitte an: <contact>
+  Bitte an: Ralf Geschke <ralf@kuerbis.org>
   - die Version (steht unten rechts im Hauptmenü)
   - was du gemacht hast und was schiefging
   - bei einem Absturz: wo du gerade warst

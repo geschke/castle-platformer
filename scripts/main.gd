@@ -91,6 +91,7 @@ func new_game(building: String, mode: String) -> void:
 	AudioManager.play_sfx("new_game")
 	AudioManager.play_music("castle")
 	await _transition(GameState.start_room(), GameState.start_spawn(), false, true)
+	hud.show_help()
 
 
 func _build_darkness() -> void:
@@ -234,6 +235,7 @@ func _on_save_loaded() -> void:
 	# Don't autosave right after loading, otherwise the oldest autosave slot would be
 	# overwritten even though nothing has changed.
 	await _transition(GameState.current_room, "", true, false)
+	hud.show_help()
 
 
 func _transition(room_id: String, spawn: String, use_saved_position: bool, autosave: bool) -> void:

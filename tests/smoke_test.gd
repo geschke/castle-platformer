@@ -1618,6 +1618,39 @@ func test_buildings(player: CharacterBody2D) -> void:
 	check(game_state.building == "town_palace" and main.room.room_id == "room_01" and game_state.mode == "beginner",
 			"the town palace starts in the entrance hall")
 
+	print("== Key overview (shown at the start, H toggles it, pause menu)")
+	var hud: CanvasLayer = main.hud
+	check(hud.help_visible(), "a new game shows the key overview")
+	var help_key := InputEventAction.new()
+	help_key.action = "help"
+	help_key.pressed = true
+	hud._unhandled_input(help_key)
+	await create_timer(hud.HELP_FADE_TIME + 0.1).timeout
+	check(not hud.help_visible(), "H hides it")
+	hud._unhandled_input(help_key)
+	await create_timer(hud.HELP_FADE_TIME + 0.1).timeout
+	check(hud.help_visible(), "H shows it again, and it stays")
+	hud._unhandled_input(help_key)
+	await create_timer(hud.HELP_FADE_TIME + 0.1).timeout
+	check(not hud.help_visible(), "H hides it again")
+	var help_pot := read_po("res://translations/castle.pot")
+	var help_missing: Array = []
+	for pair in hud.HELP_LINES:
+		if not help_pot.has(pair[0]):
+			help_missing.append(pair[0])
+	check(help_missing.is_empty(), "every action of the key overview is in castle.pot %s" % [help_missing])
+	menu._open()
+	check(menu._pause_box.get_children().any(func(c: Node) -> bool: return c is Button and c.text == "Help (H)"),
+			"the pause menu has Help")
+	menu._show_help()
+	check(menu._help_box.visible and menu._help_box.get_child(1) is GridContainer
+			and menu._help_box.get_child(1).get_child_count() == hud.HELP_LINES.size() * 2,
+			"Help shows the key overview")
+	menu._show_home()
+	check(menu._pause_box.visible, "Back leads to the pause menu")
+	menu._close()
+	await frames(2)
+
 	print("== Buildings: treasure and end view")
 	await main._transition("room_03", "from_tower", false, false)
 	var treasure: Node = main.room.get_node("Items/Treasure")
