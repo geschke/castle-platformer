@@ -1861,7 +1861,7 @@ Abweichungen und Funde:
   prüft, dass es zur Version in `project.godot` passt, und bricht sonst mit einer Meldung ab. `-Version` ändert nur die Dateinamen.
 - `THIRD-PARTY.txt` schreibt `tools/export_licenses.gd` aus der laufenden Engine (`Engine.get_license_text()`, `get_copyright_info()`,
   `get_license_info()`) plus `credits.txt`, damit nichts aus dem Gedächtnis stammt. `LICENSE` liegt als `LICENSE.txt` in der ZIP.
-- Die Anleitung ist eine Vorlage `tools/export/README-PLAYER.txt` (`{GAME}`, `{VERSION}`, `{EXE}`), der Kontakt `<contact>` ist offen.
+- Die Anleitung ist eine Vorlage `tools/export/README-PLAYER.txt` (`{GAME}`, `{VERSION}`, `{EXE}`), mit Ralfs Kontakt (eingetragen 04.12.2026).
 - Der Fenstertitel zeigt `config/name` („Castles and Things“, siehe Nächste Schritte 18).
 
 
@@ -2058,7 +2058,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 10. Danach: größere Gebäude (Schloss, Burg), Playtests, Windows-Export.
 11. ~~**Boost-Essen und Leben-Item**~~ Erledigt. Ein Anlaufen auf das Boost-Tempo gibt es bewusst nicht (Ralf 22.11.2026: spielt sich so schon gut).
 12. ~~**Titel-Schriftzug und „GAME OVER“ als Overlay**~~ Erledigt. Offen: endgültiger Spielname, eigene Schrift.
-13. ~~**Export: portable Windows-ZIP für Beta-Tests**~~ Erledigt (`tools/export.ps1`, siehe Abschnitt „Export“). Offen: Kontakt in `tools/export/README-PLAYER.txt` eintragen (`<contact>`).
+13. ~~**Export: portable Windows-ZIP für Beta-Tests**~~ Erledigt (`tools/export.ps1`, siehe Abschnitt „Export“), Kontakt in `tools/export/README-PLAYER.txt` eingetragen.
 14. ~~**Debug-Anzeige im Release**~~ Erledigt (F3 zwei Sekunden halten). Der Hinweis in `README-PLAYER.txt` kommt mit dem Export (Schritt 13).
 15. ~~**Klappstuhl-Rätsel**~~ Erledigt (Abstellkammer → Bibliothek).
 16. ~~**Getränke zählen halb**~~ Erledigt (Punkte statt Stufen, eigene Sprüche fürs Trinken, HUD „Full“/„Voll“).
