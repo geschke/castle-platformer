@@ -825,3 +825,34 @@ msgstr ""
 
 msgid "E: Unfold chair"
 msgstr ""
+
+# Castle ruin (building 2)
+msgid "Castle Ruin"
+msgstr ""
+
+msgid "Breach in the Wall"
+msgstr ""
+
+msgid "Gate Forecourt"
+msgstr ""
+
+msgid "Outer Yard"
+msgstr ""
+
+msgid "Herb Garden"
+msgstr ""
+
+msgid "Wall Walk"
+msgstr ""
+
+msgid "Fountain Yard"
+msgstr ""
+
+msgid "Gatehouse"
+msgstr ""
+
+msgid "Guardroom"
+msgstr ""
+
+msgid "Drawbridge"
+msgstr ""

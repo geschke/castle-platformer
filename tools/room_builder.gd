@@ -19,6 +19,8 @@ const TERRAIN_STONE := 0
 const TERRAIN_WOOD := 1
 ## Widest gap (tiles) a jump surely clears on the same height (player.gd: ~180 px).
 const MAX_JUMP_GAP := 5
+## Highest step (tiles) a jump surely reaches (player.gd: ~108 px).
+const MAX_JUMP_ROWS := 3
 
 const LEGEND := {
 	".": "empty", "#": "stone", "=": "wood", "H": "ladder", "|": "rope",
@@ -39,6 +41,7 @@ const SCENES := {
 	"coin": "res://scenes/coin.tscn",
 	"lever": "res://scenes/lever.tscn",
 	"gate": "res://scenes/gate.tscn",
+	"drawbridge": "res://scenes/drawbridge.tscn",
 	"climbable": "res://scenes/climbable.tscn",
 	"hazard": "res://scenes/hazard.tscn",
 	"secret": "res://scenes/secret_wall.tscn",
@@ -55,7 +58,7 @@ const SCENES := {
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
-	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
+	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "drawbridge": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
 	"fireplace": "Props", "squirrel": "Props", "cow": "Props", "prop": "Props", "chair_spot": "Mechanics",
 }
 
@@ -178,6 +181,34 @@ func gap_hints(grid: Array) -> Array[String]:
 					if between:
 						hints.append("row %d: gap of %d tiles between columns %d and %d" % [r, c - last_end - 1, last_end, c])
 				last_end = c
+	hints.append_array(reach_hints(grid))
+	return hints
+
+
+## Wooden platforms nobody can jump onto: no standing surface at most MAX_JUMP_ROWS below
+## (or on the same height) within MAX_JUMP_GAP columns, and no ladder, rope or ramp nearby.
+func reach_hints(grid: Array) -> Array[String]:
+	var hints: Array[String] = []
+	for r in range(1, ROWS):
+		var c := 0
+		while c < COLS:
+			if grid[r][c] != "=" or _solid(grid, c, r - 1):
+				c += 1
+				continue
+			var a := c
+			while c < COLS and grid[r][c] == "=" and not _solid(grid, c, r - 1):
+				c += 1
+			var b := c - 1
+			var reachable := false
+			for rr in range(r, mini(r + MAX_JUMP_ROWS, ROWS - 1) + 1):
+				for cc in range(maxi(a - MAX_JUMP_GAP, 0), mini(b + MAX_JUMP_GAP, COLS - 1) + 1):
+					if rr == r and cc >= a and cc <= b:
+						continue
+					var standing := _solid(grid, cc, rr) and not _solid(grid, cc, rr - 1)
+					reachable = reachable or standing or grid[rr][cc] in ["H", "|", "/", "\\"]
+			if not reachable:
+				hints.append("row %d: platform in columns %d-%d is out of jump reach (nothing %d rows below)"
+						% [r, a, b, MAX_JUMP_ROWS])
 	return hints
 
 
@@ -432,6 +463,10 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.position = Vector2(c * TILE, r * TILE)
 			node.size = _vec(args.get("size", "1,4")) * TILE
 			args.erase("size")
+		"drawbridge":
+			# at = the cell the hinge stands in: hinge at its lower left corner (top of the floor below).
+			node = _instance("drawbridge", obj["name"])
+			node.position = Vector2(c * TILE, (r + 1) * TILE)
 		"enemy":
 			var kind: String = obj["kind"]
 			if not kind in ["walker", "flyer", "spider"]:

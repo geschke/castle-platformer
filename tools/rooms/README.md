@@ -78,6 +78,7 @@ Gegenstände in der Kachelmitte).
 | `prop` | Deko ohne Wirkung, Füße = Unterkante Mitte, `kind=spruce` (Arten in `prop.gd` `KINDS`), optional `width=960` (Bild nebeneinander wiederholt, z. B. `grass_top`, `fence_iron`), `flip=true` |
 | `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
+| `drawbridge` | Zugbrücke: `at` = Kachel, in der das Scharnier steht (Scharnier = ihre untere linke Ecke, also die Oberkante des Bodens darunter), `length=256` (px), `side=right`/`left` (wohin sie heruntergelassen reicht), `lever=Name` oder `lever=raum/Name`. Hochgeklappt steht sie senkrecht am Scharnier, ohne Kollision. Die Erreichbarkeitsprüfung nimmt an, dass alles auf der Scharnier-Seite (gegenüber der Spitze) erst mit dem Hebel erreichbar ist |
 | `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |
 | `enemy Name flyer` | Kachelmitte, `travel=8,0` in Kacheln, `speed`, `wait`, `phase` |
 | `enemy Name spider` | Aufhängepunkt = Oberkante der Kachel, `drop` in px, `wait_top`, `wait_bottom` |

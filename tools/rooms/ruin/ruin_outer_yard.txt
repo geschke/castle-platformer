@@ -1,0 +1,43 @@
+title: Outer Yard
+building: ruin
+map_cell: 1,0
+number: 3
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+...............................W.W.W.W.#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+#WWWW..........................WWWWWWWW#
+#WWWW.........c.c..............WWWWWWWW#
+#WWWW........=====.........cc..WWWWWWWW#
+#WWWW.....................====.WWWWWWWW#
+#WWWW.c.c......................WWWWWWWW#
+#WWWW=====.....................WWWWWWWW#
+#WWWW..................../%%%%%%%%%%%%%#
+#WWWW.................../.%%%%%%%%%%%%%#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToBreach at=2,19 target=ruin_breach/from_outer_yard label="Breach in the Wall" style=forged_grille
+door ToGatehouse at=36,17 target=ruin_gatehouse/from_outer_yard label="Gatehouse"
+stairs ToHerbGarden at=12,19 kind=down target=ruin_herb_garden/from_outer_yard label="Herb Garden"
+spawn from_breach at=2,19
+spawn from_gatehouse at=36,17
+spawn from_herb_garden at=12,19
+prop Grass at=12,19 kind=grass_top width=768
+prop GrassUp at=32,17 kind=grass_top width=416
+prop Plane at=20,19 kind=plane_autumn
+prop Well at=29,17 kind=well
+prop Woodpile at=33,17 kind=woodpile
+cow Cow at=18,19 facing=-1
+enemy YardWalker1 walker at=22,19 direction=1
+enemy YardWalker2 walker at=29,17 direction=-1

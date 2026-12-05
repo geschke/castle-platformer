@@ -1,0 +1,46 @@
+title: Herb Garden
+building: ruin
+map_cell: 1,1
+number: 4
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+#......................................#
+#......................................#
+#......................................#
+#W.W.W.................................#
+#WWWWWW................................#
+#WWWWWW................................#
+#WWWWWW................................#
+#WWWWWW................................#
+#WWWWWW..........................#######
+#WWWWWW..........................#######
+#WWWWWW..c.c..............##############
+#WWWWWW.=====......cc.....##############
+#WWWWWW.........########################
+#WWWWWW.........########################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+stairs ToOuterYard at=4,19 kind=up target=ruin_outer_yard/from_herb_garden label="Outer Yard"
+spawn from_outer_yard at=4,19
+// Later: the Lindwurm statue (picture still missing).
+item FoldingChair at=36,13 id=folding_chair
+item ChickenLeg at=23,17 id=chicken_leg
+item Lemonade at=30,15 id=herb_lemonade
+prop Grass at=11,19 kind=grass_top width=320
+prop GrassT1 at=21,17 kind=grass_top width=320
+prop GrassT2 at=29,15 kind=grass_top width=224
+prop GrassT3 at=36,13 kind=grass_top width=192
+prop Thuja at=13,19 kind=thuja
+prop Bush1 at=18,17 kind=bush
+prop Bush2 at=27,15 kind=bush
+prop Spruce at=37,13 kind=spruce
+squirrel Squirrel at=34,13 facing=-1
+enemy GardenWalker1 walker at=22,17 direction=1
+enemy GardenFlyer1 flyer at=14,9 travel=6,0 speed=60

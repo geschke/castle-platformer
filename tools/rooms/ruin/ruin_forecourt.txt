@@ -1,0 +1,42 @@
+title: Gate Forecourt
+building: ruin
+map_cell: -1,0
+number: 2
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+.W.W.W.W.W..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW..............................
+#WWWWWWWWW.........................WWWW#
+#WWWWWWWWW.........................WWWW#
+#WWWWWWWWW.........................WWWW#
+#WWWWWWWWW.........................WWWW#
+#WWWWWWWWW.................cc......WWWW#
+#WWWWWWWWW.......cc.......====.....WWWW#
+#WWWWWWWWW.........................WWWW#
+#WWWWWWWWW.........................WWWW#
+%%%%%%%%%%%%%%........%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%~~~~~~~~%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%~~~~~~~~%%%%%%%%%%%%%%%%%%
+// Drawbridge over the moat: lowered by the lever in the gatehouse. Without it the far bank
+// (stairs to the guardroom) cannot be reached: the moat is 8 tiles wide.
+drawbridge Drawbridge at=14,19 length=256 side=right lever=ruin_gatehouse/Lever
+stairs ToGuardroom at=5,19 kind=up target=ruin_guardroom/from_forecourt label="Guardroom"
+door ToBreach at=37,19 target=ruin_breach/from_forecourt label="Breach in the Wall" style=forged_grille
+spawn from_guardroom at=5,19
+spawn from_breach at=37,19
+prop Grass at=6,19 kind=grass_top width=448
+prop GrassEast at=30,19 kind=grass_top width=576
+prop Boulder at=24,19 kind=boulder
+prop Bush at=33,19 kind=bush
+enemy ForecourtWalker1 walker at=28,19 direction=-1
+enemy ForecourtFlyer1 flyer at=16,14 travel=4,0 speed=60

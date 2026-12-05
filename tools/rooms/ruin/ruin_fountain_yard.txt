@@ -1,0 +1,40 @@
+title: Fountain Yard
+building: ruin
+map_cell: 3,0
+number: 6
+tone: outdoor
+backdrop: day
+........................................
+........................................
+...............................W.W.W.W..
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+...............................WWWWWWWW#
+.W.W.W.........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........=====...........WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW...c.c.........c.c......WWWWWWWW#
+#WWWWWW..=====.......=====.....WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+#WWWWWW........................WWWWWWWW#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToGatehouse at=3,19 target=ruin_gatehouse/from_fountain_yard label="Gatehouse"
+spawn from_gatehouse at=3,19
+// Task 22: yellow door to the roofless hall and stairs up into the keep (keep facade on the right).
+// Later: gargoyle (picture still missing).
+prop Grass at=19,19 kind=grass_top width=1216
+prop Plane at=28,19 kind=plane
+prop Boulder at=19,19 kind=boulder
+prop Bush at=10,19 kind=bush
+item GummyBears at=17,13 id=gummy_bears
+enemy FountainWalker1 walker at=14,19 direction=1
+enemy FountainFlyer1 flyer at=20,8 travel=8,0 speed=70

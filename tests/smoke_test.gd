@@ -1215,7 +1215,8 @@ func test_map(_player: CharacterBody2D) -> void:
 	check(not game_state.debug_overlay() and not main.hud._dev_label.visible, "a release hides the overlay")
 	game_state.set_debug_overlay(true)
 	await frames(2)
-	check(not game_state.menu_buildings().has("test"), "switched on, a release still has no test building")
+	check(not game_state.menu_buildings().has("test") and not game_state.menu_buildings().has("ruin"),
+			"switched on, a release still has no test building and no unfinished castle ruin")
 	check(game_state.debug_overlay() and main.hud._dev_label.visible and main.hud._dev_label.text.contains("FPS"),
 			"switched on, the release shows the overlay")
 	check(not game_state.dev_mode(), "the switch changes only the displays, not dev mode")
@@ -1744,17 +1745,29 @@ func on_ladder(room: Node, point: Vector2) -> bool:
 	return false
 
 
-## Exits of a room: [{"target", "spawn", "key"}] from doors, stairs and ladders.
+## Exits of a room: [{"target", "spawn", "key", "item", "lever"}] from doors, stairs and ladders.
+## "lever": an exit on the hinge side of a drawbridge (opposite its tip) needs the bridge down,
+## so the lever ("<room_id>/<name>") of the bridge.
 func room_exits(room: Node) -> Array:
 	var out := []
 	for d in nodes_with_script(room, "door.gd"):
-		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": d.required_item})
+		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": d.required_item,
+				"lever": bridge_lever(room, room_pos(d, room).x)})
 	for c in nodes_with_script(room, "climbable.gd"):
 		for dir in ["up", "down"]:
 			if c.get("exit_%s_room" % dir) != "":
 				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir),
-						"key": "", "item": ""})
+						"key": "", "item": "", "lever": bridge_lever(room, room_pos(c, room).x)})
 	return out
+
+
+## The lever an exit at x needs because it lies behind a drawbridge, or "".
+func bridge_lever(room: Node, x: float) -> String:
+	for b in nodes_with_script(room, "drawbridge.gd"):
+		var hinge := room_pos(b, room).x
+		if (x < hinge) if b.side == "right" else (x > hinge):
+			return b.lever if b.lever.contains("/") else "%s/%s" % [room.room_id, b.lever]
+	return ""
 
 
 ## Rooms of a building reachable from its start room. Keys ("key:red") and items found on
@@ -1771,6 +1784,8 @@ func reachable(rooms: Dictionary, building: String, without: String = "") -> Arr
 				found.append("key:" + key.key_color)
 			for item in nodes_with_script(rooms[id], "item_pickup.gd"):
 				found.append(item.item_id)
+			for lever in nodes_with_script(rooms[id], "lever.gd"):
+				found.append("lever:%s/%s" % [id, lever.name])
 			for f in found:
 				if f != without and not held.has(f):
 					held.append(f)
@@ -1782,10 +1797,86 @@ func reachable(rooms: Dictionary, building: String, without: String = "") -> Arr
 					changed = true
 			for e in room_exits(rooms[id]):
 				if rooms.has(e["target"]) and rooms[e["target"]].building == building and not seen.has(e["target"]) \
-						and (e["key"] == "" or held.has("key:" + e["key"])) and (e["item"] == "" or held.has(e["item"])):
+						and (e["key"] == "" or held.has("key:" + e["key"])) and (e["item"] == "" or held.has(e["item"])) 						and (e["lever"] == "" or held.has("lever:" + e["lever"])):
 					seen.append(e["target"])
 					changed = true
 	return seen
+
+
+
+## Folding chair: every spot has its own chair, found without the ledge (rooms are not split
+## here: the chair just must lie in a reachable room), and the ledge next to the spot is above
+## Arnold's jump but below jump + seat (without the chair too high, with it reachable).
+func check_chair_spots(rooms: Dictionary, ids: Array, reach: Array, label: String) -> void:
+	var spot_script: Script = load("res://scripts/chair_spot.gd")
+	var player_script: Script = load("res://scripts/player.gd")
+	var jump_height: float = player_script.JUMP_VELOCITY * player_script.JUMP_VELOCITY / (2.0 * player_script.GRAVITY)
+	var spots := 0
+	var chairs := 0
+	for id in ids:
+		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+			if pickup.item_id == "folding_chair":
+				chairs += 1
+				check(reach.has(id), "the folding chair in %s can be reached" % id)
+		for spot in nodes_with_script(rooms[id], "chair_spot.gd"):
+			spots += 1
+			var at := room_pos(spot, rooms[id])
+			check(solid_at(rooms[id], at + Vector2(0, 2)), "%s/%s stands on solid ground" % [id, spot.name])
+			var heights := []
+			for dx in range(-160, 161, 16):
+				for h in range(48, 200, 4):
+					var p := at + Vector2(dx, -h)
+					if solid_at(rooms[id], p + Vector2(0, 2)) and not solid_at(rooms[id], p - Vector2(0, 2)):
+						heights.append(h)
+			var ledge := heights.filter(func(h: int) -> bool:
+					return h > jump_height + 4.0 and h <= jump_height + spot_script.SEAT_HEIGHT - 8.0)
+			var easy := heights.filter(func(h: int) -> bool: return h <= jump_height + 4.0)
+			check(not ledge.is_empty() and easy.is_empty(),
+					"%s/%s: a ledge %s px up, nothing lower nearby %s (jump %d, with chair %d)"
+					% [id, spot.name, ledge, easy, jump_height, jump_height + spot_script.SEAT_HEIGHT])
+	check(spots >= 1 and chairs == spots, "the %s has a chair spot and one chair per spot (%d / %d)" % [label, spots, chairs])
+
+
+## Castle ruin (built in parts, tasks 21 to 24): what exists so far must hang together.
+func test_ruin(rooms: Dictionary) -> void:
+	print("== Castle ruin: rooms and reachability")
+	var ruin := []
+	for id in rooms:
+		if rooms[id].building == "ruin":
+			ruin.append(id)
+	check(game_state.BUILDINGS.has("ruin") and rooms.has(game_state.BUILDINGS["ruin"]["start_room"])
+			and rooms["ruin_breach"].get_node_or_null("Spawns/start") != null, "the castle ruin starts in the breach")
+	check(ruin.size() >= 8, "the castle ruin has its rooms (%d)" % ruin.size())
+	for id in ruin:
+		check(id.begins_with("ruin_"), "%s is named ruin_<name>" % id)
+	var reach := reachable(rooms, "ruin")
+	check(reach.size() == ruin.size(), "every ruin room can be reached %s" % [
+			ruin.filter(func(id: String) -> bool: return not reach.has(id))])
+	# The guardroom lies behind the moat: only with the drawbridge down, i.e. the gatehouse lever,
+	# and that lever is reachable without the bridge.
+	var no_lever := reachable(rooms, "ruin", "lever:ruin_gatehouse/Lever")
+	check(no_lever.has("ruin_gatehouse") and not no_lever.has("ruin_guardroom"),
+			"the guardroom needs the drawbridge, the lever is reachable without it")
+	var bridge: Node = rooms["ruin_forecourt"].get_node_or_null("Mechanics/Drawbridge")
+	check(bridge != null and bridge.lever == "ruin_gatehouse/Lever", "the forecourt drawbridge hangs on the gatehouse lever")
+	var lever: Node = rooms["ruin_gatehouse"].get_node_or_null("Mechanics/Lever")
+	check(lever != null and not lever.one_way and lever.required_item == "", "the gatehouse lever can be pulled both ways")
+	var moat := nodes_with_script(rooms["ruin_forecourt"], "hazard.gd").filter(func(h: Node) -> bool: return h.kind == "water")
+	check(not moat.is_empty() and bridge != null and bridge.length > 5 * 32, "the moat is too wide to jump")
+	var colors := []
+	for id in ruin:
+		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
+			colors.append(key.key_color)
+			check(reachable(rooms, "ruin", "key:" + key.key_color).has(id),
+					"the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
+	check(colors.has("yellow") and reach.has("ruin_wall_walk"), "the yellow key lies on the wall walk")
+	check_chair_spots(rooms, ruin, reach, "castle ruin")
+	var cows := 0
+	for id in ruin:
+		cows += nodes_with_script(rooms[id], "cow.gd").size()
+	check(cows == 1, "the castle ruin has exactly one cow (%d)" % cows)
+	check(game_state.BUILDINGS["ruin"].get("dev_only", false) and game_state.menu_buildings().has("ruin"),
+			"the castle ruin is only in the menu of debug builds until it is finished")
 
 
 func test_palace() -> void:
@@ -1837,6 +1928,13 @@ func test_palace() -> void:
 		return hint_builder.gap_hints(grid).filter(func(h: String) -> bool: return h.begins_with("ladder"))
 	check(ladder_hints.call(ladder_grid.call(10)).is_empty(), "a ladder of 10 tiles (320 px) is fine for the builder")
 	check(ladder_hints.call(ladder_grid.call(5)).size() == 1, "a longer ladder gives a builder hint")
+	var platform_grid := func(row: int) -> Array:
+		var g := []
+		for r in 23:
+			g.append("#".repeat(40) if r >= 20 else ("..........=====" + ".".repeat(25) if r == row else ".".repeat(40)))
+		return g
+	check(hint_builder.reach_hints(platform_grid.call(17)).is_empty(), "a platform 96 px above the floor can be reached")
+	check(hint_builder.reach_hints(platform_grid.call(16)).size() == 1, "a platform 128 px above the floor gives a builder hint")
 
 	print("== Rooms: enemy slots keep their distance to the entrances")
 	var crowded := []
@@ -1887,10 +1985,10 @@ func test_palace() -> void:
 				off_door.append("%s/%s" % [d.target_room, d.target_spawn])
 	check(off_door.is_empty(), "every door spawn stands on the door back %s" % [off_door])
 
-	print("== Town palace: wall tones by floor")
+	print("== Town palace and castle ruin: wall tones by floor")
 	var tones_ok := true
 	for id in rooms:
-		if rooms[id].building == "town_palace" and rooms[id].tone != "outdoor":
+		if rooms[id].building in ["town_palace", "ruin"] and rooms[id].tone != "outdoor":
 			var y: int = rooms[id].map_cell.y
 			var want := "light" if y < 0 else ("mid" if y == 0 else "dark")
 			if rooms[id].tone != want:
@@ -1960,36 +2058,7 @@ func test_palace() -> void:
 				and game_state.RECIPES[item_id].all(func(part: String) -> bool: return lying.has(part)))
 		check(found, "the %s for %s can be found before it is needed" % [item_id, needed[item_id]])
 	check(needed.has("crank") and needed.has("meat_hook"), "the palace uses the crank and the meat hook")
-	# Folding chair: every spot has its own chair, found without the ledge (rooms are not split
-	# here: the chair just must lie in a reachable room), and the ledge next to the spot is above
-	# Arnold's jump but below jump + seat (without the chair too high, with it reachable).
-	var spot_script: Script = load("res://scripts/chair_spot.gd")
-	var player_script: Script = load("res://scripts/player.gd")
-	var jump_height: float = player_script.JUMP_VELOCITY * player_script.JUMP_VELOCITY / (2.0 * player_script.GRAVITY)
-	var spots := 0
-	var chairs := 0
-	for id in palace:
-		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
-			if pickup.item_id == "folding_chair":
-				chairs += 1
-				check(reach.has(id), "the folding chair in %s can be reached" % id)
-		for spot in nodes_with_script(rooms[id], "chair_spot.gd"):
-			spots += 1
-			var at := room_pos(spot, rooms[id])
-			check(solid_at(rooms[id], at + Vector2(0, 2)), "%s/%s stands on solid ground" % [id, spot.name])
-			var heights := []
-			for dx in range(-160, 161, 16):
-				for h in range(48, 200, 4):
-					var p := at + Vector2(dx, -h)
-					if solid_at(rooms[id], p + Vector2(0, 2)) and not solid_at(rooms[id], p - Vector2(0, 2)):
-						heights.append(h)
-			var ledge := heights.filter(func(h: int) -> bool:
-					return h > jump_height + 4.0 and h <= jump_height + spot_script.SEAT_HEIGHT - 8.0)
-			var easy := heights.filter(func(h: int) -> bool: return h <= jump_height + 4.0)
-			check(not ledge.is_empty() and easy.is_empty(),
-					"%s/%s: a ledge %s px up, nothing lower nearby %s (jump %d, with chair %d)"
-					% [id, spot.name, ledge, easy, jump_height, jump_height + spot_script.SEAT_HEIGHT])
-	check(spots >= 1 and chairs == spots, "the palace has a chair spot and one chair per spot (%d / %d)" % [spots, chairs])
+	check_chair_spots(rooms, palace, reach, "palace")
 	var counts := {}
 	for id in palace:
 		for t in ["secret_wall.gd", "spider.gd", "walker.gd"]:
@@ -1999,6 +2068,7 @@ func test_palace() -> void:
 	check(counts.get("secret_wall.gd", 0) >= 1 and counts.get("spider.gd", 0) >= 1 and counts.get("walker.gd", 0) >= 2
 			and counts.get("ladder", 0) >= 2 and counts.get("rope", 0) >= 1,
 			"secret wall, spider, walkers, ladders and a rope are in it %s" % [counts])
+	test_ruin(rooms)
 	free_rooms(rooms)
 
 	print("== Room builder")
@@ -2991,7 +3061,7 @@ func test_cow(player: CharacterBody2D) -> void:
 				var inst := state.get_node_instance(i)
 				if inst and inst.resource_path == "res://scenes/cow.tscn":
 					cows += 1
-	check(cows == 2, "one cow in the sample courtyard, one in the palace courtyard (%d)" % cows)
+	check(cows == 3, "one cow each in the sample courtyard, the palace courtyard and the ruin's outer yard (%d)" % cows)
 
 
 func test_options() -> void:

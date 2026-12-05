@@ -1,0 +1,181 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1_lvulb"]
+[ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_outdoor.tres" id="2_q2jak"]
+[ext_resource type="PackedScene" path="res://scenes/prop.tscn" id="3_qgcgd"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="4_k03tc"]
+[ext_resource type="PackedScene" path="res://scenes/squirrel.tscn" id="5_ttblg"]
+[ext_resource type="Script" path="res://scripts/squirrel.gd" id="6_a3v4a"]
+[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7_ucy32"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="8_f4d11"]
+[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="9_con7q"]
+[ext_resource type="Script" path="res://scripts/coin.gd" id="10_fme7f"]
+[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="11_wp0vr"]
+[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="12_mf6ks"]
+[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="13_6kt5u"]
+[ext_resource type="Script" path="res://scripts/walker.gd" id="14_fo7qe"]
+[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="15_8p8jk"]
+[ext_resource type="Script" path="res://scripts/flyer.gd" id="16_a02q3"]
+
+[node name="RuinHerbGarden" type="Node2D" unique_id=428679381]
+script = ExtResource("1_lvulb")
+room_id = "ruin_herb_garden"
+room_title = "Herb Garden"
+room_number = 4
+map_cell = Vector2i(1, 1)
+building = "ruin"
+tone = "outdoor"
+backdrop = "day"
+
+[node name="Background" type="TileMapLayer" parent="." unique_id=173249797]
+texture_filter = 1
+tile_set = ExtResource("2_q2jak")
+
+[node name="Facade" type="TileMapLayer" parent="." unique_id=829278034]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAABAAkAAAAMAAIAAAADAAkAAAAEAAAAAAAFAAkAAAAEAAMAAAABAAoAAAAPAAMAAAACAAoAAAAOAAMAAAADAAoAAAAPAAAAAAAEAAoAAAAOAAAAAAAFAAoAAAAPAAMAAAAGAAoAAAAMAAAAAAABAAsAAAAPAAEAAAACAAsAAAAPAAIAAAADAAsAAAAPAAEAAAAEAAsAAAAPAAMAAAAFAAsAAAAPAAIAAAAGAAsAAAANAAEAAAABAAwAAAAPAAMAAAACAAwAAAAPAAAAAAADAAwAAAAPAAIAAAAEAAwAAAAPAAMAAAAFAAwAAAAPAAEAAAAGAAwAAAANAAAAAAABAA0AAAAPAAAAAAACAA0AAAAPAAMAAAADAA0AAAAPAAMAAAAEAA0AAAAPAAIAAAAFAA0AAAAPAAEAAAAGAA0AAAANAAIAAAABAA4AAAAPAAIAAAACAA4AAAAPAAIAAAADAA4AAAAPAAMAAAAEAA4AAAAPAAMAAAAFAA4AAAAPAAEAAAAGAA4AAAANAAEAAAABAA8AAAAPAAMAAAACAA8AAAAPAAMAAAADAA8AAAAPAAEAAAAEAA8AAAAPAAEAAAAFAA8AAAAPAAAAAAAGAA8AAAANAAIAAAABABAAAAAPAAAAAAACABAAAAAPAAEAAAADABAAAAAPAAIAAAAEABAAAAAPAAEAAAAFABAAAAAPAAMAAAAGABAAAAANAAAAAAABABEAAAAPAAIAAAACABEAAAAPAAIAAAADABEAAAAPAAMAAAAEABEAAAAPAAIAAAAFABEAAAAPAAMAAAAGABEAAAANAAMAAAABABIAAAAPAAAAAAACABIAAAAPAAMAAAADABIAAAAPAAIAAAAEABIAAAAPAAIAAAAFABIAAAAPAAMAAAAGABIAAAANAAMAAAABABMAAAAPAAIAAAACABMAAAAPAAAAAAADABMAAAAPAAEAAAAEABMAAAAPAAEAAAAFABMAAAAPAAMAAAAGABMAAAANAAMAAAA=")
+tile_set = ExtResource("2_q2jak")
+collision_enabled = false
+
+[node name="Props" type="Node2D" parent="." unique_id=899619285]
+
+[node name="Grass" type="Node2D" parent="Props" unique_id=151160619 instance=ExtResource("3_qgcgd")]
+position = Vector2(368, 640)
+script = ExtResource("4_k03tc")
+kind = "grass_top"
+width = 320.0
+
+[node name="GrassT1" type="Node2D" parent="Props" unique_id=33192989 instance=ExtResource("3_qgcgd")]
+position = Vector2(688, 576)
+script = ExtResource("4_k03tc")
+kind = "grass_top"
+width = 320.0
+
+[node name="GrassT2" type="Node2D" parent="Props" unique_id=913908064 instance=ExtResource("3_qgcgd")]
+position = Vector2(944, 512)
+script = ExtResource("4_k03tc")
+kind = "grass_top"
+width = 224.0
+
+[node name="GrassT3" type="Node2D" parent="Props" unique_id=529418004 instance=ExtResource("3_qgcgd")]
+position = Vector2(1168, 448)
+script = ExtResource("4_k03tc")
+kind = "grass_top"
+width = 192.0
+
+[node name="Thuja" type="Node2D" parent="Props" unique_id=593707585 instance=ExtResource("3_qgcgd")]
+position = Vector2(432, 640)
+script = ExtResource("4_k03tc")
+kind = "thuja"
+
+[node name="Bush1" type="Node2D" parent="Props" unique_id=400034518 instance=ExtResource("3_qgcgd")]
+position = Vector2(592, 576)
+script = ExtResource("4_k03tc")
+
+[node name="Bush2" type="Node2D" parent="Props" unique_id=1941848700 instance=ExtResource("3_qgcgd")]
+position = Vector2(880, 512)
+script = ExtResource("4_k03tc")
+
+[node name="Spruce" type="Node2D" parent="Props" unique_id=1903832812 instance=ExtResource("3_qgcgd")]
+position = Vector2(1200, 448)
+script = ExtResource("4_k03tc")
+kind = "spruce"
+
+[node name="Squirrel" type="Area2D" parent="Props" unique_id=2074883101 instance=ExtResource("5_ttblg")]
+position = Vector2(1104, 448)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("6_a3v4a")
+facing = -1
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=448699827]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAAGABMA//////////8FABMA//////////8EABMA//////////8DABMA//////////8CABMA//////////8BABMA//////////8GABIA//////////8FABIA//////////8EABIA//////////8DABIA//////////8CABIA//////////8BABIA//////////8GABEA//////////8FABEA//////////8EABEA//////////8DABEA//////////8CABEA//////////8BABEA//////////8GABAA//////////8FABAA//////////8EABAA//////////8DABAA//////////8CABAA//////////8BABAA//////////8GAA8A//////////8FAA8A//////////8EAA8A//////////8DAA8A//////////8CAA8A//////////8BAA8A//////////8GAA4A//////////8FAA4A//////////8EAA4A//////////8DAA4A//////////8CAA4A//////////8BAA4A//////////8GAA0A//////////8FAA0A//////////8EAA0A//////////8DAA0A//////////8CAA0A//////////8BAA0A//////////8GAAwA//////////8FAAwA//////////8EAAwA//////////8DAAwA//////////8CAAwA//////////8BAAwA//////////8GAAsA//////////8FAAsA//////////8EAAsA//////////8DAAsA//////////8CAAsA//////////8BAAsA//////////8GAAoA//////////8FAAoA//////////8EAAoA//////////8DAAoA//////////8CAAoA//////////8BAAoA//////////8FAAkA//////////8DAAkA//////////8BAAkA//////////8nABYAAAAJAAIAAQAmABYAAAALAAAAAQAlABYAAAALAAEAAQAkABYAAAALAAMAAQAjABYAAAALAAAAAQAiABYAAAALAAAAAQAhABYAAAALAAAAAQAgABYAAAALAAAAAQAfABYAAAALAAAAAQAeABYAAAALAAMAAQAdABYAAAALAAEAAQAcABYAAAALAAEAAQAbABYAAAALAAMAAQAaABYAAAALAAIAAQAZABYAAAALAAIAAQAYABYAAAALAAIAAQAXABYAAAALAAEAAQAWABYAAAALAAEAAQAVABYAAAALAAEAAQAUABYAAAALAAEAAQATABYAAAALAAEAAQASABYAAAALAAIAAQARABYAAAALAAMAAQAQABYAAAALAAMAAQAPABYAAAALAAAAAQAOABYAAAALAAIAAQANABYAAAALAAMAAQAMABYAAAALAAEAAQALABYAAAALAAMAAQAKABYAAAALAAAAAQAJABYAAAALAAAAAQAIABYAAAALAAMAAQAHABYAAAALAAIAAQAGABYAAAALAAEAAQAFABYAAAALAAMAAQAEABYAAAALAAAAAQADABYAAAALAAAAAQACABYAAAALAAMAAQABABYAAAALAAIAAQAAABYAAAADAAAAAQAnABUAAAANAAEAAQAmABUAAAAPAAIAAQAlABUAAAAPAAEAAQAkABUAAAAPAAAAAQAjABUAAAAPAAEAAQAiABUAAAAPAAMAAQAhABUAAAAPAAMAAQAgABUAAAAPAAEAAQAfABUAAAAPAAIAAQAeABUAAAAPAAIAAQAdABUAAAAPAAAAAQAcABUAAAAPAAIAAQAbABUAAAAPAAAAAQAaABUAAAAPAAEAAQAZABUAAAAPAAAAAQAYABUAAAAPAAIAAQAXABUAAAAPAAMAAQAWABUAAAAPAAEAAQAVABUAAAAPAAMAAQAUABUAAAAPAAEAAQATABUAAAAPAAAAAQASABUAAAAPAAMAAQARABUAAAAPAAEAAQAQABUAAAAPAAAAAQAPABUAAAAPAAAAAQAOABUAAAAPAAAAAQANABUAAAAPAAEAAQAMABUAAAAPAAAAAQALABUAAAAPAAAAAQAKABUAAAAPAAMAAQAJABUAAAAPAAAAAQAIABUAAAAPAAMAAQAHABUAAAAPAAMAAQAGABUAAAAPAAAAAQAFABUAAAAPAAEAAQAEABUAAAAPAAAAAQADABUAAAAPAAAAAQACABUAAAAPAAIAAQABABUAAAAPAAEAAQAAABUAAAAHAAAAAQAnABQAAAANAAIAAQAmABQAAAAPAAAAAQAlABQAAAAPAAEAAQAkABQAAAAPAAAAAQAjABQAAAAPAAIAAQAiABQAAAAPAAIAAQAhABQAAAAPAAMAAQAgABQAAAAPAAAAAQAfABQAAAAPAAMAAQAeABQAAAAPAAAAAQAdABQAAAAPAAMAAQAcABQAAAAPAAAAAQAbABQAAAAPAAEAAQAaABQAAAAPAAIAAQAZABQAAAAPAAEAAQAYABQAAAAPAAAAAQAXABQAAAAPAAEAAQAWABQAAAAPAAMAAQAVABQAAAAPAAIAAQAUABQAAAAPAAAAAQATABQAAAAPAAIAAQASABQAAAAPAAEAAQARABQAAAAPAAEAAQAQABQAAAAPAAAAAQAPABQAAAAOAAAAAQAOABQAAAAOAAAAAQANABQAAAAOAAAAAQAMABQAAAAOAAEAAQALABQAAAAOAAAAAQAKABQAAAAOAAAAAQAJABQAAAAOAAIAAQAIABQAAAAOAAEAAQAHABQAAAAOAAAAAQAGABQAAAAPAAEAAQAFABQAAAAPAAMAAQAEABQAAAAPAAIAAQADABQAAAAPAAMAAQACABQAAAAPAAAAAQABABQAAAAPAAIAAQAAABQAAAAHAAAAAQAnABMAAAANAAAAAAAmABMAAAAPAAAAAAAlABMAAAAPAAEAAAAkABMAAAAPAAMAAAAjABMAAAAPAAAAAAAiABMAAAAPAAAAAAAhABMAAAAPAAIAAAAgABMAAAAPAAEAAAAfABMAAAAPAAMAAAAeABMAAAAPAAIAAAAdABMAAAAPAAMAAAAcABMAAAAPAAIAAAAbABMAAAAPAAIAAAAaABMAAAAPAAAAAAAZABMAAAAPAAIAAAAYABMAAAAPAAIAAAAXABMAAAAPAAAAAAAWABMAAAAPAAEAAAAVABMAAAAPAAAAAAAUABMAAAAPAAMAAAATABMAAAAPAAEAAAASABMAAAAPAAAAAAARABMAAAAPAAIAAAAQABMAAAAHAAMAAAAAABMAAAAHAAIAAAAnABIAAAANAAAAAAAmABIAAAAPAAEAAAAlABIAAAAPAAMAAAAkABIAAAAPAAEAAAAjABIAAAAPAAIAAAAiABIAAAAPAAIAAAAhABIAAAAPAAEAAAAgABIAAAAPAAAAAAAfABIAAAAPAAIAAAAeABIAAAAPAAAAAAAdABIAAAAPAAIAAAAcABIAAAAPAAMAAAAbABIAAAAPAAMAAAAaABIAAAAPAAMAAAAZABIAAAAOAAMAAAAYABIAAAAOAAAAAAAXABIAAAAOAAEAAAAWABIAAAAOAAEAAAAVABIAAAAOAAIAAAAUABIAAAAOAAAAAAATABIAAAAOAAAAAAASABIAAAAOAAMAAAARABIAAAAOAAIAAAAQABIAAAAGAAMAAAAAABIAAAAHAAEAAAAnABEAAAANAAMAAAAmABEAAAAPAAAAAAAlABEAAAAPAAIAAAAkABEAAAAPAAMAAAAjABEAAAAPAAAAAAAiABEAAAAPAAAAAAAhABEAAAAPAAIAAAAgABEAAAAPAAIAAAAfABEAAAAPAAMAAAAeABEAAAAPAAIAAAAdABEAAAAPAAEAAAAcABEAAAAPAAAAAAAbABEAAAAPAAAAAAAaABEAAAAHAAMAAAAAABEAAAAHAAIAAAAnABAAAAANAAAAAAAmABAAAAAPAAIAAAAlABAAAAAPAAMAAAAkABAAAAAPAAAAAAAjABAAAAAPAAEAAAAiABAAAAAPAAAAAAAhABAAAAAPAAAAAAAgABAAAAAOAAIAAAAfABAAAAAOAAEAAAAeABAAAAAOAAEAAAAdABAAAAAOAAMAAAAcABAAAAAOAAEAAAAbABAAAAAOAAMAAAAaABAAAAAGAAEAAAAAABAAAAAHAAMAAAAnAA8AAAANAAEAAAAmAA8AAAAPAAEAAAAlAA8AAAAPAAMAAAAkAA8AAAAPAAAAAAAjAA8AAAAPAAIAAAAiAA8AAAAPAAIAAAAhAA8AAAAHAAEAAAAAAA8AAAAHAAMAAAAnAA4AAAANAAMAAAAmAA4AAAAOAAMAAAAlAA4AAAAOAAMAAAAkAA4AAAAOAAMAAAAjAA4AAAAOAAEAAAAiAA4AAAAOAAEAAAAhAA4AAAAGAAMAAAAAAA4AAAAHAAMAAAAnAA0AAAAFAAEAAAAAAA0AAAAHAAAAAAAnAAwAAAAFAAIAAAAAAAwAAAAHAAAAAAAnAAsAAAAFAAAAAAAAAAsAAAAHAAIAAAAnAAoAAAAFAAAAAAAAAAoAAAAHAAEAAAAnAAkAAAAFAAIAAAAAAAkAAAAHAAMAAAAnAAgAAAAFAAAAAAAAAAgAAAAFAAAAAAAnAAcAAAAFAAIAAAAAAAcAAAAFAAAAAAAnAAYAAAAEAAEAAAAAAAYAAAAEAAIAAAAMABEAAAAOAAQAAAALABEAAAAJAAQAAAAKABEAAAALAAQAAAAJABEAAAAKAAQAAAAIABEAAAAGAAQAAAA=")
+tile_set = ExtResource("2_q2jak")
+
+[node name="Secrets" type="Node2D" parent="." unique_id=1175250529]
+
+[node name="Ramps" type="Node2D" parent="." unique_id=545571415]
+
+[node name="Hazards" type="Node2D" parent="." unique_id=1421870863]
+
+[node name="Climbables" type="Node2D" parent="." unique_id=337039255]
+
+[node name="Mechanics" type="Node2D" parent="." unique_id=1345225016]
+
+[node name="Doors" type="Node2D" parent="." unique_id=411983633]
+
+[node name="ToOuterYard" type="Area2D" parent="Doors" unique_id=2018593660 instance=ExtResource("7_ucy32")]
+position = Vector2(144, 640)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("8_f4d11")
+kind = "stairs_up"
+target_room = "ruin_outer_yard"
+target_spawn = "from_herb_garden"
+label = "Outer Yard"
+
+[node name="Items" type="Node2D" parent="." unique_id=392340236]
+
+[node name="Coin1" type="Area2D" parent="Items" unique_id=706532217 instance=ExtResource("9_con7q")]
+position = Vector2(304, 528)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_fme7f")
+
+[node name="Coin2" type="Area2D" parent="Items" unique_id=1135585461 instance=ExtResource("9_con7q")]
+position = Vector2(368, 528)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_fme7f")
+
+[node name="Coin3" type="Area2D" parent="Items" unique_id=1098408333 instance=ExtResource("9_con7q")]
+position = Vector2(624, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_fme7f")
+
+[node name="Coin4" type="Area2D" parent="Items" unique_id=1806293122 instance=ExtResource("9_con7q")]
+position = Vector2(656, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_fme7f")
+
+[node name="FoldingChair" type="Area2D" parent="Items" unique_id=1917754724 instance=ExtResource("11_wp0vr")]
+position = Vector2(1168, 432)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_mf6ks")
+item_id = "folding_chair"
+
+[node name="ChickenLeg" type="Area2D" parent="Items" unique_id=39341026 instance=ExtResource("11_wp0vr")]
+position = Vector2(752, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_mf6ks")
+item_id = "chicken_leg"
+
+[node name="Lemonade" type="Area2D" parent="Items" unique_id=152070394 instance=ExtResource("11_wp0vr")]
+position = Vector2(976, 496)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_mf6ks")
+item_id = "herb_lemonade"
+
+[node name="Enemies" type="Node2D" parent="." unique_id=1543245297]
+
+[node name="GardenWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1464538655 instance=ExtResource("13_6kt5u")]
+position = Vector2(720, 576)
+script = ExtResource("14_fo7qe")
+direction = 1
+
+[node name="GardenFlyer1" type="Node2D" parent="Enemies" unique_id=487377377 instance=ExtResource("15_8p8jk")]
+position = Vector2(464, 304)
+script = ExtResource("16_a02q3")
+travel = Vector2(192, 0)
+speed = 60.0
+
+[node name="Spawns" type="Node2D" parent="." unique_id=278710124]
+
+[node name="from_outer_yard" type="Marker2D" parent="Spawns" unique_id=203923902]
+position = Vector2(144, 640)

@@ -1,0 +1,40 @@
+title: Breach in the Wall
+building: ruin
+map_cell: 0,0
+number: 1
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+.............W.W........W.W.............
+.............WWW........WWW.............
+.............WWW........WWW.............
+.............WWW........WWW.............
+.............WWW........WWW.............
+.............WWWW......WWWW.............
+.............WWWW......WWWW.............
+#WWWWW.......WWWW......WWWW.......WWWWW#
+#WWWWW.......WWWW......WWWW.......WWWWW#
+#WWWWW.......WWWWW....WWWWW.......WWWWW#
+#WWWWW.......WWWWW....WWWWW.......WWWWW#
+#WWWWW.......WWWWW....WWWWW.......WWWWW#
+#WWWWW..cc...WWWWWWccWWWWWW..c.c..WWWWW#
+#WWWWW.====..WWWWW####WWWWW.=====.WWWWW#
+#WWWWW.......WWW########WWW.......WWWWW#
+#WWWWW.......WW##########WW.......WWWWW#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+// The gate is closed, the wall isn't: the breach in the middle is the way in.
+door ToForecourt at=3,19 target=ruin_forecourt/from_breach label="Gate Forecourt" style=forged_grille
+door ToOuterYard at=36,19 target=ruin_outer_yard/from_breach label="Outer Yard" style=forged_grille
+spawn start at=8,19
+spawn from_forecourt at=3,19
+spawn from_outer_yard at=36,19
+prop Grass at=20,19 kind=grass_top width=1280
+prop Spruce at=11,19 kind=spruce
+prop Boulder at=5,19 kind=boulder
+prop Bush at=31,19 kind=bush
+enemy BreachWalker1 walker at=27,19 direction=1

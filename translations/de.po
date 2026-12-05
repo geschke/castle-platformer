@@ -827,3 +827,34 @@ msgstr "Du klappst den Stuhl auf. Einer muss es ja tun."
 
 msgid "E: Unfold chair"
 msgstr "E: Stuhl aufstellen"
+
+# Castle ruin (building 2)
+msgid "Castle Ruin"
+msgstr "Burgruine"
+
+msgid "Breach in the Wall"
+msgstr "Mauerbresche"
+
+msgid "Gate Forecourt"
+msgstr "Torvorplatz"
+
+msgid "Outer Yard"
+msgstr "Äußerer Hof"
+
+msgid "Herb Garden"
+msgstr "Kräutergarten"
+
+msgid "Wall Walk"
+msgstr "Wehrgang"
+
+msgid "Fountain Yard"
+msgstr "Brunnenhof"
+
+msgid "Gatehouse"
+msgstr "Torhaus"
+
+msgid "Guardroom"
+msgstr "Wachstube"
+
+msgid "Drawbridge"
+msgstr "Zugbrücke"

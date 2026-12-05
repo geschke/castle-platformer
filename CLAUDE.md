@@ -435,6 +435,18 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität (nur das Holz für den Kamin-Gag). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
+- **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; bisher Teil 1 mit 8 Räumen, #01 bis #08, Skizzen in
+  `tools/rooms/ruin/`): steht mit `dev_only` in `BUILDINGS`, also nur im Debug-Build im Menü, bis der Schatz existiert (Auftrag 24).
+  Bresche `ruin_breach` (Start, Mauer als Fassade mit V-Ausbruch, Schutthaufen davor), Vorplatz `ruin_forecourt` (Graben 8 Kacheln
+  Wasser, `Drawbridge` am Hebel `ruin_gatehouse/Lever`, Treppe zur Wachstube auf dem anderen Ufer), Äußerer Hof `ruin_outer_yard`
+  (Kuh, Brunnen, Rampe zur Torhausfassade, Treppe hinunter in den Kräutergarten), Kräutergarten `ruin_herb_garden` (Terrassen,
+  Klappstuhl oben), Torhaus `ruin_gatehouse` (Durchgang unten, oben über die Leiter die Windenkammer mit dem Hebel, Schild
+  „Drawbridge“, Treppe zum Wehrgang), Wehrgang `ruin_wall_walk` (Zinnen, eingestürzte Lücke über einer Grube, gelber Schlüssel auf
+  dem Turm), Brunnenhof `ruin_fountain_yard` (vorerst Sackgasse, Türen zu Ruinenhalle und Bergfried kommen mit Auftrag 22),
+  Wachstube `ruin_guardroom` (Stellplatz `GuardChair` unter einer Nische mit Münzen, Platz für den Medizinball aus Auftrag 23).
+  Türen und Treppen zu noch nicht gebauten Räumen kommen erst mit diesen Räumen. **Zugbrücke im Generator:** Objektzeile
+  `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
+  Scharnier-Seite (gegenüber der Spitze) als „braucht den Hebel“; ein Hebel gilt als erreicht, sobald sein Raum erreicht ist.
 - **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
   (zerklüfteter Umriss mit periodischen Profilen, Lichtkante oben links, dunkle Fuge, Innenband; fester Seed, 4 Varianten
   pro Terrain-Fall, Holz gerader). Die Fläche kommt aus den großen nahtlosen Texturen `assets/tiles/src/<stone|wood|
@@ -1983,6 +1995,209 @@ Erreichbarkeit wie in Punkt 5, Smoke-Test grün. Danach den Raum einmal von Hand
 
 **Nicht Teil dieses Auftrags:** Sitzen auf dem Stuhl, Stuhl wieder aufheben, frei platzierbare Stühle.
 
+## Gebäude 2: Burgruine (`ruin`, Plan von Ralf und Claude, 05.12.2026; Aufträge 21 bis 24)
+
+**Entscheidung Ralf (05.12.2026):** Das nächste Gebäude ist eine **Burgruine** mit **25 Räumen** (das Stadtschloss hat 13). Titel vorerst
+generisch: `Castle Ruin` (Ralf hat noch keinen im Sinn, nicht selbst einen erfinden). Gebäude-id `ruin`, Raum-ids `ruin_<name>`
+(wie `palace_<name>`), Skizzen in `tools/rooms/ruin/`, Startraum `ruin_breach`, Spawn `start`. Wie immer: **jedes Gebäude ist ein eigenes
+Spiel**, keine Wege zwischen Gebäuden, Spielstände pro Gebäude, ein Schatz als Ziel (`treasure`).
+
+**Die Idee:** Eine Ruine ist halb draußen, halb drinnen. Manche Räume haben kein Dach mehr (Himmel, Efeu, Vögel, `tone: outdoor`),
+andere sind noch dicht (Keller, Kapelle, Verlies). Das gibt Abwechslung zum Stadtschloss. Der Einstieg ist trocken:
+**„Das Tor ist zu, die Mauer nicht.“** Man kommt durch eine Mauerbresche hinein. Die Zugbrücke gehört zur Pflichtkette (siehe unten).
+
+### Karte (`map_cell` = Spalte,Zeile; y = -1 ist ein Stockwerk höher; Außenräume sind von der Licht-Regel ausgenommen)
+
+```
+        x=-1          x=0         x=1          x=2           x=3          x=4          x=5           x=6
+y=-2                                                         Bergfried-
+                                                             oben                                    Schlafgemach
+y=-1    Wachstube                              Wehrgang      Bergfried-   Kapelle      Archiv        Treppenturm
+                                                             unten
+y= 0    Vorplatz      Bresche     Äußerer Hof  Torhaus       Brunnenhof   Ruinenhalle  Rittersaal    Rüstkammer
+                      (START)
+y= 1                              Kräutergarten Brunnenschacht Weinkeller  Vorratskeller Zellengang
+y= 2                                           Höhle         Geheimgang   Schatzkammer Verlies
+```
+
+| Nr | Raum-id | Titel (EN) | `map_cell` | Ton |
+|---|---|---|---|---|
+| 01 | `ruin_breach` | Breach in the Wall | 0,0 | outdoor (START) |
+| 02 | `ruin_forecourt` | Gate Forecourt | -1,0 | outdoor (Graben, Zugbrücke) |
+| 03 | `ruin_outer_yard` | Outer Yard | 1,0 | outdoor (Brunnen, **die Kuh**) |
+| 04 | `ruin_herb_garden` | Herb Garden | 1,1 | outdoor (Lindwurm-Statue als Deko) |
+| 05 | `ruin_wall_walk` | Wall Walk | 2,-1 | outdoor (Zinnen) |
+| 06 | `ruin_fountain_yard` | Fountain Yard | 3,0 | outdoor (Wasserspeier als Deko) |
+| 07 | `ruin_gatehouse` | Gatehouse | 2,0 | mid |
+| 08 | `ruin_guardroom` | Guardroom | -1,-1 | light |
+| 09 | `ruin_roofless_hall` | Roofless Hall | 4,0 | outdoor (ohne Dach) |
+| 10 | `ruin_great_hall` | Great Hall | 5,0 | mid |
+| 11 | `ruin_chapel` | Chapel | 4,-1 | light |
+| 12 | `ruin_archive` | Archive | 5,-1 | light |
+| 13 | `ruin_armory` | Armory | 6,0 | mid |
+| 14 | `ruin_bedchamber` | Lord's Bedchamber | 6,-2 | light |
+| 15 | `ruin_stair_tower` | Stair Tower | 6,-1 | light |
+| 16 | `ruin_keep_lower` | Keep, Ground Floor | 3,-1 | light |
+| 17 | `ruin_keep_upper` | Keep, Upper Floor | 3,-2 | light |
+| 18 | `ruin_storage_cellar` | Storage Cellar | 4,1 | dark |
+| 19 | `ruin_wine_cellar` | Wine Cellar | 3,1 | dark |
+| 20 | `ruin_cell_corridor` | Cell Corridor | 5,1 | dark |
+| 21 | `ruin_dungeon` | Dungeon | 5,2 | dark |
+| 22 | `ruin_well_shaft` | Well Shaft | 2,1 | dark (Leiter, Wasser) |
+| 23 | `ruin_secret_passage` | Secret Passage | 3,2 | dark |
+| 24 | `ruin_cave` | Cave | 2,2 | dark, `dark: true` (Spinnen) |
+| 25 | `ruin_treasury` | Treasury | 4,2 | dark (Schatz, **Ziel**) |
+
+Die `map_cell`-Werte sind ein Vorschlag, die Karte darf Bro beim Bauen anpassen, solange kein Feld doppelt belegt ist und keine
+Verbindungslinie über ein fremdes Feld läuft. Die Titel sind Arbeitstitel (Ralf liest gegen, Deutsch in `de.po`).
+
+### Verbindungen (T = Tür, S↑/S↓ = Treppe zwischen den Räumen, L = Leiter)
+
+| Von | Nach | Art | Schloss |
+|---|---|---|---|
+| Bresche | Vorplatz | T | offen |
+| Bresche | Äußerer Hof | T | offen |
+| Vorplatz | Wachstube | S↑ (**hinter dem Graben**) | offen, aber nur über die Zugbrücke erreichbar |
+| Äußerer Hof | Torhaus | T | offen |
+| Äußerer Hof | Kräutergarten | S↓ | offen |
+| Torhaus | Brunnenhof | T | offen |
+| Torhaus | Wehrgang | S↑ | offen |
+| Brunnenhof | Ruinenhalle | T | **gelb** |
+| Brunnenhof | Bergfried unten | S↑ | offen |
+| Bergfried unten | Bergfried oben | S↑ | offen (Sackgasse, Belohnungsraum) |
+| Ruinenhalle | Rittersaal | T | offen |
+| Ruinenhalle | Kapelle | S↑ | offen |
+| Ruinenhalle | Vorratskeller | S↓ | offen |
+| Kapelle | Archiv | T | offen |
+| Rittersaal | Archiv | S↑ | offen |
+| Rittersaal | Rüstkammer | T | **blau** |
+| Archiv | Treppenturm | T | offen |
+| Treppenturm | Schlafgemach | S↑ | **grün** |
+| Vorratskeller | Weinkeller | T | **grün** (sonst ließe sich die Kette blau → rot → grün über den Keller umgehen, Ralf 05.12.2026) |
+| Vorratskeller | Zellengang | T | **rot** |
+| Zellengang | Verlies | S↓ | offen |
+| Weinkeller | Brunnenschacht | T | offen |
+| Brunnenschacht | Höhle | L (nach unten, Wasser daneben) | offen |
+| Höhle | Geheimgang | **Geheimwand** (Tür in einer Nische hinter der `SecretWall`) | verborgen |
+| Geheimgang | Schatzkammer | T auf einem Absatz (**Wippe**, Auftrag 23) | Wippe |
+
+**Wichtig (Umgehungen):** Die Rüstkammer hat **nur** die blaue Tür zum Rittersaal und keine zweite Verbindung (auch nicht vom Treppenturm darüber), die Kapelle
+nicht zum Bergfried, der Brunnenhof nicht zum Weinkeller. Sonst ließe sich ein Schloss umgehen. Der Erreichbarkeitstest muss das bestätigen.
+
+### Pflichtkette (muss der Erreichbarkeitstest bestätigen, siehe „Prüfung für alle Aufträge“ unten)
+
+1. **Ohne Schlüssel:** Bresche → Äußerer Hof → Torhaus (**Hebel** `Lever`, zieht die Zugbrücke im Vorplatz herunter) → Wehrgang mit dem **gelben Schlüssel**.
+2. **Gelb** öffnet die Ruinenhalle (Brunnenhof). Von dort Kapelle (**blauer Schlüssel**) → **Blau** öffnet die Rüstkammer (**roter Schlüssel**).
+3. **Rot** öffnet den Zellengang (Vorratskeller) → Verlies (**grüner Schlüssel**). **Grün** öffnet das Schlafgemach (Treppenturm), dort liegt die **Laterne**.
+4. **Grün** öffnet auch den Weinkeller (Vorratskeller). Mit der **Laterne** durch die dunkle Höhle (Weinkeller → Brunnenschacht → Höhle), **Geheimwand** → Geheimgang → **Wippe**.
+5. Die **Wippe** braucht den **Medizinball** (`medicine_ball`). Er liegt in der **Wachstube**, die man nur über die heruntergelassene Zugbrücke erreicht
+   (daher die Kette Hebel → Brücke → Wachstube → Ball → Wippe). Danach Schatzkammer, Schatz, Ziel.
+
+Weichen für Sackgassen-Sicherheit (alle im Test prüfen): kein Schlüssel hinter seiner eigenen Tür; der Hebel ist ohne Brücke erreichbar; der
+Medizinball liegt nicht hinter der Wippe; der Klappstuhl liegt nicht hinter seinem Stellplatz; ein **Geheimgang ist nie die einzige Verbindung zu einem Schlüssel**
+(der Geheimgang führt hier nur zum Ziel, nicht zu einem Schlüssel). Die Laterne ist **keine** Pflicht im Sinn des Tests (die Höhle ist auch ohne Laterne begehbar, nur schwer
+zu sehen), aber so eingeplant.
+
+### Inhalt der Räume (Anhaltspunkte, nicht in Stein gemeißelt; Gegnerdichte und Münzen wie im Stadtschloss)
+
+- **Bresche:** Start. Ruhig, kaum Gegner, ein, zwei Münzen, ein Läufer. Beim ersten Betreten (falls es dafür einen Einmal-Spruch gibt, sonst weglassen): Arnold sagt „The gate is closed. The wall isn't.“
+- **Vorplatz:** Graben (Wasser, **Gefahr** `water`) mit der **Zugbrücke** (`drawbridge`, `lever="ruin_gatehouse/Lever"`). Das Ufer von der Bresche aus ist die Ankunft, die Treppe zur Wachstube liegt auf dem anderen Ufer.
+  Hochgeklappt ist die Brücke nur Deko (siehe Architektur „Zugbrücke“), man sieht also von der Bresche, was dahinter liegt.
+- **Äußerer Hof:** Brunnen (Prop `well`), **die Kuh** (eine pro Gebäude), zwei, drei Holzplattformen, Läufer.
+- **Kräutergarten:** Sackgasse mit **Lindwurm-Statue** (Deko, **Grafik kommt von Ralf und Claude in der Web-App**, bis dahin weglassen), dem **Klappstuhl** (Gegenstand, liegt hier) und etwas Boost-Essen.
+- **Wehrgang:** Zinnen, Flieger (Motten, evtl. die Hornisse), der **gelbe Schlüssel** am Ende.
+- **Brunnenhof:** Innenhof, Wasserspeier (Deko, Grafik später), Verteiler zu Ruinenhalle (gelb) und Bergfried.
+- **Torhaus:** der **Hebel** (`Lever`, nicht `one_way`, damit man die Brücke auch wieder hochziehen kann; das ist harmlos), enger Durchgang, Gitter als Optik.
+- **Wachstube:** der **Medizinball**, der **Stellplatz für den Klappstuhl** (`chair_spot`, führt in eine kleine Bonus-Nische mit Münzen, **kein Pflichtweg**, nie ein Schlüssel), Boost-Essen.
+- **Ruinenhalle:** ohne Dach, Efeu, Flieger, Verteiler (Rittersaal, Kapelle, Keller).
+- **Rittersaal:** großer Saal, Läufer, zwei Ebenen; ein Kamin-Gag (gebaut) ist möglich, nur wenn es passt, sonst weglassen.
+- **Kapelle:** der **blaue Schlüssel** auf einer Empore (Seil oder Leiter), eine Spinne, stimmungsvoll.
+- **Archiv:** Regale, **Kuriosität mit Hinweis** auf die Geheimwand in der Höhle (z. B. ein Zettel „Stones that echo hide something“ in Arnolds Ton), ruhiger Raum.
+- **Rüstkammer:** der **rote Schlüssel**, **Ritterrüstung in der Ecke** (Deko, `assets/outdoor/props/armor_stand` gibt es schon), Läufer.
+- **Treppenturm:** Verteiler nach oben, Seil, Flieger.
+- **Schlafgemach:** die **Laterne**, ein Bett (Deko, falls Grafik), Ruhe.
+- **Bergfried unten / oben:** Belohnungsraum ohne Pflichtweg: Münzen, Boost-Essen, evtl. ein **Erste-Hilfe-Täschchen** (Bro prüft, welche Aufnahmen es gibt). Oben eine Aussicht (Außenhimmel).
+- **Vorratskeller:** Fässer, ein, zwei Spinnen. **Weinkeller:** Getränke (zählen halb), Gefahr ein Wasserloch.
+- **Zellengang:** Gitter (Optik oder eine Sperre mit Hebel, falls es sich ergibt), Läufer. **Verlies:** der **grüne Schlüssel**, Witwe.
+- **Brunnenschacht:** lange Leiter nach unten, Wasser daneben (**Gefahr**), keine Gegner.
+- **Höhle:** `dark: true`, **Höhlenspinnen**, die **Geheimwand** an der Ostseite (verrät sich nicht).
+- **Geheimgang:** kurz, die **Wippe** und der Absatz mit der Tür zur Schatzkammer.
+- **Schatzkammer:** der Schatz (`treasure`), Münzen, Ruhe.
+
+**Regel für Stürze:** Fällt Arnold in eine Fallgrube, landet er **nicht** in einem Keller (wie bei allen Gebäuden). Wasser und Gruben sind „düsteres Nichts“ am unteren Rand.
+**Keine Kürbislaterne** in diesem Gebäude (spart Aufwand, Idee bleibt in „Ideen für später“).
+
+### Stufen (drei Aufträge plus Wippe, damit Ralf dazwischen spielen und umplanen kann)
+
+- **Auftrag 21: Außen und Torhaus (8 Räume):** `ruin_breach`, `ruin_forecourt`, `ruin_outer_yard`, `ruin_herb_garden`, `ruin_wall_walk`, `ruin_fountain_yard`, `ruin_gatehouse`, `ruin_guardroom`.
+- **Auftrag 22: Hauptburg (9 Räume):** `ruin_roofless_hall`, `ruin_great_hall`, `ruin_chapel`, `ruin_archive`, `ruin_armory`, `ruin_bedchamber`, `ruin_stair_tower`, `ruin_keep_lower`, `ruin_keep_upper`.
+- **Auftrag 23: Wippe und Medizinball** (kleiner eigener Auftrag, neuer Baustein, siehe unten), vor der Unterwelt.
+- **Auftrag 24: Unterwelt (8 Räume) und Abschluss:** `ruin_storage_cellar`, `ruin_wine_cellar`, `ruin_cell_corridor`, `ruin_dungeon`, `ruin_well_shaft`, `ruin_secret_passage`, `ruin_cave`, `ruin_treasury`.
+
+### Prüfung für alle Aufträge der Burgruine
+
+1. **Erreichbarkeitstest** (der Breitensuche-Test im Smoke-Test, siehe „Raumgenerator und Stadtschloss“) auf `ruin` ausdehnen: Schatz erreichbar; kein Schlüssel hinter seiner eigenen Farbe;
+   **Hebel in einem anderen Raum** (Zugbrücke im Vorplatz) zählt als Bedingung für die Wachstube; Medizinball erst nach der Brücke; Wippe braucht den Ball;
+   Umgehungen aus „Wichtig (Umgehungen)“ ausgeschlossen. Solange ein Teil des Gebäudes noch fehlt (Aufträge 21 und 22), prüft der Test nur, was schon da ist. Türen und Treppen zu noch nicht gebauten Räumen werden erst mit dem Zielraum eingebaut (Entscheidung 05.12.2026), so braucht der Test keine Warnungen.
+2. Jeder Raum lädt und passt auf den Bildschirm, jede Tür, Treppe und Leiter zeigt auf einen existierenden Raum und Spawn, Gegner-Plätze haben `MIN_ENEMY_DISTANCE`, **Spawns über festem Boden**.
+3. **`map_cell`** überall gesetzt, kein Feld doppelt, keine Linie über ein fremdes Feld. Innenräume nach der Regel y < 0 hell, y = 0 mittel, y > 0 dunkel, Außenräume `tone: outdoor`.
+4. **Gebäude-Eintrag:** `GameState.BUILDINGS["ruin"]` (`title` `Castle Ruin`, `start_room` `ruin_breach`, `start_spawn` `start`) kommt mit Auftrag 21, **bleibt aber im Menü nur in Debug-Builds sichtbar** (wie das Gebäude `test`; Bro prüft, wie das
+   dort gelöst ist, und nimmt denselben Mechanismus), bis der Schatz in Auftrag 24 existiert. Mit Auftrag 24 fällt die Einschränkung weg, dann steht die Burgruine für Spieler im Menü. Raumzahl im Menü und Titel in `castle.pot` und `de.po` („Castle Ruin“ / „Burgruine“).
+5. **Nicht bei jedem Auftrag erneut:** Lizenzen für neue Bilder (nur wenn neue Dateien dazukommen), Texte (alle neuen sichtbaren Texte englisch im Code mit `tr()`, dazu `castle.pot` und `de.po`), **Sounds** (neue Ereignisse in `assets/audio/SOUNDS.md`, siehe Wippe), Screenshot einzelner Räume für Ralf.
+6. Zum Schluss jedes Auftrags sagt Claude Code Ralf, worauf er beim Spielen achten soll (Wege, Sprungweiten, Gegnerdichte, ob ein Raum zu leer oder zu voll ist). Das Spielgefühl entscheidet Ralf, nicht der Test.
+
+### Auftrag 21: Burgruine, Teil 1: Außen und Torhaus (8 Räume)
+
+1. **Skizzen** `tools/rooms/ruin/<raum>.txt` für die acht Räume aus „Stufen“ (Ton, `map_cell`, Nummer 01 bis 08 wie in der Tabelle, Syntax und Objektzeilen wie in `tools/rooms/town_palace/`; Außenräume wie `palace_courtyard`: Pflaster `%`, `prop`-Zeilen für Gras, Brunnen, Büsche).
+   Bei den **Außenräumen** auf Abwechslung achten (andere Höhen, Plattformen, Bäume, Zinnen), nicht achtmal derselbe Hof. Raumgrößen und Sprungweiten wie im Stadtschloss (Arnolds Sprung ca. 108 px hoch).
+2. **Mechanik:** Hebel `Lever` im Torhaus, **Zugbrücke** `Drawbridge` im Vorplatz mit `lever="ruin_gatehouse/Lever"` (Hebel in einem anderen Raum, siehe Architektur „Hebel“; **nicht** `one_way`). Wasser (`water`) unter der Brücke als Graben. Gelber Schlüssel im Wehrgang.
+   Medizinball (`medicine_ball`, noch ohne Funktion, Gegenstand siehe Auftrag 23) und `chair_spot` in der Wachstube, Klappstuhl (`folding_chair`) im Kräutergarten. **Das Gegenstandsbild und die Funktion des Medizinballs kommen in Auftrag 23**: bis dahin den Ball **weglassen** (nicht als Platzhalter einbauen) und die Stelle im Plan notieren.
+3. **Gegner und Münzen** wie im Stadtschloss (Läufer, Flieger, vereinzelt Spinne), die Kuh im Äußeren Hof, **keine Gegner im Startraum** außer einem harmlosen Läufer weit vom Spawn.
+4. **Deko ohne Grafik weglassen:** Lindwurm-Statue und Wasserspeier bekommen **später** ihr Bild (Ralf und Claude in der Web-App); der Raum funktioniert auch ohne. Vorhandene Props (Brunnen, Baum, Busch, Gras, Holzstapel, Rüstung) verwenden.
+5. **Gebäude-Eintrag** und Menü-Sichtbarkeit wie in „Prüfung“ Punkt 4, Raumzahl im Menü (zunächst 8), Karte und Speichern (pro Gebäude) wie gehabt.
+6. Smoke-Test und Unit-Tests grün, Raum-Screenshots (Bresche, Vorplatz mit hochgeklappter und heruntergelassener Brücke, Torhaus mit Hebel, Wehrgang) für Ralf. Ein eigener Commit auf Englisch.
+
+### Auftrag 22: Burgruine, Teil 2: Hauptburg (9 Räume)
+
+1. **Skizzen** für die neun Räume aus „Stufen“, Nummern 09 bis 17. Ruinenhalle als **Außenraum ohne Dach** (Efeu, Himmel), Bergfried oben mit Aussicht (Außenhimmel), die anderen Innenräume je nach Stockwerk.
+2. **Schlüsselkette:** blauer Schlüssel in der Kapelle (Empore), roter in der Rüstkammer (blaue Tür), die grüne Tür im Treppenturm (**der grüne Schlüssel kommt erst in Auftrag 24**, die Tür bleibt bis dahin verschlossen; der Test duldet das, siehe „Prüfung“ Punkt 1), Laterne im Schlafgemach (Gegenstand `lantern` gibt es).
+   Die rote Tür steht im Vorratskeller (Auftrag 24): bis dahin liegt der rote Schlüssel schon in der Rüstkammer, der Test warnt nur.
+3. **Deko:** Ritterrüstung in der Ecke der Rüstkammer (Prop `armor_stand` gibt es), Archiv mit Hinweis-Kuriosität (Text im Ton der anderen Kuriositäten, Englisch und Deutsch, Ralf liest gegen).
+4. Gegner wie gehabt, die Spinnen in der Kapelle, Flieger in der Ruinenhalle. Der Bergfried (16, 17) ist ein **Belohnungsraum**: Münzen, Boost-Essen, ein Erste-Hilfe-Täschchen; **kein Schlüssel, kein Pflichtweg**.
+5. Brunnenhof und Torhaus aus Auftrag 21 bekommen ihre Türen (Brunnenhof → Ruinenhalle gelb, Brunnenhof → Bergfried unten), alles andere unverändert.
+6. Karte, Test, Screenshots einzelner Räume (Ruinenhalle, Kapelle, Rüstkammer) für Ralf, ein eigener Commit auf Englisch.
+
+### Auftrag 23: Wippe und Medizinball (neuer Baustein, nach dem Klappstuhl-Muster)
+
+**Zweck:** Der Weg vom Geheimgang zur Schatzkammer führt über einen Absatz, den man nur mit der **Wippe** erreicht. Ein **Medizinball** (schwerer Gegenstand, siehe „Ideen für später“) wird auf die Wippe gelegt, und das Brett geht auf die Absatzhöhe.
+Das ist der **einzige Pflichtweg**, der über ein solches Rätsel führt; es bleibt bei **einem Ball**, keinem Gewichtsrätsel mit mehreren.
+
+**Vorgehen:** Bro **schlägt Ralf die Lösung vor, bevor er baut** (wie beim Klappstuhl). **Vorschlag (Ralf 05.12.2026: das Brett liegt auf einem Fass, das Fass ist der Drehpunkt):** Die Wippe ist ein Brett auf einem Fass. Ist der Ball im Inventar und Arnold im Bereich, erscheint der Hinweis „E: Ball ablegen“ (`tr("E: Place medicine ball")`);
+bei E rollt der Ball auf die tiefe Seite, das Brett kippt in ca. 0,8 s in eine **Rampe zur Absatz-Tür** (es gibt die Rampen-Mechanik, siehe „Treppen im Raum und kurze Leitern“) und bleibt dort für immer. Der Ball bleibt als Gewicht sichtbar auf dem Brett und ist **kein** Inventar mehr.
+Alternative zur Prüfung: das Brett als One-Way-Plattform wie der Klappstuhl, die auf die Absatzhöhe fährt. Ralf entscheidet.
+
+**Technik (nach dem Werkzeug-Prinzip, wie `chair_spot`):**
+1. **Gegenstand** `medicine_ball` in `GameState.ITEMS`: `kind = "tool"`, `consumed = true`; Titel „Medicine Ball“, Text „Gym class flashback. Smells like it.“ (Ralf 05.12.2026; Deutsch in `de.po` sinngemäß, Ralf liest gegen). Aussehen: der hässliche braune Turnhallen-Medizinball, mattes fleckiges Braun, abgewetzt, grobe Nähte, eine Delle, `fit`-Text („You roll the ball onto the plank. Physics does the rest.“, Entwurf), Deutsch in `de.po` („Medizinball“, …).
+   **Ein Hinweis zum Tragen:** der Ball verlangsamt Arnold **nicht** (die Idee steht in „Ideen für später“ als offen; hier bewusst weggelassen, damit nichts an der Steuerung hängt).
+2. **Stellplatz** `scripts/seesaw.gd` + `scenes/seesaw.tscn` (Ursprung: Boden unter dem Drehpunkt, `@export var spot_width`; id `<room_id>/<Name>` wie bei den anderen Stellen); Zustand in `GameState.fitted` (wie `chair_spot`).
+   Beim Laden oder erneuten Betreten steht die Wippe sofort im Endzustand, ohne Effekt und ohne Ton.
+3. **Bilder:** `assets/items/medicine_ball_64.png`/`_32.png` (Gegenstand) und die Wippe (Brett, Drehpunkt, in Grundstellung und gekippt) kommen von **Ralf und Claude in der Web-App** (Stil wie die übrigen Props). Bis dahin ein Platzhalter aus Rechtecken, damit der Test läuft.
+4. **Absatzhöhe:** wie beim Klappstuhl: der Absatz liegt **über der Sprunghöhe** (ca. 120 bis 140 px über dem Boden), sonst wäre die Wippe überflüssig. Im Erreichbarkeitstest gilt: der Absatz ist erst mit der Wippe erreichbar, der Ball liegt **ohne** die Wippe erreichbar.
+5. **Sound:** `seesaw_tip` (Holzknarren, dumpfer Aufprall) in `assets/audio/SOUNDS.md` (Liste der Soundeffekte) und Platzhalter über `tools/make_placeholder_sounds.gd`; Ralf ersetzt ihn später.
+6. **Tests:** Hinweis nur mit Ball im Inventar, `use_item` verbraucht den Ball und merkt die Stelle, Speichern und Laden stellt die Wippe in den Endzustand, Absatz wie in Punkt 4, Smoke-Test grün. Ralf spielt die Stelle einmal von Hand durch.
+7. Ein eigener Commit auf Englisch. **Nicht Teil dieses Auftrags:** zweiter Ball, Gewicht beim Tragen, Wippe, die sich wieder bewegt.
+
+### Auftrag 24: Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)
+
+1. **Skizzen** für die acht Räume (Nummern 18 bis 25): Vorratskeller, Weinkeller, Zellengang, Verlies, Brunnenschacht, Geheimgang, Höhle, Schatzkammer.
+2. **Schlüsselkette schließen:** rote Tür (Zellengang) und grüne Tür (Weinkeller) im Vorratskeller (Schlüssel liegt schon in der Rüstkammer), grüner Schlüssel im Verlies (öffnet die grüne Tür im Treppenturm aus Auftrag 22), Laterne im Schlafgemach (liegt dort schon).
+3. **Höhle:** `dark: true`, Höhlenspinnen, die **Geheimwand** an der Ostseite (`SecretWall`, zeichnet mit der Stein-Kachel, verrät sich nicht), dahinter die Tür zum Geheimgang. Ohne Laterne ist die Höhle begehbar, nur schwer zu sehen; **die Geheimwand steht so, dass man sie ohne Laterne nicht übersieht, aber auch nicht aus Versehen öffnet**.
+4. **Brunnenschacht:** Leiter nach unten (`exit_down_room`) mit **Wasser** daneben (**Gefahr**, kein Fall in einen Keller). **Geheimgang:** die **Wippe** aus Auftrag 23 vor dem Absatz mit der Tür zur Schatzkammer.
+5. **Schatzkammer:** der Schatz (`treasure`, Ziel des Gebäudes, mit Endansicht „You cleared Castle Ruin“ wie im Stadtschloss), Münzen.
+6. **Gebäude freigeben:** Die Einschränkung auf Debug-Builds für `ruin` entfällt jetzt (siehe „Prüfung“ Punkt 4); Raumzahl im Menü auf 25.
+7. **Erreichbarkeitstest** im vollen Umfang (alle Punkte aus „Prüfung“), Warnungen aus den Aufträgen 21 und 22 verschwinden. Ralf spielt das Gebäude einmal komplett durch (Bro sagt ihm den schnellsten Weg über die Pflichtkette und welche Räume Bonus sind).
+8. Ein eigener Commit auf Englisch. Danach: **Playtest** durch Ralf, dann Feinschliff (Münzen, Gegnerdichte, Texte), erst dann denkt man an ein Gebäude 3 (`fortress`, 50+ Räume).
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
 **Höhere Priorität als die Gegenstände unten: Außenbereich** (Muster-Hof ist gebaut, offen bleibt die Übernahme ins Stadtschloss). Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
@@ -2091,6 +2306,14 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     4. **Schloss verschieben:** Die Schlüsselplatte bzw. das Werkzeug-Medaillon (bisher `STAIRS_LOCK_AT := Vector2(18, -62)`, das liegt bei hinauf auf der obersten Stufe und bei hinunter auf dem neuen Dreieck) kommt **direkt unter das Dreieck**, ebenfalls im freien Bereich: `STAIRS_LOCK_AT_UP := Vector2(-19, -42)`, `STAIRS_LOCK_AT_DOWN := Vector2(19, -42)` (ersetzt die alte Konstante). Das Dreieck bleibt auch bei gesperrter Treppe sichtbar.
     5. **Nur mit Bild:** Fällt die Textur aus (Platzhalter `_draw_stairs`), bleibt dessen eigener Pfeil, es kommt kein zweites Dreieck dazu.
     6. **Prüfen:** reine Funktion `arrow_offset` testen (Bereich ±1,5, Periode 1,2 s), Smoke-Test grün, dazu Screenshots (Treppe hinauf und hinunter, jeweils mit und ohne Schloss), auf denen **nichts auf den Stufen oder über der Platte liegt**; zeigen. Keine neue Logik, keine neuen Bilder.
+
+21. **Burgruine, Teil 1: Außen und Torhaus (8 Räume)** (gebaut 05.12.2026, siehe Architektur „Burgruine“; Ralf spielt an) (Ralf 05.12.2026, Plan siehe Abschnitt „Gebäude 2: Burgruine“, dort „Auftrag 21“ mit Raumliste, Karte, Verbindungen und Prüfung). Skizzen in `tools/rooms/ruin/`, Hebel im Torhaus mit Zugbrücke im Vorplatz, gelber Schlüssel im Wehrgang, Gebäude-Eintrag `ruin` (Menü nur in Debug-Builds, bis Auftrag 24 fertig ist). Ohne Medizinball, ohne Lindwurm und Wasserspeier (Grafik fehlt).
+
+22. **Burgruine, Teil 2: Hauptburg (9 Räume)** (nach 21, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 22“). Ruinenhalle, Rittersaal, Kapelle, Archiv, Rüstkammer, Schlafgemach, Treppenturm, Bergfried (unten und oben); blauer und roter Schlüssel, Laterne.
+
+23. **Wippe und Medizinball** (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
+
+24. **Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)** (nach 23, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 24“). Keller, Verlies, Brunnenschacht, Höhle, Geheimgang, Schatzkammer mit Schatz; grüner Schlüssel; Erreichbarkeitstest für das ganze Gebäude; `ruin` im Menü freigeben.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

@@ -27,6 +27,8 @@ const DEFAULT_BUILDING := "town_palace"
 ##   dev_only: only listed in debug builds
 const BUILDINGS := {
 	"town_palace": {"title": "Town Palace", "start_room": "room_01", "start_spawn": "start"},
+	# Castle ruin: dev_only until its treasure exists (task 24).
+	"ruin": {"title": "Castle Ruin", "start_room": "ruin_breach", "start_spawn": "start", "dev_only": true},
 	"test": {"title": "Test Rooms", "start_room": "test_climb_upper", "start_spawn": "start", "dev_only": true},
 }
 
