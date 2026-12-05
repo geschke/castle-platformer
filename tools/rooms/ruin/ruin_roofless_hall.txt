@@ -1,0 +1,50 @@
+title: Roofless Hall
+building: ruin
+map_cell: 4,0
+number: 9
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+..WWW....WWW....WWW....WWW....WWW....WW.
+#WWWWWWWW....WWWWWWWWWWWWW....WWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWW...WWWWWWWWW......WWWWWWWWW...WWWW#
+#WWWW...WWWWWWWWW......WWWWWWWWW...WWWW#
+#WWWW...WWWWWWWWW......WWWWWWWWW...WWWW#
+#WWWW...WWWWWWWWW......WWWWWWWWW...WWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWW============WWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWW====WWWWWWWWWWWWWWWWW====WWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToFountainYard at=2,19 target=ruin_fountain_yard/from_roofless_hall label="Fountain Yard"
+door ToGreatHall at=37,19 target=ruin_great_hall/from_roofless_hall label="Great Hall"
+stairs ToChapel at=19,13 kind=up target=ruin_chapel/from_roofless_hall label="Chapel"
+spawn from_fountain_yard at=2,19
+spawn from_great_hall at=37,19
+spawn from_chapel at=19,13
+// Task 24: stairs down to the storage cellar, e.g. at=7,19.
+prop Grass at=20,19 kind=grass_top width=1216
+prop Bush at=26,19 kind=bush
+prop Boulder at=12,19 kind=boulder
+coin GalleryCoin1 at=15,13
+coin GalleryCoin2 at=16,13
+coin GalleryCoin3 at=23,13
+coin GalleryCoin4 at=24,13
+coin LeftCoin1 at=9,16
+coin LeftCoin2 at=10,16
+coin RightCoin1 at=30,16
+coin RightCoin2 at=31,16
+enemy HallFlyer1 flyer at=8,10 travel=6,0 speed=60
+enemy HallFlyer2 flyer at=29,9 travel=0,4 speed=50
+enemy HallWalker1 walker at=31,19 direction=-1

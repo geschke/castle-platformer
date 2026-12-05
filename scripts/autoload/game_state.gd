@@ -131,6 +131,9 @@ const ITEMS := {
 			"kind": "curiosity"},
 	"salt_shaker": {"title": "Salt Shaker", "text": "For seasoning. Or for slugs.", "kind": "curiosity"},
 	"pewter_mug": {"title": "Pewter Mug", "text": "Smells faintly of last century.", "kind": "curiosity"},
+	# Castle ruin, archive: a hint at the secret wall in the cave.
+	"crumpled_note": {"title": "Crumpled Note",
+			"text": "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
 	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
 			"use": "Blow"},

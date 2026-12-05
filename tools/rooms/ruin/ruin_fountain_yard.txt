@@ -29,7 +29,10 @@ backdrop: day
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 door ToGatehouse at=3,19 target=ruin_gatehouse/from_fountain_yard label="Gatehouse"
 spawn from_gatehouse at=3,19
-// Task 22: yellow door to the roofless hall and stairs up into the keep (keep facade on the right).
+door ToRoofless at=37,19 target=ruin_roofless_hall/from_fountain_yard key=yellow label="Roofless Hall"
+stairs ToKeep at=33,19 kind=up target=ruin_keep_lower/from_fountain_yard label="Keep"
+spawn from_roofless_hall at=37,19
+spawn from_keep at=33,19
 // Later: gargoyle (picture still missing).
 prop Grass at=19,19 kind=grass_top width=1216
 prop Plane at=28,19 kind=plane

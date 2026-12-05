@@ -435,15 +435,23 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität (nur das Holz für den Kamin-Gag). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
-- **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; bisher Teil 1 mit 8 Räumen, #01 bis #08, Skizzen in
+- **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; bisher Teil 1 und 2 mit 17 Räumen, #01 bis #17, Skizzen in
   `tools/rooms/ruin/`): steht mit `dev_only` in `BUILDINGS`, also nur im Debug-Build im Menü, bis der Schatz existiert (Auftrag 24).
   Bresche `ruin_breach` (Start, Mauer als Fassade mit V-Ausbruch, Schutthaufen davor), Vorplatz `ruin_forecourt` (Graben 8 Kacheln
   Wasser, `Drawbridge` am Hebel `ruin_gatehouse/Lever`, Treppe zur Wachstube auf dem anderen Ufer), Äußerer Hof `ruin_outer_yard`
   (Kuh, Brunnen, Rampe zur Torhausfassade, Treppe hinunter in den Kräutergarten), Kräutergarten `ruin_herb_garden` (Terrassen,
   Klappstuhl oben), Torhaus `ruin_gatehouse` (Durchgang unten, oben über die Leiter die Windenkammer mit dem Hebel, Schild
   „Drawbridge“, Treppe zum Wehrgang), Wehrgang `ruin_wall_walk` (Zinnen, eingestürzte Lücke über einer Grube, gelber Schlüssel auf
-  dem Turm), Brunnenhof `ruin_fountain_yard` (vorerst Sackgasse, Türen zu Ruinenhalle und Bergfried kommen mit Auftrag 22),
+  dem Turm), Brunnenhof `ruin_fountain_yard` (gelbe Tür zur Ruinenhalle, Treppe zum Bergfried),
   Wachstube `ruin_guardroom` (Stellplatz `GuardChair` unter einer Nische mit Münzen, Platz für den Medizinball aus Auftrag 23).
+  Teil 2: Ruinenhalle `ruin_roofless_hall` (Außenraum ohne Dach, Fassade mit Fensterlöchern, Holzgalerie mit der Treppe zur Kapelle),
+  Rittersaal `ruin_great_hall` (Rampe zum Balkon mit der Treppe ins Archiv, blaue Tür zur Rüstkammer), Kapelle `ruin_chapel` (Empore
+  mit Leiter, blauer Schlüssel, Spinne), Archiv `ruin_archive` (Regale, Kuriosität `crumpled_note` mit dem Hinweis auf die Höhlen-
+  Geheimwand), Rüstkammer `ruin_armory` (nur die blaue Tür, roter Schlüssel, `armor_stand`), Treppenturm `ruin_stair_tower`
+  (Zickzack-Bretter, Seil, grüne Treppe ins Schlafgemach), Schlafgemach `ruin_bedchamber` (Laterne), Bergfried `ruin_keep_lower`
+  und `ruin_keep_upper` (Belohnung: Cola, Hähnchenkeule, Erste-Hilfe-Täschchen; oben Dach mit Zinnen, `outdoor`). Die grüne
+  Treppe bleibt zu, bis der grüne Schlüssel mit Auftrag 24 kommt (der Smoke-Test nimmt ihn mit WARN an). Münzen vor einer Fassade
+  setzt die Objektzeile `coin` (ein `c` im Raster leert die Kachel und stanzt ein Loch in die Fassade).
   Türen und Treppen zu noch nicht gebauten Räumen kommen erst mit diesen Räumen. **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
   Scharnier-Seite (gegenüber der Spitze) als „braucht den Hebel“; ein Hebel gilt als erreicht, sobald sein Raum erreicht ist.
@@ -2309,7 +2317,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 21. **Burgruine, Teil 1: Außen und Torhaus (8 Räume)** (gebaut 05.12.2026, siehe Architektur „Burgruine“; Ralf spielt an) (Ralf 05.12.2026, Plan siehe Abschnitt „Gebäude 2: Burgruine“, dort „Auftrag 21“ mit Raumliste, Karte, Verbindungen und Prüfung). Skizzen in `tools/rooms/ruin/`, Hebel im Torhaus mit Zugbrücke im Vorplatz, gelber Schlüssel im Wehrgang, Gebäude-Eintrag `ruin` (Menü nur in Debug-Builds, bis Auftrag 24 fertig ist). Ohne Medizinball, ohne Lindwurm und Wasserspeier (Grafik fehlt).
 
-22. **Burgruine, Teil 2: Hauptburg (9 Räume)** (nach 21, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 22“). Ruinenhalle, Rittersaal, Kapelle, Archiv, Rüstkammer, Schlafgemach, Treppenturm, Bergfried (unten und oben); blauer und roter Schlüssel, Laterne.
+22. **Burgruine, Teil 2: Hauptburg (9 Räume)** (gebaut 05.12.2026, siehe Architektur „Burgruine“; Ralf spielt an) (nach 21, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 22“). Ruinenhalle, Rittersaal, Kapelle, Archiv, Rüstkammer, Schlafgemach, Treppenturm, Bergfried (unten und oben); blauer und roter Schlüssel, Laterne.
 
 23. **Wippe und Medizinball** (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
 

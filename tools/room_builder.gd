@@ -58,7 +58,7 @@ const SCENES := {
 ## Object type -> parent node in the room.
 const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
-	"treasure": "Items", "lever": "Mechanics", "gate": "Mechanics", "drawbridge": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
+	"treasure": "Items", "coin": "Items", "lever": "Mechanics", "gate": "Mechanics", "drawbridge": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
 	"fireplace": "Props", "squirrel": "Props", "cow": "Props", "prop": "Props", "chair_spot": "Mechanics",
 }
 
@@ -443,7 +443,8 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.position = _center(c, r)
 			node.item_id = args.get("id", "")
 			args.erase("id")
-		"armor", "treasure":
+		"armor", "treasure", "coin":
+			# coin: like "c" in the grid, for cells that must keep their facade or tile
 			node = _instance(obj["type"], obj["name"])
 			node.position = _center(c, r)
 		"ramp":

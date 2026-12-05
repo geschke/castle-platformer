@@ -858,3 +858,39 @@ msgstr "Wachstube"
 
 msgid "Drawbridge"
 msgstr "Zugbrücke"
+
+msgid "Roofless Hall"
+msgstr "Ruinenhalle"
+
+msgid "Great Hall"
+msgstr "Rittersaal"
+
+msgid "Chapel"
+msgstr "Kapelle"
+
+msgid "Archive"
+msgstr "Archiv"
+
+msgid "Armory"
+msgstr "Rüstkammer"
+
+msgid "Lord's Bedchamber"
+msgstr "Schlafgemach"
+
+msgid "Stair Tower"
+msgstr "Treppenturm"
+
+msgid "Keep, Ground Floor"
+msgstr "Bergfried, Erdgeschoss"
+
+msgid "Keep, Upper Floor"
+msgstr "Bergfried, Obergeschoss"
+
+msgid "Keep"
+msgstr "Bergfried"
+
+msgid "Crumpled Note"
+msgstr "Zerknüllter Zettel"
+
+msgid "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders."
+msgstr "Tag 7. Die Ostwand der Höhle klingt hohl. Nicht nachgesehen. Spinnen."

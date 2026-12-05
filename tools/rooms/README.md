@@ -70,6 +70,7 @@ Gegenstände in der Kachelmitte).
 | `key` | `color=red` (Farben aus `GameState.KEY_COLORS`) |
 | `item` | `id=...` (aus `GameState.ITEMS`) |
 | `armor`, `treasure` | nur `at` (Rüstung optional `hits=5`) |
+| `coin` | Münze wie `c` im Raster, für Kacheln, die ihre Fassade (`W`) behalten sollen (`c` macht die Kachel leer) |
 | `lever` | optional `one_way=true` |
 | `fireplace` | Füße = Mitte der Kamin-Unterkante (Kamin-Gag, braucht `firewood`, `lighter`, `fuel_can` in anderen Räumen) |
 | `squirrel` | Füße, in einer Raumecke, `facing=-1` schaut nach links (zur Raummitte), optional `flee_distance`, `flee_run` |

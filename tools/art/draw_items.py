@@ -530,10 +530,27 @@ def folding_chair(a):
     a.paint(a.rrect(31, 33.4, 2, 6, 0.6), mat((70, 50, 40)))
 
 
+def crumpled_note(a):
+    """Curiosity with a hint (castle ruin archive): a torn, crumpled sheet of paper with scribbled lines, slightly tilted."""
+    sheet = [(12, 10), (22, 7), (31, 11), (41, 6), (52, 10), (50, 22), (54, 34), (49, 46), (52, 57), (40, 54),
+             (30, 58), (20, 55), (11, 58), (14, 45), (9, 33), (13, 21)]
+    paper = a.poly(sheet)
+    a.add(paper, CREAM)
+    # Crumple folds
+    for pts in (((14, 30), (30, 27), (51, 31)), ((22, 9), (27, 32), (24, 56)), ((40, 8), (37, 30), (43, 55))):
+        a.paint(a.strip(pts, 0.9, False), mat((200, 188, 166)), 0.8, clip=paper)
+    # Scribbled handwriting
+    for i, y in enumerate((17, 23, 29, 35, 41, 47)):
+        x1 = 44 - (i % 3) * 5
+        wave = [(17 + k * (x1 - 17) / 8, y + (0.9 if k % 2 else -0.9)) for k in range(9)]
+        a.paint(a.strip(wave, 1.3, True), mat((60, 52, 70)), 0.9, clip=paper)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
-                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair)}
+                                 pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair,
+                                 crumpled_note)}
 
 
 def main(out_dir, ids):

@@ -43,7 +43,7 @@ Entwicklungsfassung (Editor) ist sie immer an.
   Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
 - Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss mit 13 Räumen (Keller bis Turm, dazu ein Schlosshof), drei
   Schlüsselfarben, Geheimwand, Hebel und Gitter. Wer den Schatz findet, hat das Gebäude geschafft und darf weiter
-  erkunden. Im Bau: die Burgruine (bisher 8 von 25 Räumen, nur im Debug-Build wählbar).
+  erkunden. Im Bau: die Burgruine (bisher 17 von 25 Räumen, nur im Debug-Build wählbar).
 - Räume entstehen aus Textskizzen (`tools/rooms/`, Format siehe `tools/rooms/README.md`):
   `godot --headless --path . -s tools/build_rooms.gd`.
 - Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.

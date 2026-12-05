@@ -856,3 +856,39 @@ msgstr ""
 
 msgid "Drawbridge"
 msgstr ""
+
+msgid "Roofless Hall"
+msgstr ""
+
+msgid "Great Hall"
+msgstr ""
+
+msgid "Chapel"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "Armory"
+msgstr ""
+
+msgid "Lord's Bedchamber"
+msgstr ""
+
+msgid "Stair Tower"
+msgstr ""
+
+msgid "Keep, Ground Floor"
+msgstr ""
+
+msgid "Keep, Upper Floor"
+msgstr ""
+
+msgid "Keep"
+msgstr ""
+
+msgid "Crumpled Note"
+msgstr ""
+
+msgid "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders."
+msgstr ""
