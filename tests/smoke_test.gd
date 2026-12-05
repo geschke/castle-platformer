@@ -3345,6 +3345,41 @@ func test_door_looks() -> void:
 			and door_script.door_texture(key_door._style, true) != door_script.door_texture(key_door._style, false),
 			"an unlocked key door has its own open picture")
 
+	print("== Stairs looks")
+	var tex_ok := true
+	for id in door_script.STAIRS_STYLES:
+		for up in [true, false]:
+			tex_ok = tex_ok and door_script.stairs_texture(id, up) != null
+			for suffix in ["", "_2x"]:
+				tex_ok = tex_ok and ResourceLoader.exists("res://assets/stairs/stairs_%s_%s%s.png" % [id, "up" if up else "down", suffix])
+	check(tex_ok, "every stairs material has its pictures up and down")
+	var stairs_stable := true
+	var stairs_picks := {}
+	for i in 30:
+		var pick: String = door_script.stairs_style_for("auto", "room_01", "room_%d" % i)
+		stairs_stable = stairs_stable and pick in door_script.STAIRS_STYLES \
+				and pick == door_script.stairs_style_for("auto", "room_%d" % i, "room_01") \
+				and pick == door_script.stairs_style_for("oak_arched", "room_01", "room_%d" % i)
+		stairs_picks[pick] = true
+	check(stairs_stable and stairs_picks.size() == 3 and door_script.stairs_style_for("slate", "a", "b") == "slate",
+			"stairs: stable material from both rooms, unknown ids count as auto, explicit kept")
+	game_state.reset("beginner")
+	await main._transition("room_01", "start", false, false)
+	var hall_stairs: Node = null
+	for d in main.room.get_node("Doors").get_children():
+		if d.kind == "stairs_up":
+			hall_stairs = d
+	check(hall_stairs != null and hall_stairs._style in door_script.STAIRS_STYLES
+			and hall_stairs._style == door_script.stairs_style_for("auto", hall_stairs.target_room, "room_01")
+			and hall_stairs.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR,
+			"the hall stairs have a material, the same as the stairs back down")
+	hall_stairs.queue_redraw()
+	await frames(2)
+	var bob_ok := absf(door_script.arrow_offset(0)) < 0.001 			and is_equal_approx(door_script.arrow_offset(300), door_script.STAIRS_ARROW_BOB) 			and is_equal_approx(door_script.arrow_offset(900), -door_script.STAIRS_ARROW_BOB) 			and is_equal_approx(door_script.arrow_offset(1700), door_script.arrow_offset(500))
+	for ms in range(0, 2400, 37):
+		bob_ok = bob_ok and absf(door_script.arrow_offset(ms)) <= door_script.STAIRS_ARROW_BOB + 0.001
+	check(bob_ok, "the stairs triangle bobs by at most 1.5 px, once per 1.2 s")
+
 	print("== The door back shows the same lock")
 	game_state.reset("beginner")
 	await main._transition("palace_ballroom", "from_gallery", false, false)

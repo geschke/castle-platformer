@@ -21,7 +21,8 @@ extends Area2D
 ## Only in debug builds (editor, smoke test): in release exports the door removes itself.
 @export var dev_only: bool = false
 ## Look of a door (assets/doors/doors.json): one of its ids, or "auto" = a stable pick from
-## the two rooms it connects, so the door back looks the same (nothing is saved). Stairs ignore it.
+## the two rooms it connects, so the door back looks the same (nothing is saved). Stairs take one of
+## STAIRS_STYLES the same way (stairs up and the stairs back down share the material).
 ## A door without a lock whose door back has one (key, tool, boards) shows that lock too and its
 ## state: it is the same door seen from the other side (see _find_mirror()).
 @export var style: String = "auto"
@@ -31,9 +32,25 @@ const DOOR_PATH := "res://assets/doors/door_%s%s_2x.png"   # 96 x 160, drawn at 
 const DOOR_RECT := Rect2(-24, -80, 48, 80)                 # the picture relative to the origin (feet)
 const KEY_TINT := 0.15                                     # pull a key door this much toward its color
 const PLATE_SIZE := Vector2(6, 8)                          # key color plate at the lock
+const STAIRS_STYLES := ["stone", "wood", "slate"]
+const STAIRS_PATH := "res://assets/stairs/stairs_%s_%s_2x.png"   # 128 x 160, drawn at half size
+const STAIRS_RECT := Rect2(-32, -80, 64, 80)                     # same as the collision shape
+## Direction triangle in the free part of the picture (stairs up rise to the right: free top left;
+## stairs down fall to the right: free top right), its top level with the top step. Drawn in code.
+const STAIRS_ARROW_SIZE := Vector2(13, 12)
+const STAIRS_ARROW_AT_UP := Vector2(-14, -60)
+const STAIRS_ARROW_AT_DOWN := Vector2(14, -60)
+const STAIRS_ARROW_FILL := Color(0.98, 0.94, 0.80)
+const STAIRS_ARROW_LINE := Color(0.12, 0.09, 0.08)
+const STAIRS_ARROW_BOB := 1.5      # px back and forth in the arrow's direction
+const STAIRS_ARROW_PERIOD := 1.2   # s
+## Key plate / medallion directly below the triangle, also in the free part.
+const STAIRS_LOCK_AT_UP := Vector2(-19, -42)
+const STAIRS_LOCK_AT_DOWN := Vector2(19, -42)
 
 static var _doors: Dictionary = {}       # id -> data from doors.json (loaded once)
 static var _door_textures: Dictionary = {}
+static var _stairs_textures: Dictionary = {}
 static var _mirror_cache: Dictionary = {}   # "<room_id>/<name>" -> lock of the door back (or {})
 
 var _player_inside: bool = false
@@ -60,6 +77,10 @@ func _ready() -> void:
 		# Load the pictures here, not for the first time inside _draw() (see gate.gd).
 		door_texture(_style, false)
 		door_texture(_style, true)
+	else:
+		_style = stairs_style_for(style, _room_id(), target_room)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		stairs_texture(_style, kind == "stairs_up")
 
 
 ## All door looks from doors.json (id -> {size, arched, lock}), loaded once. The file also
@@ -77,7 +98,15 @@ static func door_styles() -> Dictionary:
 ## The look of a door (pure): an explicit id, or a stable pick from the two rooms it connects.
 ## The rooms are sorted, so both sides of a passage look the same (the door back is the same door).
 static func style_for(wanted: String, room_id: String, target: String) -> String:
-	var ids := door_styles().keys()
+	return pick_style(door_styles().keys(), wanted, room_id, target)
+
+
+## The material of stairs (pure), same rule as style_for(); an unknown id counts as "auto".
+static func stairs_style_for(wanted: String, room_id: String, target: String) -> String:
+	return pick_style(STAIRS_STYLES.duplicate(), wanted, room_id, target)
+
+
+static func pick_style(ids: Array, wanted: String, room_id: String, target: String) -> String:
 	if ids.is_empty() or wanted in ids:
 		return wanted
 	ids.sort()
@@ -92,6 +121,14 @@ static func door_texture(id: String, open: bool) -> Texture2D:
 	if not _door_textures.has(path):
 		_door_textures[path] = load(path) if ResourceLoader.exists(path) else null
 	return _door_textures[path]
+
+
+## Picture of stairs going up or down (null if missing; then the old placeholder is drawn).
+static func stairs_texture(id: String, up: bool) -> Texture2D:
+	var path := STAIRS_PATH % [id, "up" if up else "down"]
+	if not _stairs_textures.has(path):
+		_stairs_textures[path] = load(path) if ResourceLoader.exists(path) else null
+	return _stairs_textures[path]
 
 
 func _room_id() -> String:
@@ -146,6 +183,8 @@ func _look() -> Dictionary:
 
 
 func _process(_delta: float) -> void:
+	if kind != "door":
+		queue_redraw()   # the direction triangle bobs
 	if _player_inside and Input.is_action_just_pressed(_trigger_action()):
 		_try_open()
 
@@ -232,10 +271,7 @@ func _draw() -> void:
 	if kind == "door":
 		_draw_door(look)
 	else:
-		var color := Color(0.42, 0.28, 0.17)
-		if required_key != "":
-			color = GameState.key_color(required_key).darkened(0.35)
-		_draw_stairs(color, kind == "stairs_up")
+		_draw_stairs_picture(look)
 	if locked and look["boarded"]:
 		var plank := Color(0.55, 0.40, 0.24)
 		for y in [-66.0, -40.0, -16.0]:
@@ -298,7 +334,54 @@ func _draw_plain_door(locked: bool) -> void:
 		draw_circle(Vector2(12, -38), 5.0, Color(0.95, 0.85, 0.4))
 
 
-## Archway with steps and an arrow (placeholder).
+## The stairs picture (never mirrored or recolored): a key staircase is tinted slightly toward its
+## color and shows the plate while locked, a tool staircase the medallion, like a door.
+func _draw_stairs_picture(look: Dictionary) -> void:
+	var key: String = look["key"]
+	var tex := stairs_texture(_style, kind == "stairs_up")
+	if tex == null:
+		var color := Color(0.42, 0.28, 0.17)
+		if key != "":
+			color = GameState.key_color(key).darkened(0.35)
+		_draw_stairs(color, kind == "stairs_up")
+		return
+	var tint := Color.WHITE
+	if key != "":
+		tint = Color.WHITE.lerp(GameState.key_color(key), KEY_TINT)
+	draw_texture_rect(tex, STAIRS_RECT, false, tint)
+	var up := kind == "stairs_up"
+	_draw_stairs_arrow(up)
+	if not look["locked"]:
+		return
+	var at := STAIRS_LOCK_AT_UP if up else STAIRS_LOCK_AT_DOWN
+	if key != "":
+		_draw_plate(at, GameState.key_color(key))
+	elif look["item"] != "" and not look["boarded"]:
+		draw_circle(at, 5.0, Color(0.85, 0.75, 0.35))
+		draw_circle(at, 3.0, Color(0.10, 0.08, 0.12))
+
+
+## Triangle pointing up or down, bobbing gently in its direction.
+func _draw_stairs_arrow(up: bool) -> void:
+	var dir := -1.0 if up else 1.0
+	var c := (STAIRS_ARROW_AT_UP if up else STAIRS_ARROW_AT_DOWN) 			+ Vector2(0, dir * arrow_offset(Time.get_ticks_msec()))
+	var half := STAIRS_ARROW_SIZE / 2.0
+	var points := PackedVector2Array([
+		c + Vector2(0, dir * half.y),            # tip
+		c + Vector2(half.x, -dir * half.y),
+		c + Vector2(-half.x, -dir * half.y),
+	])
+	draw_colored_polygon(points, STAIRS_ARROW_FILL)
+	points.append(points[0])
+	draw_polyline(points, STAIRS_ARROW_LINE, 1.2, true)
+
+
+## Bob of the direction triangle at a time in ms (pure): a sine of ±STAIRS_ARROW_BOB px.
+static func arrow_offset(msec: int) -> float:
+	return STAIRS_ARROW_BOB * sin(TAU * (msec / 1000.0) / STAIRS_ARROW_PERIOD)
+
+
+## Fallback without pictures: archway with steps and an arrow.
 func _draw_stairs(color: Color, up: bool) -> void:
 	draw_rect(Rect2(-32, -80, 64, 80), Color(0.08, 0.07, 0.10))
 	var steps := 5

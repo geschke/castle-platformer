@@ -53,7 +53,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   solange abgeschlossen dazu das Schild in der Schlüsselfarbe an der `lock`-Position. Werkzeugtür: Medaillon an der
   `lock`-Position, vernagelt: Bretter (beides nur, solange zu). **Rückseite:** Eine Tür ohne eigenes Schloss, deren Gegentür im Zielraum eins
   hat, zeigt dasselbe Schild, Medaillon bzw. Bretter und deren Zustand (`_find_mirror()`, liest die Zielraum-Szene einmal,
-  pro Tür zwischengespeichert; `_look()`). Sie schließt nie ab; wer sie öffnet, schließt die Gegentür mit auf. Treppen unverändert. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
+  pro Tür zwischengespeichert; `_look()`). Sie schließt nie ab; wer sie öffnet, schließt die Gegentür mit auf. Treppen siehe „Treppen“. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
   wurde das Gitter sonst weiß), sondern in `_ready()`/Setter.
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.
@@ -79,7 +79,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   statt über Abdunkeln und Kontur.
   Kletterbereich (Leiter, Seil) = obere Mitte, er reicht `height` px nach unten.
 - **Treppen** nutzen `door.gd` mit `kind = stairs_up`/`stairs_down` (Szene `scenes/stairs.tscn`),
-  ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür.
+  ausgelöst mit `move_up`/`move_down`. Gleiche Daten und Schlüssel-Logik wie die Tür. Aussehen: `style` = `stone`,
+  `wood`, `slate` (`STAIRS_STYLES`) oder `auto` (`stairs_style_for()`, gleiche Regel wie `style_for()`: beide Seiten gleich, unbekannte
+  Id = `auto`), Bild `assets/stairs/stairs_<id>_<up|down>_2x.png` mit halber Größe in `STAIRS_RECT` (64×80 wie die Kollision), nie
+  gespiegelt oder umgefärbt. Darauf ein Richtungsdreieck im freien Bereich (`_draw_stairs_arrow()`, hinauf oben links, hinunter oben
+  rechts, `STAIRS_ARROW_*`), wippt ±1,5 px in Pfeilrichtung (`arrow_offset(msec)`, 1,2 s; Treppen zeichnen dafür jedes Bild neu).
+  Schlüssel: `KEY_TINT` und solange zu das Schild unter dem Dreieck (`STAIRS_LOCK_AT_UP`/`_DOWN`), Werkzeug: Medaillon dort. Ohne Bild der
+  alte Platzhalter mit eigenem Pfeil. Neu erzeugen nur mit Ralf (`tools/art/draw_stairs.py`, braucht OpenCV).
 - **Rampe** (Treppe im Raum, `ramp.gd`, `scenes/ramp.tscn`, StaticBody2D Ebene 1, Ursprung = untere Ecke am tiefen Ende):
   `steps`, `step_width` (64 = ca. 27 Grad, 32 = 45 Grad), `step_height`, `direction` (`right` = steigt nach rechts).
   Kollision ist eine glatte Schräge (`polygon()`, ragt `EDGE_OVERLAP` 1 px in Boden und Plattform), gezeichnet werden
@@ -2068,7 +2074,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     6. `assets/LICENSE-ASSETS.md`, `credits.txt` und alle Texte mit „Castle Platformer“ durchsuchen (`rg "Castle Platformer"`) und anpassen. **Nicht anfassen:** Verzeichnisname `castle-platformer`, GitHub-Repo (Ralf benennt es selbst um, später, GitHub leitet alte Links weiter), Git-Verlauf, Commits.
     7. Unit-Tests und Smoke-Test grün, Titelbild und Fenstertitel prüfen.
 
-19. **Treppen-Grafik zwischen den Räumen** (Ralf 04.12.2026, Bilder liegen vor, siehe `tools/art/stairs_reference.png`): Die Treppen zwischen zwei Räumen (`stairs_up`, `stairs_down`, Szene `scenes/stairs.tscn`, Code in `door.gd`) sind bisher ein Platzhalter (Rechteck mit ein paar Quadraten und einem Pfeil). Sie bekommen echte Bilder, wie die Türen.
+19. ~~**Treppen-Grafik zwischen den Räumen**~~ Erledigt 05.12.2026 (siehe Architektur „Treppen“). (Ralf 04.12.2026, Bilder liegen vor, siehe `tools/art/stairs_reference.png`): Die Treppen zwischen zwei Räumen (`stairs_up`, `stairs_down`, Szene `scenes/stairs.tscn`, Code in `door.gd`) sind bisher ein Platzhalter (Rechteck mit ein paar Quadraten und einem Pfeil). Sie bekommen echte Bilder, wie die Türen.
     1. **Dateien (liegen fertig im Projekt, nichts zu zeichnen):** `assets/stairs/stairs_<id>_<up|down>.png` (64×80) und `_2x.png` (128×160), ids `stone`, `wood`, `slate`. Seitenansicht einer Treppe, nach oben steigt sie nach rechts (hellerer Hintergrund), nach unten fällt sie nach rechts (dunklerer Hintergrund). **Nicht spiegeln und nicht umfärben.**
        Erzeugt von `tools/art/draw_stairs.py` (Ralf und Claude in der Web-App, **nicht von hier aus neu erzeugen**, das Skript braucht OpenCV und die Fotoausschnitte in `tools/art/stairs_src/`).
     2. **Anzeige wie bei der Tür:** `Rect2(-32, -80, 64, 80)` relativ zum Ursprung (Füße, unten Mitte; das ist auch die Größe der Kollisionsfläche, daran ändert sich nichts), das `_2x`-Bild mit Skalierung 0,5 und `TEXTURE_FILTER_LINEAR` (auch für `kind != "door"` setzen). Texturen **in `_ready` vorladen und zwischenspeichern** (nicht zum ersten Mal in `_draw()`), analog zu `door_texture()`; Ladepfad aus einer Konstante, Ids aus einer Liste an **einer** Stelle (`STAIRS_STYLES := ["stone", "wood", "slate"]`), nicht aus `doors.json`.
@@ -2077,6 +2083,14 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     5. **Schloss und Schlüsselfarbe:** Bei `required_key` das Bild leicht in der Schlüsselfarbe tönen (wie bei der Tür, `KEY_TINT`) und **solange gesperrt** eine kleine Platte in der Schlüsselfarbe (`_draw_plate`) an fester Stelle, Konstante `STAIRS_LOCK_AT := Vector2(18, -62)` (relativ zum Ursprung, im hellen oberen Teil des Bildes); `required_item`-Treppen zeigen das Werkzeug-Medaillon wie die Tür. Bretter („verrammelt“) und die Beschriftung `label` bleiben wie bisher.
     6. **Tests:** reine Funktion für das Material (gleiche Antwort für beide Seiten, Ids immer aus der Liste, unbekannte Id fällt auf `auto` zurück), alle sechs Texturen laden, Smoke-Test grün, dazu ein Screenshot eines Raums mit Treppe hinauf und eines mit Treppe hinunter, damit Ralf beide im Spiel sieht. Prüfen, dass `assets/stairs` im Export landet (Bilder werden per Pfad geladen, `.import`-Dateien müssen da sein).
     Keine neue Logik, keine neuen Treppen, keine Änderung an Kollision, Raumwechsel oder Karte. Lizenzzeile in `assets/LICENSE-ASSETS.md` ist schon eingetragen.
+
+20. ~~**Richtungsdreieck an den Treppen**~~ Erledigt 05.12.2026. (Ralf 05.12.2026, nach dem Einbau von Punkt 19): Im Spiel lassen sich Treppe hinauf und Treppe hinunter auf den ersten Blick kaum unterscheiden (beide sind Zickzack-Bilder, nur gespiegelt). Ein **Dreieck im freien Bereich** zeigt die Richtung sofort. Gezeichnet wird es **vom Code** (`_draw_stairs_picture` in `door.gd`), **nicht** ins Bild gemalt; die PNGs bleiben unverändert. Skizze: Ralfs Vorschaubild „Dreieck im freien Bereich“ (links bei hinauf, rechts bei hinunter).
+    1. **Form:** gleichschenkliges Dreieck, Konstante `STAIRS_ARROW_SIZE := Vector2(13, 12)` (Breite, Höhe), Füllung cremefarben (`Color(0.98, 0.94, 0.80)`), dunkle Kontur (`Color(0.12, 0.09, 0.08)`, Breite 1,2 px, geschlossener Linienzug, antialiased). Spitze nach oben bei `stairs_up`, nach unten bei `stairs_down`. Gezeichnet **nach** dem Treppenbild und vor dem Schloss.
+    2. **Platz (wichtig, nie auf den Stufen):** Die Treppe nach oben steigt nach rechts, ihr freier Bereich ist **oben links**; die Treppe nach unten fällt nach rechts, ihr freier Bereich ist **oben rechts**. Mitte des Dreiecks (relativ zum Ursprung, Füße unten Mitte): `STAIRS_ARROW_AT_UP := Vector2(-14, -60)`, `STAIRS_ARROW_AT_DOWN := Vector2(14, -60)`. **Höhe:** Die Oberkante des Dreiecks (y = −66) schließt mit der Oberkante der obersten Stufe ab (Oberfläche der obersten Trittplatte bei y ≈ −65,6); bei hinauf und hinunter dieselbe Höhe, das wirkt einheitlich. Nicht weiter nach unten rücken. Man liest von links nach rechts: Dreieck links = hinauf, Dreieck rechts = hinunter.
+    3. **Leichte Bewegung:** Das Dreieck schwebt um ±1,5 px **in Pfeilrichtung** auf und ab (Sinus, Periode 1,2 s, aus `Time.get_ticks_msec()`, nichts speichern). Dafür `queue_redraw()` nur bei Treppen (`kind != "door"`) im bestehenden `_process`. Der Versatz ist eine reine Funktion `arrow_offset(msec: int) -> float` (testbar).
+    4. **Schloss verschieben:** Die Schlüsselplatte bzw. das Werkzeug-Medaillon (bisher `STAIRS_LOCK_AT := Vector2(18, -62)`, das liegt bei hinauf auf der obersten Stufe und bei hinunter auf dem neuen Dreieck) kommt **direkt unter das Dreieck**, ebenfalls im freien Bereich: `STAIRS_LOCK_AT_UP := Vector2(-19, -42)`, `STAIRS_LOCK_AT_DOWN := Vector2(19, -42)` (ersetzt die alte Konstante). Das Dreieck bleibt auch bei gesperrter Treppe sichtbar.
+    5. **Nur mit Bild:** Fällt die Textur aus (Platzhalter `_draw_stairs`), bleibt dessen eigener Pfeil, es kommt kein zweites Dreieck dazu.
+    6. **Prüfen:** reine Funktion `arrow_offset` testen (Bereich ±1,5, Periode 1,2 s), Smoke-Test grün, dazu Screenshots (Treppe hinauf und hinunter, jeweils mit und ohne Schloss), auf denen **nichts auf den Stufen oder über der Platte liegt**; zeigen. Keine neue Logik, keine neuen Bilder.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
