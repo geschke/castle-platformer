@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 
 # File names of the output. Change here when the game gets its final name.
 # (The save-game folder is fixed separately in project.godot: custom_user_dir_name.)
-$GameName = "CastlePlatformer"
+$GameName = "CastlesAndThings"
 $Preset = "Windows Desktop"
 
 $Root = Split-Path -Parent $PSScriptRoot
@@ -99,7 +99,7 @@ Copy-Item "assets\LICENSE-ASSETS.md" (Join-Path $OutDir "LICENSE-ASSETS.md")
 if ($LASTEXITCODE -ne 0) { Fail "THIRD-PARTY.txt could not be written." }
 
 $Readme = Get-Content -Raw -Encoding UTF8 "tools\export\README-PLAYER.txt"
-$Readme = $Readme.Replace("{GAME}", "Castle Platformer").Replace("{VERSION}", $Version).Replace("{EXE}", "$GameName.exe")
+$Readme = $Readme.Replace("{GAME}", "Castles and Things").Replace("{VERSION}", $Version).Replace("{EXE}", "$GameName.exe")
 Write-Utf8 (Join-Path $OutDir "README-PLAYER.txt") ($Readme -replace "`r?`n", "`r`n")
 
 # --- ZIP and checksum ------------------------------------------------------------------------

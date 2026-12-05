@@ -1,4 +1,4 @@
-# CLAUDE.md – Castle Platformer (Arbeitstitel)
+# CLAUDE.md – Castles and Things (Untertitel „Arnold Takes a Walk“)
 
 Projektkontext für Claude. Der Besitzer heißt Ralf. Gespräch und Doku (CLAUDE.md, README): Deutsch.
 **Kommentare im Quelltext: Englisch.** **Alle Ausgaben (Spieltexte, Meldungen, Logs, Test-Ausgaben): Englisch.**
@@ -222,10 +222,13 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   den Optionen des Hauptmenüs (nie unter einem laufenden Spiel). Keine Übernahme alter Dateien aus `user://`.
 - **Titelbild** (`scripts/title_screen.gd`, eigene CanvasLayer `layer` 100, nur beim Programmstart aus `main._ready()`,
   `main.title`, danach `null`): `assets/ui/title.png` ohne Schrift (fehlt es: dunkler Platzhalter). Darüber immer der
-  Spielname aus `project.godot` ohne Klammerzusatz (`display_name()`), links oben an `TITLE_ANCHOR` (60, 70), höchstens bis
-  `TITLE_MAX_X` 560 (rechts steht die Burg), Größe 96, bricht zwischen Wörtern um, zu breite Wörter verkleinern die Schrift
-  (`fit_font_size()`), helle Schrift mit dunkler Kontur 8 und Schatten; `SUBTITLE` (leer = keiner), `TITLE_FONT_PATH` (leer =
-  Godot-Schrift), nie übersetzt. „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
+  Spielname aus `project.godot` ohne Klammerzusatz (`display_name()`), links oben an `TITLE_ANCHOR` (60, 55), höchstens bis
+  `TITLE_MAX_X` 560 (rechts steht die Burg), in `TITLE_FONT` (Cinzel Decorative Bold, `assets/fonts/`) Größe 72; passt er nicht
+  in eine Zeile, zwei ausgewogene Zeilen (`title_lines()`: „Castles“ / „and Things“), eng gesetzt (`TITLE_LINE_SPACING`); eine zu
+  breite Zeile verkleinert die Schrift in 1-px-Schritten (`fit_font_size()`; „and Things“ ergibt 71, rechte Kante 554). Helle Schrift mit dunkler Kontur (`TITLE_OUTLINE` 14: Godot zählt die
+  ganze Breite, also 7 px je Seite) und Schatten. Darunter `SUBTITLE` „Arnold Takes a Walk“ (leer = keiner) in `SUBTITLE_FONT`
+  (leer = Godot-Schrift) Größe 38, rechtsbündig zur breitesten Titelzeile, endet über `SUBTITLE_MAX_Y` 260 (darunter Arnolds Hut,
+  prüft der Smoke-Test). Nie übersetzt. „Press any key“ pulsiert (`prompt_alpha()`, `PROMPT_CYCLE` 2,5 s, 0,25 bis 1,0). Jede Taste, Maustaste, jeder
   Gamepad-Knopf (auch Esc) nach `INPUT_LOCK` 0,5 s (`accepts_input()`) blendet in 0,5 s ab, Signal `finished` →
   `menu.open_main_menu()`. Solange es zu sehen ist, schluckt es jede Eingabe. Leerlauf (`idle_step()`): nach
   `TITLE_IDLE_TO_CREDITS` 30 s laufen die Credits einmal, danach wieder 30 s. Musik `menu`, läuft im Hauptmenü weiter.
@@ -2056,7 +2059,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 17. ~~**HUD vollständig auf den Hintergrund legen**~~ Erledigt (siehe Architektur „HUD und Hilfe“). Dabei ersetzt (Ralf 04.12.2026): der
     feste Tastentext in der Eingangshalle durch die Tastenübersicht (kurz beim Start, H, Pausenmenü „Help“).
 
-18. **Spielname „Castles and Things“ umsetzen** (Ralf 04.12.2026, Name steht fest; Untertitel „Arnold Takes a Walk“). Nur der **Anzeigename** ändert sich, nicht der Ordner, nicht das Repo, nicht der Speicherordner:
+18. ~~**Spielname „Castles and Things“ umsetzen**~~ Erledigt 05.12.2026 (Titelbild per Screenshot gegen die Vorlage geprüft; Ralf schaut es sich an). (Ralf 04.12.2026, Name steht fest; Untertitel „Arnold Takes a Walk“). Nur der **Anzeigename** ändert sich, nicht der Ordner, nicht das Repo, nicht der Speicherordner:
     1. `project.godot`: `config/name="Castles and Things"` (ohne „(Arbeitstitel)“). Der Fenstertitel zeigt dann den neuen Namen. **`config/custom_user_dir_name="CastlePlatformer"` bleibt unverändert**, sonst gehen Spielstände verloren.
     2. `README.md` (Überschrift), Kopfzeile von `CLAUDE.md`, `export_presets.cfg` (`application/product_name` und `file_description`), `tools/export/README-PLAYER.txt` bzw. der Ersatz `{GAME}` in `tools/export.ps1`: Anzeigename „Castles and Things“.
     3. `tools/export.ps1`: `$GameName = "CastlesAndThings"` (Dateiname ohne Leerzeichen für EXE und ZIP). Die Ersetzung `{GAME}` bekommt den Anzeigenamen mit Leerzeichen, nicht `$GameName`. Der alte Ordner `build/CastlePlatformer-…` bleibt liegen, wird nicht gelöscht.

@@ -1,4 +1,4 @@
-# Castle Platformer (Arbeitstitel)
+# Castles and Things
 
 Ein kleiner 2D-Plattformer für Gelegenheitsspieler: ein Schloss erkunden, Schlüssel finden, Türen
 öffnen, Geheimgänge entdecken. Offline, Einzelspieler, ohne Story-Ballast.
@@ -123,10 +123,10 @@ Ergebnis ist `assets/tiles/atlas.png` mit 32-px-Kacheln.
 ./tools/export.ps1            # Godot aus -Godot, $env:GODOT oder godot im PATH
 ```
 
-Baut mit dem Preset „Windows Desktop“ eine einzige `.exe` (PCK eingebettet) nach `build/CastlePlatformer-<Version>/`,
+Baut mit dem Preset „Windows Desktop“ eine einzige `.exe` (PCK eingebettet) nach `build/CastlesAndThings-<Version>/`,
 legt `LICENSE.txt`, `LICENSE-ASSETS.md`, `THIRD-PARTY.txt` (Godot-Lizenzen direkt aus der Engine, `tools/export_licenses.gd`)
 und `README-PLAYER.txt` (Vorlage `tools/export/README-PLAYER.txt`, Kontakt `<contact>` noch eintragen) daneben und packt
-alles als `build/CastlePlatformer-<Version>-windows-x64.zip` mit `.sha256`. Die Version kommt aus
+alles als `build/CastlesAndThings-<Version>-windows-x64.zip` mit `.sha256`. Die Version kommt aus
 `application/config/version` in `project.godot` (steht unten rechts im Hauptmenü); `file_version`/`product_version` im
 Preset müssen dazu passen (`0.1.0-beta1` → `0.1.0.1`, das Skript prüft es). Export-Vorlagen der passenden Godot-Version
 müssen installiert sein (*Editor → Export-Vorlagen verwalten*). Die exe ist nicht signiert, Windows warnt beim ersten Start.

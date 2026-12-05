@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Castle Platformer (Arbeitstitel)"
+config/name="Castles and Things"
 config/version="0.1.0-beta1"
 run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
