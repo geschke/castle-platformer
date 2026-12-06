@@ -114,6 +114,12 @@ func stop_loop(id: String) -> void:
 		_loops.erase(id)
 
 
+## Volume of a running loop, 0 to 1 (the water spout gets louder as Arnold comes closer).
+func set_loop_volume(id: String, volume: float) -> void:
+	if _loops.has(id):
+		_loops[id].volume_db = volume_to_db(volume)
+
+
 func stop_all_loops() -> void:
 	for id in _loops.keys():
 		stop_loop(id)

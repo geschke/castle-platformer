@@ -935,3 +935,34 @@ msgstr "Wachs-Tube"
 
 msgid "Wax. For the guard's moustache, presumably."
 msgstr "Schnurrbartwachs. Vermutlich für die Wache."
+
+# Water spout: Arnold walks under the stream
+msgid "Seriously? Rain indoors?"
+msgstr "Echt jetzt? Regen drinnen?"
+
+msgid "Great. Now I'm damp."
+msgstr "Super. Jetzt bin ich feucht."
+
+msgid "I washed yesterday!"
+msgstr "Ich hab gestern gebadet!"
+
+msgid "Of course. Indoors, too."
+msgstr "Klar. Auch noch drinnen."
+
+msgid "Quick, before I rust."
+msgstr "Schnell, ich roste sonst."
+
+msgid "Who put a fountain here?"
+msgstr "Wozu hier ein Brunnen?"
+
+msgid "Free shower. No soap."
+msgstr "Gratis Dusche. Ohne Seife."
+
+msgid "At least it's not rain."
+msgstr "Immerhin kein Regen."
+
+msgid "Not that thirsty, thanks."
+msgstr "So durstig bin ich nicht."
+
+msgid "My own fault."
+msgstr "Selbst schuld."

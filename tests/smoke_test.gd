@@ -3083,6 +3083,54 @@ func test_outdoor(player: CharacterBody2D) -> void:
 			and ruin_rooms["ruin_herb_garden"].get_node_or_null("Props/Lindwurm") != null,
 			"a gargoyle spits water in the fountain yard, the lindwurm lies in the herb garden")
 	check(ResourceLoader.exists("res://assets/outdoor/backdrop_day.png"), "the day backdrop exists")
+	# Water spout: Arnold gets wet under the stream (pure helpers first).
+	var o: Vector2 = spout.outlet("beard", Vector2(60, 75), false)
+	var sp := Vector2(100, 200)
+	var feet := Vector2(sp.x + o.x, sp.y + o.y + 160.0)
+	check(spout.is_under_stream(sp, o, 160.0, feet), "Arnold under the stream gets wet")
+	check(not spout.is_under_stream(sp, o, 160.0, feet + Vector2(spout.WET_HALF_WIDTH + 2.0, 0))
+			and not spout.is_under_stream(sp, o, 160.0, feet - Vector2(spout.WET_HALF_WIDTH + 2.0, 0)),
+			"just left or right of the stream stays dry")
+	check(not spout.is_under_stream(sp, o, 160.0, feet + Vector2(0, 80)), "below the floor the stream does not reach")
+	var op: Vector2 = spout.outlet("pipe", Vector2(75, 60), false)
+	var of: Vector2 = spout.outlet("pipe", Vector2(75, 60), true)
+	var pipe_feet := Vector2(sp.x + op.x, sp.y + op.y + 160.0)
+	check(spout.is_under_stream(sp, of, 160.0, Vector2(sp.x + of.x, pipe_feet.y)) and not spout.is_under_stream(sp, of, 160.0, pipe_feet),
+			"a flipped spout wets on its other side")
+	check(spout.trickle_volume(0.0) == 1.0 and spout.trickle_volume(spout.TRICKLE_RANGE + 1.0) == 0.0
+			and spout.trickle_volume(spout.TRICKLE_RANGE / 2.0) > 0.0, "the trickle is loud under the stream and fades out")
+	var line := -1
+	var repeated := false
+	for i in 12:
+		var next: int = spout.next_line(line, 5)
+		repeated = repeated or next == line
+		line = next
+	check(not repeated, "the spout never says the same line twice in a row")
+	check(spout.may_speak(0.0, -1.0) and not spout.may_speak(7.9, 0.0) and spout.may_speak(8.0, 0.0),
+			"a spout speaks at most every 8 seconds")
+	check(spout.lines_for(true).size() == 5 and spout.lines_for(false).size() == 5
+			and spout.lines_for(true) != spout.lines_for(false), "five indoor and five outdoor remarks")
+	check(spout.indoor_for("auto", "outdoor") == false and spout.indoor_for("auto", "mid")
+			and spout.indoor_for("indoor", "outdoor") and not spout.indoor_for("outdoor", "dark"),
+			"auto reads the room tone, indoor and outdoor override it")
+	var pot := FileAccess.get_file_as_string("res://translations/castle.pot")
+	var unlisted := []
+	for l in spout.lines_for(true) + spout.lines_for(false):
+		if not pot.contains("msgid \"%s\"" % l):
+			unlisted.append(l)
+	check(unlisted.is_empty(), "every spout remark is in castle.pot %s" % [unlisted])
+	game_state.reset("beginner")
+	await main._transition("ruin_fountain_yard", "from_gatehouse", false, false)
+	await frames(5)
+	var gargoyle: Node2D = main.room.get_node("Props/Gargoyle")
+	var go: Vector2 = spout.outlet(gargoyle.kind, gargoyle._size(), gargoyle.flip)
+	main.player.global_position = gargoyle.global_position + go + Vector2(0, gargoyle.fall)
+	main.player.velocity = Vector2.ZERO
+	await frames(10)
+	var bubble: Label = main.player.get_node_or_null("Bubble")
+	check(gargoyle._under and bubble != null and spout.lines_for(false).has(bubble.text),
+			"walking under the fountain yard gargoyle: Arnold is wet and makes an outdoor remark")
+	check(main.player.get_node("Visual").modulate.b > main.player.get_node("Visual").modulate.r, "wet Arnold looks bluish")
 
 	game_state.reset("beginner")
 	await main._transition("test_courtyard", "from_hearth", false, false)

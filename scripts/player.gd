@@ -110,10 +110,18 @@ func say(text: String) -> void:
 		_bubble.position = Vector2(-80, -96)
 		add_child(_bubble)
 	_bubble.text = text
+	# Longer lines grow the label; keep it centred above Arnold's head.
+	_bubble.size = Vector2(maxf(160.0, _bubble.get_minimum_size().x), 24)
+	_bubble.position.x = -_bubble.size.x / 2.0
 	_bubble.modulate.a = 1.0
 	var tween := _bubble.create_tween()
 	tween.tween_interval(BUBBLE_TIME)
 	tween.tween_property(_bubble, "modulate:a", 0.0, 0.3)
+
+
+## Under a water spout: Arnold looks wet for a moment (water_spout.gd calls this every frame).
+func soak() -> void:
+	$Visual.soak()
 
 
 ## Falls deeper than this cost a life; the feather raises the limit.

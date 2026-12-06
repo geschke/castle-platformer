@@ -84,6 +84,8 @@ const RIM_MARGIN := 400.0
 ## (set_armored()). When the armor takes damage: short bright flash.
 const ARMOR_FLASH_TIME := 0.2
 const ARMOR_FLASH_COLOR := Color(2.2, 2.2, 2.2)  # values above 1 brighten
+const WET_COLOR := Color(0.85, 0.9, 1.0)   # under a water spout: a little bluish and darker
+const WET_FADE_TIME := 1.5                  # seconds back to normal after leaving the stream
 
 # --- Ladder and rope ---
 ## Ladder: switch between climb_a and climb_b every this many pixels of vertical movement.
@@ -148,6 +150,7 @@ const ANCHORS := {
 
 var current: String = "side"   # picture shown: "side" = puppet (read by the smoke test)
 var _flash: float = 0.0
+var _wet: float = 0.0   # 1 = soaked right now, fades to 0 over WET_FADE_TIME
 var armored: bool = false      # armor pictures shown (read by the smoke test)
 var jump_kind: String = ""     # current jump pose name, "" on the ground (read by the smoke test)
 var joints: Dictionary = {}    # part name -> joint Node2D (read by the smoke test)
@@ -461,9 +464,15 @@ func flash() -> void:
 	_flash = ARMOR_FLASH_TIME
 
 
+## Standing under a water spout (called every frame while there).
+func soak() -> void:
+	_wet = 1.0
+
+
 func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
-	modulate = Color.WHITE.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME)
+	_wet = maxf(_wet - delta / WET_FADE_TIME, 0.0)
+	modulate = Color.WHITE.lerp(ARMOR_FLASH_COLOR, _flash / ARMOR_FLASH_TIME) * Color.WHITE.lerp(WET_COLOR, _wet)
 	if GameState.has_armor() != armored:
 		set_armored(GameState.has_armor())
 

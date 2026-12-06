@@ -2237,7 +2237,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 (es gilt die `castle`-Playlist), `ambient_courtyard` optional. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
 
 **Neue Gegenstände und Dekoration:**
-- **Wasserspeier (Grafik fertig, 05.12.2026, Ralf hat abgenommen):** `assets/props/water_spout_<beard|lion|pipe>(.png|_2x.png)`, **ohne Wasser** (Wasser animiert das Spiel). Ursprung = obere linke Ecke, das `_2x`-Bild mit Skalierung 0,5. Auslass im `_2x`-Bild: beard (60,101), lion (65,97), pipe (112,80); dort beginnt der Strahl und fällt nach unten (ins Becken oder bis zum Boden, dort Spritzer). Eingebaut 06.12.2026: `water_spout.gd`/`scenes/water_spout.tscn` (Deko, Ursprung oben links, `kind`, `fall` = Strahl bis zum Boden, `flip`; Strahl, wandernde Lichtstriche und Spritzer im Code, `dash_offsets()`), Generator-Objektzeile `spout`, ein Bartmann im Brunnenhof. Offen: Dauerton `water_trickle`. Rohr und Löwe sind für Wand, Bartmann auch.
+- **Wasserspeier (Grafik fertig, 05.12.2026, Ralf hat abgenommen):** `assets/props/water_spout_<beard|lion|pipe>(.png|_2x.png)`, **ohne Wasser** (Wasser animiert das Spiel). Ursprung = obere linke Ecke, das `_2x`-Bild mit Skalierung 0,5. Auslass im `_2x`-Bild: beard (60,101), lion (65,97), pipe (112,80); dort beginnt der Strahl und fällt nach unten (ins Becken oder bis zum Boden, dort Spritzer). Eingebaut 06.12.2026: `water_spout.gd`/`scenes/water_spout.tscn` (Deko, Ursprung oben links, `kind`, `fall` = Strahl bis zum Boden, `flip`; Strahl, wandernde Lichtstriche und Spritzer im Code, `dash_offsets()`), Generator-Objektzeile `spout` (optional `setting=auto/indoor/outdoor`), ein Bartmann im Brunnenhof. Unter dem Strahl (`is_under_stream()`, ±`WET_HALF_WIDTH` 14 px) wird Arnold nass: `player.soak()` tönt ihn bläulich (`WET_COLOR`, klingt in 1,5 s ab), Tropfen auf Hut und Schultern, beim Betreten ein Spruch (`lines_for(indoor)`, reihum, `SAY_COOLDOWN` 8 s pro Speier). Der nächste Speier eines Raums spielt `water_trickle` als Schleife, Lautstärke nach Abstand (`trickle_volume()`, stumm ab 250 px, `AudioManager.set_loop_volume()`). Rohr und Löwe sind für Wand, Bartmann auch.
 - **Wasserspeier:** feste Dekoration irgendwo im Schloss. Aus dem Maul fließt dauerhaft Wasser und fließt unten wieder ab
   (kleine Animation, evtl. Plätschern als Dauerton). Keine Spielwirkung.
 - **Klobürste:** liegt irgendwo als Kuriosität herum (Gegenstand, kein Nutzen).
@@ -2354,6 +2354,30 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     1. `seesaw.gd` lädt die beiden Props schon (`BARREL_PICTURE`, `PLANK_PICTURE`); prüfen, dass sie erscheinen (`.import`-Dateien entstehen beim Öffnen des Projekts im Editor).
     2. **Fassgröße:** `BARREL_SIZE` ist bisher `Vector2(44, PIVOT_HEIGHT - 10)`, das staucht ein rundes Bild. Das Bild ist ein **Kreis**: `BARREL_SIZE := Vector2(PIVOT_HEIGHT - 10.0, PIVOT_HEIGHT - 10.0)` (also 54×54), unten auf dem Boden, Brett liegt oben auf (die Brettunterkante überdeckt die obere Fassrundung leicht, das ist gewollt). Prüfen, dass das Brett in jeder Phase (Ruhe, Kippen, gekippt) auf dem Fass aufzuliegen scheint; sonst `PIVOT_HEIGHT` nicht ändern (die Kollision hängt daran), nur die Zeichnung anpassen.
     3. Screenshots: Wippe in Ruhe und gekippt, Ball im Inventar und auf dem Brett, für Ralf. Lizenzzeile ist schon eingetragen.
+
+27. ~~**Wasserspeier: Plätschern und Arnold wird nass**~~ Erledigt 06.12.2026. Abweichungen: Der Dauerton heißt `water_trickle` (`water_splash` ist schon der Platsch beim Sturz ins Wasser), „Who put a fountain here?“ ist deutsch „Wozu hier ein Brunnen?“, `is_under_stream()` bekommt den fertigen Auslauf (`outlet()` rechnet `flip` ein); die Sprechblase zentriert sich jetzt nach der Textbreite. (Ralf 06.12.2026). Läuft Arnold unter dem Strahl eines Wasserspeiers durch, soll es hörbar und sichtbar sein, und Arnold kommentiert es trocken. Alles in `scripts/water_spout.gd`, keine neue Szene, nichts wird gespeichert, keine Auswirkung auf das Spiel (kein Schaden, keine Verlangsamung).
+    1. **Nassbereich:** reine Funktion `static func is_under_stream(spout_pos, outlet_local, fall, flip, size, player_pos) -> bool` (Rechteck: Auslauf-x ± 14 px, von Auslauf-y bis `fall` darunter, Arnolds Mittelpunkt/Füße genügen). Im `_physics_process` (nur wenn Arnold in der Gruppe/Referenz der Szene da ist, wie die anderen Props ihn finden) prüfen.
+    2. **Plätschern:** neuer Effekt `water_splash` (Schleife, leise Wasserrauschen/Plätschern, siehe `assets/audio/SOUNDS.md`: Zeile ergänzen, Platzhalter in `tools/make_placeholder_sounds.gd` erzeugen, echter Klang später). Lautstärke nach Abstand zum Strahl: voll direkt darunter, leiser bis ca. 250 px Abstand, außerhalb stumm; weicher ein-/ausblenden (Tween, kein Knacken). Pro Raum höchstens ein Spieler dieses Klangs, auch bei mehreren Speiern (der nächste zählt). Wenn der Ton fehlt, bleibt es still (wie überall).
+    3. **Optik, solange Arnold darunter steht:** ein paar kleine Tropfen/Spritzer, die von Arnolds Kopf und Schultern abprallen (4 bis 6 Punkte wie der Splash in `_draw`, in `SPLASH_COLOR`), und Arnold wird kurz leicht bläulich-dunkler (`modulate`, ca. 0,85/0,9/1,0, sanft zurück in ca. 1,5 s). Nur Zeichnung, kein neues Bild.
+    4. **Spruch (trocken):** beim **Betreten** des Bereichs `player.say(tr(...))`, pro Speier höchstens alle 8 s, und reihum eine **andere** Zeile als zuletzt (kein Zufall mit Wiederholung). Blase ist 160 px breit, Zeilen **kurz** halten (höchstens ca. 26 Zeichen):
+       | English (Code) | Deutsch (`de.po`) |
+       |---|---|
+       | `Seriously? Rain indoors?` | `Echt jetzt? Regen drinnen?` |
+       | `Great. Now I'm damp.` | `Super. Jetzt bin ich feucht.` |
+       | `I washed yesterday!` | `Ich hab gestern gebadet!` |
+       | `Of course. Indoors, too.` | `Klar. Auch noch drinnen.` |
+       | `Quick, before I rust.` | `Schnell, ich roste sonst.` |
+       **Drinnen und draußen:** Der Speier hat `@export_enum("auto","indoor","outdoor") var setting` (Vorgabe `auto`, Objektzeile `spout ... setting=outdoor`). `auto` liest den Raum: `tone == outdoor` (Raumwurzel) = draußen, sonst drinnen. Drinnen gilt die Tabelle oben (Regen im Haus). Draußen ist es ein Brunnen, kein Regen, dort gilt diese zweite Tabelle (ebenfalls höchstens 26 Zeichen), gleiche Regeln (Eintritt, 8 s, reihum):
+       | English (Code) | Deutsch (`de.po`) |
+       |---|---|
+       | `Who put a fountain here?` | `Wer stellt hier einen Brunnen hin?` |
+       | `Free shower. No soap.` | `Gratis Dusche. Ohne Seife.` |
+       | `At least it's not rain.` | `Immerhin kein Regen.` |
+       | `Not that thirsty, thanks.` | `So durstig bin ich nicht.` |
+       | `My own fault.` | `Selbst schuld.` |
+       Reine Funktion `static func lines_for(indoor: bool) -> Array` liefert die Liste, damit der Test sie prüfen kann. Alle zehn Zeilen in `translations/castle.pot` und `de.po`. Der Spruch kommt auch beim Durchlaufen im Sprung/Fall (nur der Eintritt zählt), nicht im Gespräch/Menü.
+    5. **Test (`tests/smoke_test.gd`):** `is_under_stream` (drin, links/rechts knapp daneben, unterhalb des Bodens, gespiegelt mit `flip`), Spruchwechsel (zweimal hintereinander nie dieselbe Zeile, 8-s-Sperre), `lines_for(true)` und `lines_for(false)` sind verschieden und je fünf lang, `auto` erkennt Außenräume am `tone`, alle zehn Zeilen haben einen deutschen Eintrag. Mit Spieler im Raum `ruin_...` mit Brunnen ein Durchlauf ohne Fehler im Log.
+    6. Doku: eine Zeile in `docs/DEVELOPMENT.md` ist nicht nötig; `tools/rooms/README.md` (Zeile `spout`) um „Arnold wird nass, wenn er darunter geht“ und `setting=auto/indoor/outdoor` ergänzen (englisch). Screenshot für Ralf: Arnold unter dem Strahl mit Spruch.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
