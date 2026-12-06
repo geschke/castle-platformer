@@ -16,21 +16,21 @@ tone: dark
 #......................................#
 #......................................#
 #......................................#
-#.......#######.............cc.........#
-#.......#..................====........#
-#.......#..............................#
-#.......#.............cc...............#
-#.......#............====..............#
-#.......#..............................#
-#.......#.ccc..........................#
+#...........................cc.....#####
+#..........................====........#
+#......................................#
+#.....................cc...............#
+#....................====..............#
+#......................................#
+#...................................ccc#
 ########################################
 ########################################
 ########################################
 door ToStorage at=2,19 target=ruin_storage_cellar/from_cell_corridor label="Storage Cellar"
-stairs ToDungeon at=35,19 kind=down target=ruin_dungeon/from_cell_corridor label="Dungeon"
+stairs ToDungeon at=31,19 kind=down target=ruin_dungeon/from_cell_corridor label="Dungeon"
 spawn from_storage_cellar at=2,19
-spawn from_dungeon at=35,19
-gate CellGate at=14,14 size=1,6 lever=CellLever style=bars
-lever CellLever at=18,19
-enemy CorridorWalker1 walker at=25,19 direction=1
+spawn from_dungeon at=31,19
+gate CellGate at=35,14 size=1,6 lever=CellLever style=bars
+lever CellLever at=26,19
+enemy CorridorWalker1 walker at=17,19 direction=1
 enemy CorridorFlyer1 flyer at=20,9 travel=8,0 speed=60
