@@ -1,6 +1,7 @@
 # CLAUDE.md – Castles and Things (Untertitel „Arnold Takes a Walk“)
 
-Projektkontext für Claude. Der Besitzer heißt Ralf. Gespräch und Doku (CLAUDE.md, README): Deutsch.
+Projektkontext für Claude. Der Besitzer heißt Ralf. Gespräch und CLAUDE.md: Deutsch. README und `docs/` sowie `tools/rooms/README.md`: **Englisch** (Git-Repo, öffentlich).
+**Doku aktuell halten:** Ändert sich eine Steuerung, ein Ordner, ein Befehl, der Speicherort, die Gebäudeliste oder das Objektzeilenformat, passt Bro im selben Schritt `README.md` (Spielerseite: Steuerung, Gebäude, Speichern), `docs/DEVELOPMENT.md` (Aufbau, Befehle, Export), `docs/TESTING.md` (Tests, Debug) bzw. `tools/rooms/README.md` an. Spieleranleitung in der ZIP: `tools/export/README-PLAYER.txt` (EN+DE). Keine private E-Mail-Adresse in README oder docs.
 **Kommentare im Quelltext: Englisch.** **Alle Ausgaben (Spieltexte, Meldungen, Logs, Test-Ausgaben): Englisch.**
 Mehrsprachigkeit: Der englische Satz im Code ist der Schlüssel (`tr()`), Deutsch steht in `translations/de.po`
 (siehe Architektur „Übersetzung“). Neue sichtbare Texte immer auch in `castle.pot` und `de.po` eintragen.

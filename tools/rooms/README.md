@@ -1,24 +1,24 @@
-# Raumskizzen
+# Room sketches
 
-Textskizzen, aus denen `tools/build_rooms.gd` die Raumszenen baut:
+Text sketches from which `tools/build_rooms.gd` builds the room scenes:
 
 ```
-godot --headless --path . -s tools/build_rooms.gd                     # baut alle fehlenden Räume
-godot --headless --path . -s tools/build_rooms.gd -- --replace room_02 # baut genau diesen einen Raum neu
+godot --headless --path . -s tools/build_rooms.gd                     # builds all missing rooms
+godot --headless --path . -s tools/build_rooms.gd -- --replace room_02 # rebuilds exactly this one room
 ```
 
-**Das Werkzeug überschreibt nie eine vorhandene `.tscn`**, außer dem einen Raum hinter `--replace`.
-Nach dem Bauen ist die `.tscn` die Quelle der Wahrheit, im Godot-Editor nachbearbeiten. Wer danach
-`--replace` benutzt, verliert die Änderungen aus dem Editor.
+**The tool never overwrites an existing `.tscn`**, except the one room behind `--replace`.
+After building, the `.tscn` is the source of truth; edit it in the Godot editor. Anyone who uses
+`--replace` afterwards loses the changes made in the editor.
 
-Ablage: `tools/rooms/<building>/<room_id>.txt`, der Dateiname ist die `room_id`, der Ordner das Gebäude.
+Location: `tools/rooms/<building>/<room_id>.txt`. The file name is the `room_id`, the folder is the building.
 
-**Regel:** Schlüssel, Gegenstände, Rüstung und Schatz mindestens 6 Kacheln waagerecht von jedem Spawn weg, wenn sie auf
-derselben Höhe liegen (weniger als 3 Kacheln darüber oder darunter, auch oben auf einem Block, über den man springt). Münzen sind ausgenommen. Der Smoke-Test prüft es.
+**Rule:** Keys, items, armour and treasure must be at least 6 tiles horizontally away from every spawn when they are at
+the same height (less than 3 tiles above or below, including on top of a block you jump onto). Coins are exempt. The smoke test checks it.
 
-**Regel:** Der Spawn zu einer Tür oder Treppe steht auf derselben Kachel wie die Tür zurück (`spawn from_x at=` = `at=` der Tür).
+**Rule:** The spawn for a door or stairs stands on the same tile as the door back (`spawn from_x at=` = `at=` of the door).
 
-## Aufbau
+## Structure
 
 ```
 title: Kitchen
@@ -27,67 +27,67 @@ map_cell: -1,0
 number: 4
 ########################################
 #......................................#
-...                                         (23 Zeilen à 40 Zeichen)
+...                                         (23 lines of 40 characters)
 ########################################
 door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
 ```
 
-Kopfzeilen: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (Testräume) und
-`dark: true` (dunkler Raum, Lichtkreis um Arnold, größer mit Laterne) und `tone: light|mid|dark|outdoor`
-(Tonstufe der Mauer, Vorgabe `light`: oben hell, Erdgeschoss mittel, Keller dunkel; `outdoor` = Außenraum mit
-Bruchsteinmauer und Pflaster, ohne Hintergrundmauer) und `backdrop: day` (Bild hinter allem, für Außenräume).
-Kommentarzeilen beginnen mit `//`.
+Header lines: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (test rooms) and
+`dark: true` (dark room, a circle of light around Arnold, larger with the lantern) and `tone: light|mid|dark|outdoor`
+(tone of the wall; default `light`: light above ground, medium on the ground floor, dark in cellars; `outdoor` = outdoor room with
+rubble stone wall and paving, no background wall) and `backdrop: day` (a picture behind everything, for outdoor rooms).
+Comment lines start with `//`.
 
-## Raster (ein Zeichen = eine Kachel, 32 px)
+## Grid (one character = one tile, 32 px)
 
-| Zeichen | Bedeutung |
+| Character | Meaning |
 |---|---|
-| `.` | leer |
-| `#` | Stein (Kollision) |
-| `=` | Holzplattform (Kollision) |
-| `H` | Leiter: jede senkrechte Folge wird eine Leiter, oben ist der Leiterkopf (von oben begehbar). Ein `H` in einer Bodenzeile ist der Schacht |
-| `|` | Seil. Unten lang genug lassen: gegriffen wird nur, solange die Füße über dem Seilende sind |
-| `~` `_` `x` | Wasser, Grube, Gitter (Gefahren; zusammenhängende Flächen werden ein Rechteck, unten am Raumrand abgeschnitten) |
-| `S` | Geheimwand (sieht aus wie Stein, man läuft hindurch) |
-| `c` | Münze |
-| `%` | Pflaster (Kollision, nur mit `tone: outdoor`), schließt ohne Kante an Stein an |
-| `W` | Fassade: sieht aus wie Stein, ohne Kollision (Arnold läuft davor, z. B. Gebäudewand mit Tür) |
-| `/` `\` | Rampe (Treppe im Raum), 45 Grad: eine schräge Kette wird **eine** Rampe, `/` steigt nach rechts, `\` nach links. Die Zellen unter der Schräge bleiben `.` |
+| `.` | empty |
+| `#` | stone (collision) |
+| `=` | wooden platform (collision) |
+| `H` | ladder: every vertical run becomes one ladder, the top is the ladder head (can be walked on from above). An `H` in a floor row is the shaft |
+| `|` | rope. Leave enough below: it can only be grabbed while the feet are above the end of the rope |
+| `~` `_` `x` | water, pit, grate (hazards; connected areas become one rectangle, cut off at the bottom edge of the room) |
+| `S` | secret wall (looks like stone, you walk through it) |
+| `c` | coin |
+| `%` | paving (collision, only with `tone: outdoor`), joins stone without a visible edge |
+| `W` | facade: looks like stone, no collision (Arnold walks in front of it, e.g. a building wall with a door) |
+| `/` `\` | ramp (stairs in the room), 45 degrees: a diagonal chain becomes **one** ramp, `/` rises to the right, `\` to the left. The cells below the slope stay `.` |
 
-Die Bodenoberkante von Zeile 20 liegt bei y = 640. Ein Sprung schafft gut 3 Kacheln Höhe und
-etwa 5 Kacheln Weite; breitere Lücken meldet das Werkzeug als Hinweis (kein Fehler).
+The top edge of the floor in row 20 is at y = 640. A jump clears a good 3 tiles of height and
+about 5 tiles of width; wider gaps are reported by the tool as a hint (not an error).
 
-## Objektzeilen
+## Object lines
 
-`typ Name key=value ...`, Texte mit Leerzeichen in `"..."`, `\n` = Zeilenumbruch.
-`at=Spalte,Zeile` ist die Kachel, in der das Objekt steht (Füße unten in der Kachel,
-Gegenstände in der Kachelmitte).
+`type Name key=value ...`, texts with spaces in `"..."`, `\n` = line break.
+`at=column,row` is the tile the object stands in (feet at the bottom of the tile,
+items in the middle of the tile).
 
-| Typ | Angaben |
+| Type | Parameters |
 |---|---|
-| `door` | `target=raum/spawn`, optional `key=red`, `label="..."`, `dev_only=true` |
-| `stairs` | `kind=up`/`down`, sonst wie `door` |
-| `key` | `color=red` (Farben aus `GameState.KEY_COLORS`) |
-| `item` | `id=...` (aus `GameState.ITEMS`) |
-| `armor`, `treasure` | nur `at` (Rüstung optional `hits=5`) |
-| `coin` | Münze wie `c` im Raster, für Kacheln, die ihre Fassade (`W`) behalten sollen (`c` macht die Kachel leer) |
+| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true` |
+| `stairs` | `kind=up`/`down`, otherwise like `door` |
+| `key` | `color=red` (colours from `GameState.KEY_COLORS`) |
+| `item` | `id=...` (from `GameState.ITEMS`) |
+| `armor`, `treasure` | only `at` (armour optionally `hits=5`) |
+| `coin` | coin like `c` in the grid, for tiles that should keep their facade (`W`) (`c` makes the tile empty) |
 | `lever` | optional `one_way=true` |
-| `fireplace` | Füße = Mitte der Kamin-Unterkante (Kamin-Gag, braucht `firewood`, `lighter`, `fuel_can` in anderen Räumen) |
-| `squirrel` | Füße, in einer Raumecke, `facing=-1` schaut nach links (zur Raummitte), optional `flee_distance`, `flee_run` |
-| `cow` | Kuh-Gag, Füße = Unterkante Mitte (ca. 100 px breit, frei auf dem Boden, nicht an einer Wand), `facing=-1` gespiegelt; höchstens eine pro Gebäude |
-| `chair_spot` | Stellplatz für den Klappstuhl (Rätsel), Füße = Boden, Mitte des Stuhls, optional `spot_width=64`; Absatz daneben ca. 120 bis 140 px über dem Boden (ohne Stuhl zu hoch, mit Stuhl erreichbar), der Stuhl (`item … id=folding_chair`) liegt woanders |
-| `seesaw` | Wippe für den Medizinball (Rätsel): Brett auf einem Fass, `at` = Kachel, an deren linker unterer Ecke der Drehpunkt steht (Boden unter dem Fass), `direction=right` (Absatz rechts) oder `left`. Das Brett reicht 3 Kacheln zu jeder Seite; der Absatz liegt 4 Kacheln über dem Boden und beginnt genau 3 Kacheln neben `at` (bei `right` also in Spalte `at`+3). Der Ball (`item … id=medicine_ball`) liegt woanders |
-| `spout` | Wasserspeier (Deko, Wasser läuft dauernd): `at` = Kachel der oberen linken Bildecke, `kind=beard`/`lion`/`pipe`, `fall=174` (px vom Auslauf bis zum Boden), optional `flip=true`. Steht vor der Fassade, keine Kollision |
-| `prop` | Deko ohne Wirkung, Füße = Unterkante Mitte, `kind=spruce` (Arten in `prop.gd` `KINDS`), optional `width=960` (Bild nebeneinander wiederholt, z. B. `grass_top`, `fence_iron`), `flip=true` |
-| `ramp` | flachere Treppe: `at` = Kachel, in der sie unten beginnt, `steps=4`, `step_width=64` (64 = ca. 27 Grad), `step_height=32`, `direction=right`/`left` |
-| `gate` | `at` = obere linke Kachel, `size=1,5` in Kacheln, `lever=Name` oder `lever=raum/Name` |
-| `drawbridge` | Zugbrücke: `at` = Kachel, in der das Scharnier steht (Scharnier = ihre untere linke Ecke, also die Oberkante des Bodens darunter), `length=256` (px), `side=right`/`left` (wohin sie heruntergelassen reicht), `lever=Name` oder `lever=raum/Name`. Hochgeklappt steht sie senkrecht am Scharnier, ohne Kollision. Die Erreichbarkeitsprüfung nimmt an, dass alles auf der Scharnier-Seite (gegenüber der Spitze) erst mit dem Hebel erreichbar ist |
-| `enemy Name walker` | Füße, `direction=-1`, `speed_min`, `speed_max` |
-| `enemy Name flyer` | Kachelmitte, `travel=8,0` in Kacheln, `speed`, `wait`, `phase` |
-| `enemy Name spider` | Aufhängepunkt = Oberkante der Kachel, `drop` in px, `wait_top`, `wait_bottom` |
-| `spawn` | Füße |
-| `ladder`, `rope` | `at` = irgendeine Kachel der Leiter: gibt ihr den Namen, Leiter optional `up=raum/spawn`, `down=raum/spawn` |
-| `text` | Beschriftung, `at` = obere linke Ecke, `text="..."`, optional `size=18` |
+| `fireplace` | feet = middle of the lower edge of the fireplace (fireplace gag, needs `firewood`, `lighter`, `fuel_can` in other rooms) |
+| `squirrel` | feet, in a corner of the room, `facing=-1` looks left (towards the middle of the room), optional `flee_distance`, `flee_run` |
+| `cow` | cow gag, feet = middle of the lower edge (about 100 px wide, free on the floor, not against a wall), `facing=-1` mirrored; at most one per building |
+| `chair_spot` | place for the folding chair (puzzle), feet = floor, middle of the chair, optional `spot_width=64`; a ledge next to it about 120 to 140 px above the floor (too high without the chair, reachable with it); the chair (`item … id=folding_chair`) lies somewhere else |
+| `seesaw` | seesaw for the medicine ball (puzzle): a plank on a barrel, `at` = the tile at whose lower left corner the pivot stands (floor under the barrel), `direction=right` (ledge on the right) or `left`. The plank reaches 3 tiles to each side; the ledge is 4 tiles above the floor and starts exactly 3 tiles beside `at` (with `right` in column `at`+3). The ball (`item … id=medicine_ball`) lies somewhere else |
+| `spout` | water spout (decoration, water runs all the time): `at` = tile of the upper left corner of the picture, `kind=beard`/`lion`/`pipe`, `fall=174` (px from the outlet to the floor), optional `flip=true`. Stands in front of the facade, no collision |
+| `prop` | decoration without effect, feet = middle of the lower edge, `kind=spruce` (kinds in `prop.gd` `KINDS`), optional `width=960` (picture repeated side by side, e.g. `grass_top`, `fence_iron`), `flip=true` |
+| `ramp` | flatter stairs: `at` = tile where it starts at the bottom, `steps=4`, `step_width=64` (64 = about 27 degrees), `step_height=32`, `direction=right`/`left` |
+| `gate` | `at` = upper left tile, `size=1,5` in tiles, `lever=Name` or `lever=room/Name` |
+| `drawbridge` | drawbridge: `at` = tile in which the hinge stands (hinge = its lower left corner, i.e. the top edge of the floor below), `length=256` (px), `side=right`/`left` (where it reaches when lowered), `lever=Name` or `lever=room/Name`. Raised, it stands vertically at the hinge, without collision. The reachability check assumes that everything on the hinge side (opposite the tip) can only be reached with the lever |
+| `enemy Name walker` | feet, `direction=-1`, `speed_min`, `speed_max` |
+| `enemy Name flyer` | middle of the tile, `travel=8,0` in tiles, `speed`, `wait`, `phase` |
+| `enemy Name spider` | anchor point = top edge of the tile, `drop` in px, `wait_top`, `wait_bottom` |
+| `spawn` | feet |
+| `ladder`, `rope` | `at` = any tile of the ladder: gives it its name, ladder optionally `up=room/spawn`, `down=room/spawn` |
+| `text` | caption, `at` = upper left corner, `text="..."`, optional `size=18` |
 
-Weitere `key=value` werden als Eigenschaft des Knotens gesetzt (Typ wie im Skript).
-Fehler (unbekanntes Zeichen, falsche Zeilenlänge, unbekannte Eigenschaft ...) nennen die Zeile.
+Further `key=value` pairs are set as a property of the node (type as in the script).
+Errors (unknown character, wrong line length, unknown property ...) name the line.

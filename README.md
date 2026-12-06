@@ -1,153 +1,67 @@
 # Castles and Things
 
-Ein kleiner 2D-Plattformer für Gelegenheitsspieler: ein Schloss erkunden, Schlüssel finden, Türen
-öffnen, Geheimgänge entdecken. Offline, Einzelspieler, ohne Story-Ballast.
+*Arnold Takes a Walk*
 
-Dies ist das **Greybox-Gerüst**: Figur, Raumsystem, Türen, Schlüssel, Geheimgang, Speichern.
-Alle Flächen sind noch einfache Rechtecke. Die echte Grafik kommt später.
+A small 2D platformer for casual players. Arnold, a bearded walker in a yellow rain jacket with a very small daypack, walks through castles:
+find keys, open doors, pull levers, discover secret passages, and look for the treasure. Offline, single player, no
+story baggage, and a dry sense of humour.
 
-## Starten
+Made with [Godot](https://godotengine.org) 4.7 (GDScript). Code under the MIT licence.
 
-1. Godot **4.7** (getestet mit 4.7.2) (Standard-Version, **nicht** die .NET-Version) von godotengine.org holen.
-2. Godot starten, *Importieren*, `project.godot` wählen, mit **F5** spielen.
+## What is in the game
 
-## Steuerung
+- **Two buildings, each a game of its own:** the *Town Palace* (13 rooms: cellar to tower, plus a courtyard) and the
+  *Castle Ruin* (25 rooms: a moat with a drawbridge, a roofless hall, a chapel, a dungeon, a dark cave). Find the
+  treasure to clear a building, then keep exploring if you like.
+- Keys in four colours, tool doors, levers and gates, secret walls, a folding chair, a seesaw
+  and a medicine ball.
+- Two modes: **Relaxed** (infinite lives, no enemies) and **Beginner** (5 lives, a few enemies you can stomp).
+- Automatic map, inventory, quick save, three rotating autosaves, several player profiles on one PC.
+- English and German, keyboard or controller.
+- Nothing is sent anywhere. The game works completely offline.
 
-| Aktion | Tastatur | Controller |
+## Play
+
+**Windows build (beta):** unzip, start `CastlesAndThings.exe`. Nothing gets installed. The exe is not signed, so Windows may
+warn you once. The ZIP contains `README-PLAYER.txt` with the details.
+
+**From source:** install the standard (not .NET) version of Godot 4.7, choose *Import*, select `project.godot`, press **F5**.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+### Controls
+
+| Action | Keyboard | Controller |
 |---|---|---|
-| Laufen | Pfeiltasten / A D | Stick / Steuerkreuz |
-| Springen | Leertaste | A |
-| Klettern, Treppe | Pfeil hoch/runter / W S | Stick / Steuerkreuz |
-| Tür öffnen | E / Enter | X |
-| Karte | Tab | Back |
-| Inventar | I | Y |
-| Gegenstand benutzen | U | B |
-| Menü | Esc | Start |
-| Schnellspeichern / -laden | F5 / F9 | – |
-| Ton aus/an | M | – |
-| Tastenübersicht | H | – |
+| Walk | Arrow keys / A D | Stick / D-pad |
+| Jump | Space | A |
+| Climb, stairs | Arrow up/down / W S | Stick / D-pad |
+| Open door, use things | E / Enter | X |
+| Map | Tab | Back |
+| Inventory | I | Y |
+| Use item | U | B |
+| Menu, pause | Esc | Start |
+| Quick save / quick load | F5 / F9 | – |
+| Sound off/on | M | – |
+| Key overview | H | – |
 
-**Für Tester:** **F3 zwei Sekunden halten** blendet unten links die Debug-Anzeige ein (Raumnummer und -name, Version,
-Position, FPS), noch einmal halten blendet sie aus. Bitte bei Fehlermeldungen die Raumnummer nennen. In der
-Entwicklungsfassung (Editor) ist sie immer an.
+### Save games
 
-## Was schon geht
+The game saves by itself when you change rooms, every 30 seconds and when you quit (three rotating slots per building).
+Save games live in `%APPDATA%\CastlePlatformer`, one folder per player profile. Delete the folder to start fresh.
 
-- Spielmodi Relaxed (unendlich Leben) und Beginner (5 Leben), Wahl beim Spielstart.
-- Gefahren (Grube, Wasser, Gitter) und Fallschaden kosten ein Leben, Neustart an der letzten
-  sicheren Position. Münzen, Anzeige von Leben und Münzen, Game Over. Testraum „Hazards“.
-- Gegner-Plätze pro Raum, beim ersten Betreten ausgewürfelt und gespeichert. Erster fester Gegner:
-  die Spinne am Faden. Schonzeit nach dem Betreten, kurze Unverwundbarkeit nach einem Treffer.
-  Testraum „Enemies“.
-- Laufen und Springen mit Feinschliff (Coyote-Time, Sprung-Puffer, variable Sprunghöhe).
-  Alle Werte stehen als Konstanten oben in `scripts/player.gd`.
-- Gebäude, im Menü bei „New Game“ wählbar. Bisher das Stadtschloss mit 13 Räumen (Keller bis Turm, dazu ein Schlosshof), drei
-  Schlüsselfarben, Geheimwand, Hebel und Gitter. Wer den Schatz findet, hat das Gebäude geschafft und darf weiter
-  erkunden. Dazu die Burgruine mit 25 Räumen (Zugbrücke, vier Schlüssel, dunkle Höhle mit Geheimwand, Wippe vor der Schatzkammer).
-- Räume entstehen aus Textskizzen (`tools/rooms/`, Format siehe `tools/rooms/README.md`):
-  `godot --headless --path . -s tools/build_rooms.gd`.
-- Türen mit und ohne Schlüssel, Raumwechsel mit Überblendung.
-- Leitern (auch über Raumgrenzen), Treppen und Seile. Testräume (nur beim Start aus dem Editor) über
-  New Game → „Test Rooms“. Tuning-Werte (`CLIMB_SPEED`, `ROPE_GRAB_DISTANCE`, `ROPE_JUMP` …) in `scripts/player.gd`.
-- Geheimgang in der Bibliothek: Er sieht aus wie eine Wand. Einfach hineinlaufen.
-- Automatische Karte (Tab): besuchte Räume, Verbindungen, „?“ für noch unbekannte Ausgänge.
-- Inventar (I): Leben, Münzen, Rüstung, Schlüssel und gefundene Gegenstände mit kurzem Text.
+## Documentation
 
-## Speichern
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, project layout, rooms and buildings, translations, assets, export.
+- [docs/TESTING.md](docs/TESTING.md): automated tests, test rooms, the debug overlay, how to report a bug.
+- [tools/rooms/README.md](tools/rooms/README.md): the text format for room sketches.
+- [tools/art/README.md](tools/art/README.md): the scripts that draw the graphics.
+- [assets/LICENSE-ASSETS.md](assets/LICENSE-ASSETS.md): origin and licence of every graphic, sound and font.
+- `CLAUDE.md` holds the working notes and work orders of the author's AI coding assistant (German). It is not needed to play or to build the game.
 
-- **Autosave** (Standard: an): bei jedem Raumwechsel, alle 30 Sekunden und beim Beenden.
-  Drei Slots rotieren, es wird immer der älteste überschrieben. Im Menü abschaltbar.
-- **Manuell** jederzeit mit F5 oder über das Menü, Laden über das Menü oder F9.
-- Gespeichert wird die **letzte sichere Position** (Figur stand stabil am Boden), nicht die
-  aktuelle. So landet man nach dem Laden nie mitten im Sprung über einer Gefahr.
-- Geschrieben wird erst in eine `.tmp`-Datei und dann umbenannt, ein Absturz beim Speichern
-  zerstört keinen Spielstand.
-- **Spielerprofile:** Mehrere Leute am selben Rechner spielen unter ihrem Namen (kein Passwort, nur Ordnung).
-  Jeder Spieler hat einen eigenen Ordner `players/<id>/` mit Spielständen, Einstellungen und `progress.json`.
-  Spieler wechseln im Hauptmenü, löschen in den Optionen des Hauptmenüs.
-- Jedes Gebäude hat eigene Spielstände (`<gebäude>_manual.json`, `<gebäude>_autosave_0..2.json`).
-  Geschaffte Gebäude stehen in `progress.json`.
-- Das Spiel startet mit dem Titelbild (nach 30 s ohne Eingabe laufen die Credits aus `assets/ui/credits.txt`),
-  eine Taste führt ins Hauptmenü. „Continue“ lädt den neuesten Stand des aktiven Spielers.
-- Alles bleibt auf dem eigenen Rechner, das Spiel sendet nichts.
-- Im Pausenmenü führt „Main menu“ (nach dem Speichern) zum Hauptmenü, z. B. um das Gebäude zu wechseln.
-- Speicherort: `%APPDATA%\CastlePlatformer` (fester Ordnername `custom_user_dir_name` in `project.godot`, bleibt auch bei
-  einem neuen Spielnamen gleich; im Editor derselbe Ordner, *Projekt → Projektdatenordner öffnen*).
+## Licence and credits
 
-## Aufbau
-
-```
-scenes/
-  main.tscn            Hauptszene (Figur, Raum, Anzeige, Menü)
-  player.tscn
-  block.tscn           feste Fläche, Größe im Inspector einstellbar
-  door.tscn            Tür: Ziel-Raum, Ziel-Spawn, optional Schlüsselfarbe
-  key_pickup.tscn      Schlüssel zum Einsammeln
-  secret_wall.tscn     Geheimgang (sieht aus wie Wand, ohne Kollision)
-  rooms/room_XX.tscn   ein Raum pro Datei
-scripts/
-  autoload/            GameState (Spielstand als Daten), SaveManager, PlayerProfiles, Settings, InputSetup
-tests/smoke_test.gd    automatischer Test ohne Fenster
-assets/                später Grafik, Sound (mit Lizenznotiz, siehe unten)
-```
-
-## Neuen Raum anlegen
-
-1. `scenes/rooms/room_03.tscn` kopieren, z. B. nach `room_04.tscn`.
-2. Am Wurzelknoten `room_id` auf den **Dateinamen ohne Endung** setzen (`room_04`) und einen Titel vergeben.
-3. Blöcke, Türen und Schlüssel aus dem Dateisystem-Dock per Drag-and-drop in den Raum ziehen.
-4. In einer Tür `target_room` und `target_spawn` setzen. Der Spawn ist ein `Marker2D` unter `Spawns` im
-   Zielraum, sein **Knotenname** ist der Spawn-Name. `start` ist der Standard.
-5. Optional `required_key` in der Tür setzen: `red`, `blue`, `green` oder `yellow`.
-
-Ein neues Schloss ist später einfach ein weiterer Satz Räume. Am Code ändert sich nichts.
-
-## Grafik (Kacheln)
-
-Räume werden im Godot-Editor mit dem TileMap-Werkzeug gemalt: Ebene `Tiles` auswählen, unten
-*TileMap → Terrains*, „Stone“ oder „Wood“ wählen und malen. Kanten und Ecken setzt Godot selbst.
-Die Hintergrundmauer kommt in die Ebene `Background`. Raster: 32 px.
-
-Die Kacheln entstehen aus nahtlosen Quellbildern in `assets/tiles/src/` (`stone.png`,
-`background.png`, `wood.png`, beliebige Größe, quadratisch). Bild austauschen, dann:
-
-```
-godot --headless --path . -s tools/build_tiles.gd
-```
-
-Ergebnis ist `assets/tiles/atlas.png` mit 32-px-Kacheln.
-
-## Export (Windows, Beta)
-
-```
-./tools/export.ps1            # Godot aus -Godot, $env:GODOT oder godot im PATH
-```
-
-Baut mit dem Preset „Windows Desktop“ eine einzige `.exe` (PCK eingebettet) nach `build/CastlesAndThings-<Version>/`,
-legt `LICENSE.txt`, `LICENSE-ASSETS.md`, `THIRD-PARTY.txt` (Godot-Lizenzen direkt aus der Engine, `tools/export_licenses.gd`)
-und `README-PLAYER.txt` (Vorlage `tools/export/README-PLAYER.txt`, mit Ralfs Kontakt) daneben und packt
-alles als `build/CastlesAndThings-<Version>-windows-x64.zip` mit `.sha256`. Die Version kommt aus
-`application/config/version` in `project.godot` (steht unten rechts im Hauptmenü); `file_version`/`product_version` im
-Preset müssen dazu passen (`0.1.0-beta1` → `0.1.0.1`, das Skript prüft es). Export-Vorlagen der passenden Godot-Version
-müssen installiert sein (*Editor → Export-Vorlagen verwalten*). Die exe ist nicht signiert, Windows warnt beim ersten Start.
-
-## Tests
-
-```
-godot --headless --path . -s tests/smoke_test.gd
-```
-
-Prüft Laufen, Springen, Klettern (Leiter, Seil), Treppen, Türen, Schlüssel, Geheimgang, Speichern/Laden, Autosave-Rotation und defekte Dateien.
-Der Test spielt als Test-Spieler `__test__` und löscht nur dessen Ordner, echte Spielerprofile bleiben unberührt.
-
-## Lizenz
-
-- Code: MIT (siehe `LICENSE`).
-- Grafik und Sound: jeweils mit Herkunft und Lizenz in `assets/LICENSE-ASSETS.md` eintragen.
-
-## Nächste Schritte
-
-1. Grafik-Test mit einem Raum: eigene Fotos von Mauerwerk, per KI verfremdet, als nahtlose Tiles.
-2. Gegner und die Entspannungsstufe (gleiche Räume, keine Gegner).
-3. Karte, die sich beim Erkunden füllt.
-4. Fünf Level, Playtests, Sound, Windows-Export.
+- Code: MIT, see [LICENSE](LICENSE).
+- Graphics, sounds, music and fonts: each file is listed with its origin and licence in
+  [assets/LICENSE-ASSETS.md](assets/LICENSE-ASSETS.md).
+- Concept and music: Ralf Geschke (music made with Suno AI). Visuals: Gemini and own drawings made with code.
+  Code: Claude Code. Engine: Godot (MIT, © Juan Linietsky, Ariel Manzur and contributors).
