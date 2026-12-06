@@ -547,24 +547,89 @@ def crumpled_note(a):
 
 
 def medicine_ball(a):
-    """Tool (castle ruin, seesaw puzzle): the ugly brown gym-class medicine ball. Matte, stained, worn seams, a dent.
-    Placeholder until the drawing from the web app arrives."""
-    ball = a.circle((32, 34), 22)
-    a.add(ball, mat((122, 84, 52)))
-    for c, r in (((24, 40), 5), ((40, 26), 4), ((38, 46), 3.5)):                                    # stains
-        a.paint(a.ellipse(c, (r, r * 0.7), 20), mat((92, 62, 40)), 0.55, clip=ball)
-    for pts in (((11, 30), (32, 38), (53, 30)), ((26, 13), (30, 34), (24, 55))):                     # coarse seams
-        a.paint(a.strip(pts, 1.6, False), mat((70, 46, 30)), 0.9, clip=ball)
-        a.paint(a.strip([(x + 0.8, y - 0.8) for x, y in pts], 0.6, False), mat((170, 130, 90)), 0.6, clip=ball)
-    a.paint(a.ellipse((44, 40), (5, 3.2), -30), mat((86, 58, 38)), 0.8, clip=ball)                   # dent
-    a.paint(a.ellipse((43, 39), (4, 2), -30), mat((150, 110, 74)), 0.5, clip=ball)
+    """Tool (castle ruin, seesaw puzzle): THE medicine ball from gym class. Matte brown leather, patchy and
+    scuffed, coarse stitched seams, a dent and a laced slit (no text).
+    The ball fills about 46 of the 64 px (seesaw.gd relies on that)."""
+    c, r = (32, 33), 23
+    ball = a.circle(c, r)
+    a.add(ball, mat((126, 84, 50)))
+    # patchy leather: dark stains and pale worn spots
+    for p, ax, ang, col, al in (((22, 42), (6.5, 4.2), 25, (88, 58, 36), 0.55), ((43, 24), (5.2, 3.6), -20, (90, 60, 38), 0.5),
+                                ((39, 45), (4.2, 3.0), 10, (92, 62, 40), 0.5), ((24, 24), (5.5, 3.0), -35, (164, 120, 80), 0.45),
+                                ((46, 38), (3.4, 2.4), 30, (160, 116, 78), 0.4), ((30, 51), (4.5, 2.2), 0, (160, 116, 78), 0.35)):
+        a.paint(a.ellipse(p, ax, ang), mat(col), al, clip=ball)
+    seam, stitch = mat((66, 42, 28)), mat((196, 156, 108))
+
+    def quad(p0, pc, p1, n=26):
+        t = np.linspace(0, 1, n)[:, None]
+        return (1 - t) ** 2 * np.array(p0, float) + 2 * (1 - t) * t * np.array(pc, float) + t ** 2 * np.array(p1, float)
+
+    curves = (
+        quad((36, 10), (21, 33), (36, 56)),     # long seam, top to bottom, bulging left
+        quad((9, 30), (32, 48), (55, 30)),      # long seam across, bulging down
+    )
+    for pts in curves:
+        a.paint(a.strip(pts, 1.7, False), seam, 0.95, clip=ball)
+        for k in range(0, len(pts) - 1, 3):     # stitches: short light dashes along the seam
+            p0, p1 = pts[k], pts[min(k + 1, len(pts) - 1)]
+            nv = np.array([-(p1[1] - p0[1]), p1[0] - p0[0]], float)
+            nv = nv / (np.hypot(*nv) + 1e-6) * 1.5
+            a.paint(a.strip([tuple(np.array(p0) - nv), tuple(np.array(p0) + nv)], 0.6, False), stitch, 0.85, clip=ball)
+    # the lacing: a slit with cross laces, like an old leather medicine ball
+    a.paint(a.strip([(45, 14), (47, 29)], 3.4, True), (22, 14, 10), 0.95, clip=ball)
+    for k in range(4):
+        y = 16.5 + k * 3.4
+        x = 45.4 + (y - 14) * 0.13
+        a.paint(a.strip([(x - 3.0, y - 1.0), (x + 3.0, y + 1.2)], 1.0, False), stitch, 0.95, clip=ball)
+        a.paint(a.strip([(x - 3.0, y + 1.2), (x + 3.0, y - 1.0)], 1.0, False), stitch, 0.95, clip=ball)
+    # the dent
+    a.paint(a.ellipse((43, 41), (5.2, 3.4), -30), mat((86, 56, 36)), 0.8, clip=ball)
+    a.paint(a.ellipse((42.2, 40.2), (4.2, 2.1), -30), mat((158, 114, 76)), 0.5, clip=ball)
+    # a little top-left sheen, matte
+    a.paint(a.ellipse((24, 22), (6.5, 3.2), -40), mat((190, 146, 104)), 0.3, clip=ball)
+
+
+def wax_tube(a):
+    """Curiosity (castle ruin guardroom, a German pun: Wachs-Tube / Wach-Stube): a squeezed tube of moustache wax,
+    wax-yellow, crimped at the bottom left, brown cap at the top right, cream label with a curly moustache (no text)."""
+    ux, uy = 0.7071, -0.7071              # along the tube, towards the cap
+    vx, vy = 0.7071, 0.7071               # across the tube
+
+    def T(u, v):
+        return (10 + u * ux + v * vx + 8, 50 + u * uy + v * vy)
+
+    wax = mat((238, 206, 96))
+    body = a.poly([T(5, -9), T(34, -9), T(41, -4.6), T(41, 4.6), T(34, 9), T(5, 9)])
+    crimp = a.poly([T(0, -10.5), T(6, -9.5), T(6, 9.5), T(0, 10.5)])
+    a.add(crimp, mat((214, 180, 76)))
+    for k in range(3):                                                  # ridges of the crimp
+        a.paint(a.strip([T(1.2 + k * 1.6, -9.6), T(1.2 + k * 1.6, 9.6)], 0.7, False), mat((150, 118, 44)), 0.8, clip=crimp)
+    a.add(body, wax)
+    a.paint(a.strip([T(8, -6.2), T(33, -6.2)], 1.8, False), mat((255, 238, 160)), 0.8, clip=body)    # highlight stripe
+    a.paint(a.poly([T(5, 6), T(34, 6), T(34, 9.5), T(5, 9.5)]), mat((176, 140, 52)), 0.45, clip=body)   # shade
+    # label: cream patch with a curly moustache (no text)
+    label = a.poly([T(10, -9), T(30, -9), T(30, 9), T(10, 9)])
+    a.paint(label, mat((250, 240, 214)), 1.0, clip=body)
+    a.paint(a.strip([T(10, -9), T(10, 9)], 0.6, False), mat((176, 140, 52)), 0.8, clip=body)
+    a.paint(a.strip([T(30, -9), T(30, 9)], 0.6, False), mat((176, 140, 52)), 0.8, clip=body)
+    mo = mat((84, 52, 36))
+    for s_ in (-1, 1):
+        pts = [T(19.6, s_ * 0.6), T(19.2, s_ * 3.0), T(18.6, s_ * 5.2), T(20.2, s_ * 6.8), T(22.6, s_ * 6.6)]
+        a.paint(a.strip(pts, [3.4, 3.6, 3.0, 2.2, 1.4], True), mo, 1.0, clip=body)
+    a.paint(a.ellipse(T(21, 0), (1.8, 1.4), 45), mo, 1.0, clip=body)
+    # neck ring and cap
+    ring = a.poly([T(41, -4.8), T(43, -4.8), T(43, 4.8), T(41, 4.8)])
+    a.add(ring, mat((214, 180, 76)))
+    cap = a.poly([T(43, -4.4), T(51, -3.6), T(52, 0), T(51, 3.6), T(43, 4.4)])
+    a.add(cap, mat((122, 80, 46)))
+    a.paint(a.strip([T(44, -2.4), T(50, -2)], 1.0, False), mat((190, 140, 96)), 0.8, clip=cap)
 
 
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
                                  pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair,
-                                 crumpled_note, medicine_ball)}
+                                 crumpled_note, medicine_ball, wax_tube)}
 
 
 def main(out_dir, ids):

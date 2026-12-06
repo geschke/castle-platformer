@@ -927,3 +927,9 @@ msgstr ""
 
 msgid "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders."
 msgstr ""
+
+msgid "Moustache Wax"
+msgstr ""
+
+msgid "Wax. For the guard's moustache, presumably."
+msgstr ""

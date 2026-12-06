@@ -33,5 +33,7 @@ chair_spot GuardChair at=27,19
 item Crisps at=17,19 id=chips_bag
 // The medicine ball for the seesaw in the secret passage (task 24); the guardroom lies behind the drawbridge.
 item MedicineBall at=12,19 id=medicine_ball
+// A pun for German players: Wachs-Tube (wax tube) in the Wachstube (guardroom).
+item WaxTube at=23,19 id=wax_tube
 enemy GuardWalker1 walker at=20,19 direction=1
 enemy GuardFlyer1 flyer at=20,8 travel=6,0 speed=70

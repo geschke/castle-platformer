@@ -929,3 +929,9 @@ msgstr "Zerknüllter Zettel"
 
 msgid "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders."
 msgstr "Tag 7. Die Ostwand der Höhle klingt hohl. Nicht nachgesehen. Spinnen."
+
+msgid "Moustache Wax"
+msgstr "Wachs-Tube"
+
+msgid "Wax. For the guard's moustache, presumably."
+msgstr "Schnurrbartwachs. Vermutlich für die Wache."

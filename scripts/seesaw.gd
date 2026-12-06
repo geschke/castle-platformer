@@ -1,5 +1,5 @@
 extends Area2D
-## Seesaw puzzle (castle ruin): a plank on a standing barrel. Origin = floor under the pivot.
+## Seesaw puzzle (castle ruin): a plank on a barrel lying on its side (seen end-on, round). Origin = floor under the pivot.
 ## `direction` = the side of the ledge. At rest the ledge end lies on the floor and the far end
 ## sticks up (no collision, just a picture, like a raised drawbridge). Arnold, carrying the
 ## medicine ball, presses E: GameState.use_item("medicine_ball", "<room_id>/<node name>") uses
@@ -17,7 +17,7 @@ const TIP_TIME := 0.8
 const AREA_MARGIN := 24.0        # the E area: whole plank width plus this on both sides
 const AREA_HEIGHT := 64.0
 const BALL_RADIUS := 14.0
-const BARREL_SIZE := Vector2(44, PIVOT_HEIGHT - 10.0)   # the plank lies on top of it
+const BARREL_SIZE := Vector2(PIVOT_HEIGHT - 10.0, PIVOT_HEIGHT - 10.0)   # round barrel end, the plank lies on top
 const PLANK_PICTURE := "res://assets/props/seesaw_plank_2x.png"     # optional, drawn at half size
 const BARREL_PICTURE := "res://assets/props/seesaw_barrel_2x.png"   # optional, drawn at half size
 const BALL_PICTURE := "res://assets/items/medicine_ball_64.png"

@@ -136,6 +136,8 @@ const ITEMS := {
 	# Castle ruin, archive: a hint at the secret wall in the cave.
 	"crumpled_note": {"title": "Crumpled Note",
 			"text": "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders.", "kind": "curiosity"},
+	# Castle ruin, guardroom: a German pun (Wachs-Tube / Wachstube).
+	"wax_tube": {"title": "Moustache Wax", "text": "Wax. For the guard's moustache, presumably.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
 	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
 			"use": "Blow"},

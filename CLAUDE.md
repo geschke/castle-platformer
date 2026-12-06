@@ -198,14 +198,14 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   ca. 108 px, mit Stuhl ca. 148). Jeder Stellplatz braucht einen eigenen Stuhl (prüft der Smoke-Test). Generator: Objektzeile
   `chair_spot`. Stadtschloss: Stuhl in der Abstellkammer, Stellplatz in der Bibliothek.
 - **Wippe** (`seesaw.gd`, `scenes/seesaw.tscn`, Area2D, Ursprung = Boden unter dem Drehpunkt, `direction` = Seite des Absatzes, Knoten
-  unter `Mechanics`; Entscheidung Ralf 06.12.2026): Brett auf einem stehenden Fass (`PIVOT_HEIGHT` 64). In Ruhe liegt das Ende am Absatz
+  unter `Mechanics`; Entscheidung Ralf 06.12.2026): Brett auf einem liegenden Fass (`PIVOT_HEIGHT` 64). In Ruhe liegt das Ende am Absatz
   am Boden, das andere ragt `RISE` (128 px) hoch, ohne Kollision (nur Bild). Mit dem Medizinball (`medicine_ball`, Werkzeug, verbraucht)
   Hinweis „E: Place medicine ball“; E ruft `GameState.use_item()` (Stelle in `fitted`), Sprechblase mit dem `fit`-Text, Ton `seesaw_tip`,
   das Brett kippt in `TIP_TIME` 0,8 s (`plank_angle()`) und bleibt: eine Schräge (`polygon()`, Ebene 1 wie die Rampe, ca. 34 Grad,
   `RUN` 192 px) vom Boden bis bündig an die Absatzkante, der Ball liegt am unteren Ende. Steht Arnold dort, wo das Brett herunterkommt,
   steht er danach darauf (`_lift_player()`). Ohne Ball sagt Arnold „Too light. Needs something heavy.“ Nach dem Laden sofort gekippt.
-  Bilder optional (`assets/props/seesaw_plank_2x.png`, `seesaw_barrel_2x.png`), sonst Platzhalter; der Ball ist ein Platzhalter aus
-  `draw_items.py`. Generator: Objektzeile `seesaw` (Drehpunkt an der linken unteren Ecke der Kachel `at`, Absatz ab Spalte `at`+3).
+  Bilder `assets/props/seesaw_plank_2x.png` (Brett, halbe Größe = genau die Kollisionsbreite) und `seesaw_barrel_2x.png` (liegendes Fass
+  von vorn, rund, `BARREL_SIZE` 54×54; fehlen sie, Platzhalter), Ball aus `draw_items.py` (Leder mit Schnürung). Generator: Objektzeile `seesaw` (Drehpunkt an der linken unteren Ecke der Kachel `at`, Absatz ab Spalte `at`+3).
   Erreichbarkeit: Ausgänge auf dem Absatz brauchen den Ball (`seesaw_item()` im Smoke-Test), `check_seesaws()` prüft Boden, bündigen
   Absatz und die Wand darunter. Burgruine: Ball in der Wachstube (hinter der Zugbrücke), Wippe im Geheimgang vor der Schatzkammer.
   Testraum `test_seesaw` (#99).
@@ -2343,6 +2343,16 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 23. **Wippe und Medizinball** (gebaut 06.12.2026 als Rampe, siehe Architektur „Wippe“; Ralf spielt `test_seesaw` an) (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
 
 24. **Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)** (gebaut 06.12.2026, siehe Architektur „Burgruine“; Ralf spielt das Gebäude durch) (nach 23, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 24“). Keller, Verlies, Brunnenschacht, Höhle, Geheimgang, Schatzkammer mit Schatz; grüner Schlüssel; Erreichbarkeitstest für das ganze Gebäude; `ruin` im Menü freigeben.
+
+25. ~~**Wachs-Tube (Kuriosität in der Wachstube)**~~ Erledigt 06.12.2026 (liegt bei `at=23,19`). (Ralf 06.12.2026, ein Sprachwitz: *Wach*stube oder *Wachs*-Tube; klein, ein Commit). Bild liegt vor: `assets/items/wax_tube_64.png` und `_32.png` (gelbe Tube mit Schnurrbart-Etikett, ohne Text).
+    1. **Gegenstand** `wax_tube` in `GameState.ITEMS`: `kind = "curiosity"`, Titel „Moustache Wax“, Text „Wax. For the guard's moustache, presumably.“ Deutsch in `de.po` (Ralf liest gegen): Titel „Wachs-Tube“, Text „Schnurrbartwachs. Vermutlich für die Wache.“ (Artikel-Felder wie bei den anderen Gegenständen).
+    2. **Platz:** im Raum `ruin_guardroom` (Wachstube), als `item`-Zeile im Skizzenstil (`item Tube at=Spalte,Zeile id=wax_tube`), nicht hinter dem Klappstuhl-Absatz und nicht im Pflichtweg; ein Platz nahe der Wache (Boden, gut sichtbar, aber nicht neben dem Medizinball). Die `.tscn` ist die Quelle der Wahrheit: den Gegenstand dort setzen (Instanz von `item_pickup.tscn`), die Skizze nur nachziehen, wenn der Raum nicht neu gebaut wird.
+    3. Texte in `castle.pot` und `de.po`; die Lizenzzeile für die Bilder und die Funktion `wax_tube` in `tools/art/draw_items.py` sind schon da. Smoke-Test grün, ein Screenshot der Wachstube für Ralf.
+
+26. ~~**Wippe: Bilder einbauen**~~ Erledigt 06.12.2026. (Ralf 06.12.2026, klein, mit Punkt 25 zusammen möglich). Die echten Bilder liegen vor: `assets/props/seesaw_barrel_2x.png` (108×108, das Fass **liegt auf der Seite und ist von vorn gesehen, also ein rundes Fass-Ende** mit Eisenband; eine Wippe wippt über einem runden Auflager), `assets/props/seesaw_plank_2x.png` (462×20, das Brett) und das neue `assets/items/medicine_ball_64.png` / `_32.png` (brauner Leder-Medizinball mit Schnürung; füllt wie bisher ca. 46 von 64 px).
+    1. `seesaw.gd` lädt die beiden Props schon (`BARREL_PICTURE`, `PLANK_PICTURE`); prüfen, dass sie erscheinen (`.import`-Dateien entstehen beim Öffnen des Projekts im Editor).
+    2. **Fassgröße:** `BARREL_SIZE` ist bisher `Vector2(44, PIVOT_HEIGHT - 10)`, das staucht ein rundes Bild. Das Bild ist ein **Kreis**: `BARREL_SIZE := Vector2(PIVOT_HEIGHT - 10.0, PIVOT_HEIGHT - 10.0)` (also 54×54), unten auf dem Boden, Brett liegt oben auf (die Brettunterkante überdeckt die obere Fassrundung leicht, das ist gewollt). Prüfen, dass das Brett in jeder Phase (Ruhe, Kippen, gekippt) auf dem Fass aufzuliegen scheint; sonst `PIVOT_HEIGHT` nicht ändern (die Kollision hängt daran), nur die Zeichnung anpassen.
+    3. Screenshots: Wippe in Ruhe und gekippt, Ball im Inventar und auf dem Brett, für Ralf. Lizenzzeile ist schon eingetragen.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.
