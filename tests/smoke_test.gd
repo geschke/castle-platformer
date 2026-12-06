@@ -2418,6 +2418,7 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	var map: CanvasLayer = main.get_node("Map")
 	var total: int = map.curiosity_total("town_palace")
 	check(total >= 10, "the town palace has at least 10 curiosities (%d)" % total)
+	check(map.curiosity_total("ruin") >= 12, "the castle ruin has at least 12 curiosities (%d)" % map.curiosity_total("ruin"))
 	check(map.curiosity_total("test") == 1, "the test rooms have one (the test item)")
 	game_state.reset("beginner")
 	await main._transition("room_02", "from_room_01", false, false)
@@ -2756,15 +2757,15 @@ func test_posthorn(player: CharacterBody2D) -> void:
 	check(spider._lift == 0.0 and not spider.is_scared(), "and lets go again afterwards (back on its normal path)")
 	spider.queue_free()
 
-	print("== Posthorn: the one in the palace")
-	var horns := 0
+	print("== Posthorn: one per building (each building is its own game)")
+	var horns := {}
 	var rooms := load_rooms()
 	for id in rooms:
 		for item in nodes_with_script(rooms[id], "item_pickup.gd"):
 			if item.item_id == "posthorn":
-				horns += 1
+				horns[rooms[id].building] = horns.get(rooms[id].building, 0) + 1
 	free_rooms(rooms)
-	check(horns == 1, "exactly one posthorn in the whole game (%d)" % horns)
+	check(horns == {"town_palace": 1, "ruin": 1}, "exactly one posthorn in the palace and one in the ruin %s" % [horns])
 	main.menu.open_inventory()
 	check(_labels_text(main.menu._inventory_box).contains("Posthorn   (U: Blow)"), "the inventory shows how to use it")
 	main.menu._close()
@@ -2823,36 +2824,10 @@ func test_fireplace(player: CharacterBody2D) -> void:
 	check(fp.state() == "lit" and not fp.is_bursting(), "a loaded fireplace burns again, without a flash fire")
 	check(main.room.get_node_or_null("Items/Lighter") == null, "picked up items stay gone")
 
-	print("== Fireplace in the town palace")
+	print("== Fireplace in the town palace and the castle ruin")
 	# Where each part of the gag lies: the fireplace and its three items in four different rooms.
-	var where := {}
-	var dir := "res://scenes/rooms/"
-	for file in ResourceLoader.list_directory(dir):
-		if not file.ends_with(".tscn"):
-			continue
-		var state: SceneState = (load(dir + file) as PackedScene).get_state()
-		var building := "town_palace"
-		for k in state.get_node_property_count(0):
-			if state.get_node_property_name(0, k) == "building":
-				building = state.get_node_property_value(0, k)
-		if building != "town_palace":
-			continue
-		for i in state.get_node_count():
-			var inst := state.get_node_instance(i)
-			if inst and inst.resource_path == "res://scenes/fireplace.tscn":
-				where["fireplace"] = where.get("fireplace", []) + [file]
-			for k in state.get_node_property_count(i):
-				if state.get_node_property_name(i, k) == "item_id" and state.get_node_property_value(i, k) in ["firewood", "lighter", "fuel_can"]:
-					var id: String = state.get_node_property_value(i, k)
-					where[id] = where.get(id, []) + [file]
-	var rooms := {}
-	var once := true
-	for id in ["fireplace", "firewood", "lighter", "fuel_can"]:
-		once = once and where.get(id, []).size() == 1
-		if where.has(id):
-			rooms[where[id][0]] = true
-	check(once, "the palace has one fireplace and each of its items once %s" % [where])
-	check(rooms.size() == 4, "fireplace, firewood, lighter and fuel can lie in four different rooms")
+	for fp_building in ["town_palace", "ruin"]:
+		_check_fireplace_rooms(fp_building)
 	game_state.reset("beginner")
 	await main._transition("palace_study", "from_gallery", false, false)
 	await frames(3)
@@ -4212,3 +4187,35 @@ func test_title() -> void:
 	check(not t.credits.is_running(), "a key stops the credits")
 	await create_timer(Title.FADE_OUT_TIME + 0.3).timeout
 	check(done[0] and not is_instance_valid(t), "and leaves the title")
+
+
+## The fireplace gag of one building: one fireplace, its three items, four different rooms.
+func _check_fireplace_rooms(which: String) -> void:
+	var where := {}
+	var dir := "res://scenes/rooms/"
+	for file in ResourceLoader.list_directory(dir):
+		if not file.ends_with(".tscn"):
+			continue
+		var state: SceneState = (load(dir + file) as PackedScene).get_state()
+		var building := "town_palace"
+		for k in state.get_node_property_count(0):
+			if state.get_node_property_name(0, k) == "building":
+				building = state.get_node_property_value(0, k)
+		if building != which:
+			continue
+		for i in state.get_node_count():
+			var inst := state.get_node_instance(i)
+			if inst and inst.resource_path == "res://scenes/fireplace.tscn":
+				where["fireplace"] = where.get("fireplace", []) + [file]
+			for k in state.get_node_property_count(i):
+				if state.get_node_property_name(i, k) == "item_id" and state.get_node_property_value(i, k) in ["firewood", "lighter", "fuel_can"]:
+					var id: String = state.get_node_property_value(i, k)
+					where[id] = where.get(id, []) + [file]
+	var rooms := {}
+	var once := true
+	for id in ["fireplace", "firewood", "lighter", "fuel_can"]:
+		once = once and where.get(id, []).size() == 1
+		if where.has(id):
+			rooms[where[id][0]] = true
+	check(once, "%s has one fireplace and each of its items once %s" % [which, where])
+	check(rooms.size() == 4, "%s: fireplace, firewood, lighter and fuel can lie in four different rooms" % which)

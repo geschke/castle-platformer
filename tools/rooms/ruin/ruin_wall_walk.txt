@@ -34,3 +34,4 @@ prop Grass at=6,16 kind=grass_top width=384
 prop GrassEast at=24,16 kind=grass_top width=448
 enemy WallFlyer1 flyer at=12,11 travel=6,0 speed=60
 enemy WallFlyer2 flyer at=24,8 travel=0,4 speed=50 variant=hornet
+item Feather at=19,16 id=feather

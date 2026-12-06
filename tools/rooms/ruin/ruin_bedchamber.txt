@@ -30,3 +30,4 @@ stairs ToStairTower at=4,19 kind=down target=ruin_stair_tower/from_bedchamber la
 spawn from_stair_tower at=4,19
 item Lantern at=34,19 id=lantern
 item Pie at=15,19 id=pie
+item Sock at=22,19 id=single_sock

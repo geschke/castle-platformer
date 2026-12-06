@@ -34,3 +34,4 @@ prop ArmorStand2 at=23,19 kind=armor_stand
 prop ArmorStand3 at=32,10 kind=armor_stand flip=true
 enemy ArmoryWalker1 walker at=18,19 direction=1
 enemy ArmoryFlyer1 flyer at=21,6 travel=8,0 speed=60
+item Gauntlet at=27,19 id=left_gauntlet

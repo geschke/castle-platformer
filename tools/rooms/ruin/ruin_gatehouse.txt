@@ -37,3 +37,4 @@ lever Lever at=33,11
 text LeverSign at=30,8 text="Drawbridge" size=16
 enemy GateWalker1 walker at=12,19 direction=1
 enemy GateWalker2 walker at=26,11 direction=-1
+item Mug at=17,11 id=pewter_mug

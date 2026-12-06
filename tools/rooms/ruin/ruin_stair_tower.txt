@@ -32,3 +32,4 @@ spawn from_archive at=2,19
 spawn from_bedchamber at=35,7
 enemy TowerWalker1 walker at=24,19 direction=1
 enemy TowerFlyer1 flyer at=20,9 travel=0,5 speed=50
+item Cup at=12,4 id=coffee_cup

@@ -35,3 +35,4 @@ spawn from_secret_passage at=36,19
 enemy CaveSpider1 spider at=22,1 drop=440 wait_top=1.4 wait_bottom=0.8 variant=cave
 enemy CaveSpider2 spider at=28,1 drop=440 wait_top=1.0 wait_bottom=1.0 variant=cave
 enemy CaveWalker1 walker at=14,19 direction=1
+item Posthorn at=3,19 id=posthorn

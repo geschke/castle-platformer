@@ -35,3 +35,4 @@ spawn from_roofless_hall at=20,19
 enemy StorageSpider1 spider at=11,1 drop=440 wait_top=1.5 wait_bottom=0.7
 enemy StorageSpider2 spider at=29,1 drop=440 wait_top=1.2 wait_bottom=0.9
 enemy StorageWalker1 walker at=28,19 direction=-1
+item FuelCan at=13,19 id=fuel_can

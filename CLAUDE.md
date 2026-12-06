@@ -174,8 +174,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   **Posthorn:** `blow_posthorn()` zeigt die Sprechblase „Ta-ta-ta-taaa!“ (`player.say()`) und ruft `scare(seconds)` auf
   jedem Gegner der Gruppe `enemy`: Läufer drehen um und laufen `SCARED_SPEED_FACTOR` schneller, Flieger fliegen ihre Bahn
   rückwärts (Uhr läuft zurück, `fposmod`), die Spinne zieht sich um `SCARE_LIFT` ihres Weges hoch. Kein Schaden, kein
-  Besiegen. `POSTHORN_SCARE_TIME` 2 s, danach `POSTHORN_COOLDOWN` 6 s („Out of breath.“). Liegt einmal im Spiel, in der
-  dunklen Ecke des Weinkellers (Kuriosität, zählt mit).
+  Besiegen. `POSTHORN_SCARE_TIME` 2 s, danach `POSTHORN_COOLDOWN` 6 s („Out of breath.“). Liegt einmal pro Gebäude (jedes Gebäude ist ein eigenes Spiel, prüft der Smoke-Test):
+  Stadtschloss in der dunklen Ecke des Weinkellers, Burgruine in der dunklen Ecke der Höhle unter dem Absatz (Kuriosität, zählt mit).
 - **Kamin** (Gag, `fireplace.gd`, `scenes/fireplace.tscn`, Area2D ohne Kollision, Ursprung Mitte unten, E): Zustände
   `empty`/`wood`/`lit` in `GameState.fitted` (`<room_id>/<Knotenname>#wood`, `#lit`). Holz (`firewood`, verbraucht)
   legt man ein, das Feuerzeug (`lighter`, bleibt) klickt nur, mit Benzin (`fuel_can`, verbraucht) Stichflamme
@@ -183,7 +183,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Funktion `interact_result()`. Bilder in `assets/props/`. Testraum `test_hearth` (#97, Tür
   „Fireplace“ rechts in `test_ramp`). Stadtschloss (22.11.2026): Kamin im Arbeitszimmer, Holz im Schlosshof neben dem
   Holzstapel, Feuerzeug in der Küche auf der Holzplattform neben dem Sandwich, Benzin in der Abstellkammer auf einem Kistenstapel (vier Räume,
-  prüft der Smoke-Test).
+  prüft der Smoke-Test für jedes Gebäude). Burgruine (06.12.2026): Kamin im Rittersaal unter der Galerie, Holz im Äußeren Hof, Feuerzeug im
+  Archiv, Benzin im Vorratskeller.
 - **Eichhörnchen** (Gag, `squirrel.gd`, `scenes/squirrel.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`):
   sitzt (`facing`, Bilder `squirrel_idle_*`), rennt weg, wenn Arnold näher als `flee_distance` kommt (bis `flee_run`,
   Wand oder Kante), blendet aus und sitzt nach `RETURN_TIME` (8 s) wieder an seinem Platz; nichts im Spielstand.
@@ -470,7 +471,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Schatzkammer), Schatzkammer `ruin_treasury` (Schatz auf dem Podest), Zellengang `ruin_cell_corridor` (Zelle hinter einem Gitter am
   Hebel `CellLever`, Treppe hinunter), Verlies `ruin_dungeon` (grüner Schlüssel auf dem hohen Regal, Witwe). Pflichtweg: Hebel im Torhaus
   → gelb (Wehrgang) → blau (Kapelle) → rot (Rüstkammer) → grün (Verlies) → Weinkeller → Brunnenschacht → Höhle → Geheimwand →
-  Wippe (Ball aus der Wachstube) → Schatz. Laterne (Schlafgemach) hilft in der Höhle, ist aber keine Pflicht. Münzen vor einer Fassade
+  Wippe (Ball aus der Wachstube) → Schatz. Laterne (Schlafgemach) hilft in der Höhle, ist aber keine Pflicht. Abseits des Pflichtwegs (06.12.2026): Kamin-Gag (siehe „Kamin“),
+  Feder auf dem Wehrgang, Posthorn in der Höhle und 12 Kuriositäten aus dem Stadtschloss (gleiche Bilder; Ralf: „mit den vorhandenen
+  Bildern“), dazu Zettel und Wachs-Tube, zusammen 15. Münzen vor einer Fassade
   setzt die Objektzeile `coin` (ein `c` im Raster leert die Kachel und stanzt ein Loch in die Fassade).
   **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
@@ -2277,6 +2280,8 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 
 Beim Bau jeweils: Grafik, Eintrag in `GameState.ITEMS` mit Text im Ton der anderen (Englisch, dazu Deutsch in `de.po`),
 Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
+
+- **Wärmepumpe (Ralf 06.12.2026, Gag):** Draußen steht irgendwo eine Wärmepumpe an einer uralten Mauer (Außengerät mit Lüfter, brummt leise). Nicht in jedem Gebäude, eher in jedem zweiten oder nur in einem. Idee: Arnold kommentiert sie (Kernpunkt: Mauern hunderte Jahre alt, geheizt wird mit Wärmepumpe). Offen: Grafik, Brummen als Sound, ob sie als `prop` reicht oder sich der Lüfter dreht, Spruch, wo sie steht. Nichts bauen, bis Ralf es freigibt.
 
 ## Nächste Schritte
 

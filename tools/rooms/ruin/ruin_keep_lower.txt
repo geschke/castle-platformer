@@ -33,3 +33,4 @@ spawn from_keep_upper at=35,19
 item Cola at=17,13 id=cola_bottle
 enemy KeepWalker1 walker at=20,19 direction=1
 enemy KeepSpider spider at=29,1 drop=440 wait_top=1.4 wait_bottom=0.6
+item Crown at=26,19 id=dented_crown

@@ -35,3 +35,5 @@ spawn from_archive at=27,13
 enemy GreatWalker1 walker at=10,19 direction=1
 enemy GreatWalker2 walker at=21,13 direction=1
 enemy GreatFlyer1 flyer at=20,6 travel=10,0 speed=70
+fireplace Fireplace at=24,19
+item Portrait at=33,16 id=stern_portrait

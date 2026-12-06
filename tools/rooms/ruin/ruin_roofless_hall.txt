@@ -49,3 +49,4 @@ coin RightCoin2 at=31,16
 enemy HallFlyer1 flyer at=8,10 travel=6,0 speed=60
 enemy HallFlyer2 flyer at=29,9 travel=0,4 speed=50
 enemy HallWalker1 walker at=31,19 direction=-1
+item Can at=31,16 id=energy_drink_can

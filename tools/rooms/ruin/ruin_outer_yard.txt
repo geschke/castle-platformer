@@ -18,8 +18,8 @@ backdrop: day
 ...............................WWWWWWWW#
 #WWWW..........................WWWWWWWW#
 #WWWW.........c.c..............WWWWWWWW#
-#WWWW........=====.........cc..WWWWWWWW#
-#WWWW.....................====.WWWWWWWW#
+#WWWW........=====...........ccWWWWWWWW#
+#WWWW.......................===WWWWWWWW#
 #WWWW.c.c......................WWWWWWWW#
 #WWWW=====.....................WWWWWWWW#
 #WWWW..................../%%%%%%%%%%%%%#
@@ -36,8 +36,9 @@ spawn from_herb_garden at=12,19
 prop Grass at=12,19 kind=grass_top width=768
 prop GrassUp at=32,17 kind=grass_top width=416
 prop Plane at=20,19 kind=plane_autumn
-prop Well at=29,17 kind=well
+prop Well at=26,17 kind=well
 prop Woodpile at=33,17 kind=woodpile
 cow Cow at=18,19 facing=-1
 enemy YardWalker1 walker at=22,19 direction=1
 enemy YardWalker2 walker at=29,17 direction=-1
+item Firewood at=28,17 id=firewood
