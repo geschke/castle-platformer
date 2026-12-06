@@ -903,6 +903,24 @@ msgstr "Bergfried, Erdgeschoss"
 msgid "Keep, Upper Floor"
 msgstr "Bergfried, Obergeschoss"
 
+msgid "Storage Cellar"
+msgstr "Vorratskeller"
+
+msgid "Cell Corridor"
+msgstr "Zellengang"
+
+msgid "Dungeon"
+msgstr "Verlies"
+
+msgid "Well Shaft"
+msgstr "Brunnenschacht"
+
+msgid "Secret Passage"
+msgstr "Geheimgang"
+
+msgid "Cave"
+msgstr "Höhle"
+
 msgid "Keep"
 msgstr "Bergfried"
 

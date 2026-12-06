@@ -1216,8 +1216,7 @@ func test_map(_player: CharacterBody2D) -> void:
 	check(not game_state.debug_overlay() and not main.hud._dev_label.visible, "a release hides the overlay")
 	game_state.set_debug_overlay(true)
 	await frames(2)
-	check(not game_state.menu_buildings().has("test") and not game_state.menu_buildings().has("ruin"),
-			"switched on, a release still has no test building and no unfinished castle ruin")
+	check(not game_state.menu_buildings().has("test"), "switched on, a release still has no test building")
 	check(game_state.debug_overlay() and main.hud._dev_label.visible and main.hud._dev_label.text.contains("FPS"),
 			"switched on, the release shows the overlay")
 	check(not game_state.dev_mode(), "the switch changes only the displays, not dev mode")
@@ -1882,7 +1881,7 @@ func check_seesaws(rooms: Dictionary, ids: Array, reach: Array, label: String) -
 	check(balls >= seesaws, "the %s has a medicine ball for every seesaw (%d / %d)" % [label, balls, seesaws])
 
 
-## Castle ruin (built in parts, tasks 21 to 24): what exists so far must hang together.
+## Castle ruin (25 rooms, tasks 21 to 24): the whole chain from the breach to the treasure.
 func test_ruin(rooms: Dictionary) -> void:
 	print("== Castle ruin: rooms and reachability")
 	var ruin := []
@@ -1891,27 +1890,18 @@ func test_ruin(rooms: Dictionary) -> void:
 			ruin.append(id)
 	check(game_state.BUILDINGS.has("ruin") and rooms.has(game_state.BUILDINGS["ruin"]["start_room"])
 			and rooms["ruin_breach"].get_node_or_null("Spawns/start") != null, "the castle ruin starts in the breach")
-	check(ruin.size() >= 17, "the castle ruin has its rooms (%d)" % ruin.size())
+	check(ruin.size() == 25, "the castle ruin has its 25 rooms (%d)" % ruin.size())
 	for id in ruin:
 		check(id.begins_with("ruin_"), "%s is named ruin_<name>" % id)
-	# Keys that do not lie anywhere in the ruin yet (built in parts) are assumed, with a warning.
-	var lying := []
-	for id in ruin:
-		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
-			lying.append(key.key_color)
-	var assume := []
-	for color in game_state.KEY_COLORS:
-		if not lying.has(color):
-			assume.append("key:" + color)
-	var reach := reachable(rooms, "ruin", "", assume)
+	var assume := []   # nothing assumed any more: every key lies somewhere in the ruin
+	var reach := reachable(rooms, "ruin")
 	check(reach.size() == ruin.size(), "every ruin room can be reached %s" % [
 			ruin.filter(func(id: String) -> bool: return not reach.has(id))])
-	var strict := reachable(rooms, "ruin")
-	for id in ruin:
-		if not strict.has(id):
-			print("  WARN  %s needs a key that is not built yet %s" % [id, assume])
+	check(reach.has("ruin_treasury") and not nodes_with_script(rooms["ruin_treasury"], "treasure.gd").is_empty(),
+			"the treasure in the treasury can be reached")
 	# No way around a lock: each of these rooms needs its key.
-	for pair in [["ruin_roofless_hall", "yellow"], ["ruin_armory", "blue"], ["ruin_bedchamber", "green"]]:
+	for pair in [["ruin_roofless_hall", "yellow"], ["ruin_armory", "blue"], ["ruin_bedchamber", "green"],
+			["ruin_cell_corridor", "red"], ["ruin_wine_cellar", "green"], ["ruin_treasury", "green"]]:
 		if rooms.has(pair[0]):
 			check(not reachable(rooms, "ruin", "key:" + pair[1], assume.filter(func(k: String) -> bool:
 					return k != "key:" + pair[1])).has(pair[0]), "%s cannot be reached without the %s key" % pair)
@@ -1947,12 +1937,27 @@ func test_ruin(rooms: Dictionary) -> void:
 	check_seesaws(rooms, ruin, reach, "castle ruin")
 	check(found.get("medicine_ball") == "ruin_guardroom" and not no_lever.has("ruin_guardroom"),
 			"the medicine ball lies in the guardroom, behind the drawbridge")
+	var no_ball := reachable(rooms, "ruin", "medicine_ball")
+	check(no_ball.has("ruin_secret_passage") and not no_ball.has("ruin_treasury") and not no_lever.has("ruin_treasury"),
+			"the treasury needs the seesaw (the ball, so the drawbridge lever too)")
+	check(nodes_with_script(rooms["ruin_dungeon"], "key_pickup.gd").map(func(k: Node) -> String: return k.key_color) == ["green"],
+			"the green key lies in the dungeon")
+	# The secret wall only leads to the goal, never to a key.
+	check(not nodes_with_script(rooms["ruin_cave"], "secret_wall.gd").is_empty()
+			and nodes_with_script(rooms["ruin_secret_passage"], "key_pickup.gd").is_empty()
+			and nodes_with_script(rooms["ruin_treasury"], "key_pickup.gd").is_empty(),
+			"the cave has the secret wall, behind it lies no key")
+	check(rooms["ruin_cave"].dark and rooms["ruin_cave"].get_node_or_null("Climbables/CaveLadder") != null
+			and rooms["ruin_cave"].get_node("Climbables/CaveLadder").exit_up_room == "ruin_well_shaft",
+			"the cave is dark, the ladder leads up into the well shaft")
 	var cows := 0
 	for id in ruin:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()
 	check(cows == 1, "the castle ruin has exactly one cow (%d)" % cows)
-	check(game_state.BUILDINGS["ruin"].get("dev_only", false) and game_state.menu_buildings().has("ruin"),
-			"the castle ruin is only in the menu of debug builds until it is finished")
+	game_state.fake_release = true
+	check(not game_state.BUILDINGS["ruin"].get("dev_only", false) and game_state.menu_buildings().has("ruin")
+			and not game_state.menu_buildings().has("test"), "the castle ruin is finished: in the menu of release builds too")
+	game_state.fake_release = false
 
 
 func test_palace() -> void:
@@ -3063,6 +3068,20 @@ func test_outdoor(player: CharacterBody2D) -> void:
 			missing.append(kind)
 	check(missing.is_empty(), "every prop picture loads %s" % [missing])
 	check(is_equal_approx(prop_script.draw_size("well").y, 88.0), "props are drawn at game scale (well 88 px high)")
+	check(prop_script.scale_of("lindwurm_coiled") == 0.5 and is_equal_approx(prop_script.draw_size("lindwurm_lying").y, 89.0),
+			"the lindwurm statues are drawn at half size (lying 89 px high)")
+	var spout: Script = load("res://scripts/water_spout.gd")
+	check(spout.outlet("beard", Vector2(60, 75), false) == Vector2(30, 50.5) and spout.outlet("pipe", Vector2(75, 60), true) == Vector2(19, 40),
+			"the water leaves the spout at its mouth, mirrored too")
+	var dashes: Array = spout.dash_offsets(0.37, 100.0)
+	check(not dashes.is_empty() and dashes.all(func(y: float) -> bool: return y >= 0.0 and y < 100.0),
+			"the stream highlights stay on the stream")
+	for kind in spout.OUTLETS:
+		check(ResourceLoader.exists(spout.PATH % kind), "the %s spout picture exists" % kind)
+	var ruin_rooms := load_rooms()
+	check(ruin_rooms["ruin_fountain_yard"].get_node_or_null("Props/Gargoyle") != null
+			and ruin_rooms["ruin_herb_garden"].get_node_or_null("Props/Lindwurm") != null,
+			"a gargoyle spits water in the fountain yard, the lindwurm lies in the herb garden")
 	check(ResourceLoader.exists("res://assets/outdoor/backdrop_day.png"), "the day backdrop exists")
 
 	game_state.reset("beginner")

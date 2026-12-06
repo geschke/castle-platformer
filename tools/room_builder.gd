@@ -54,6 +54,7 @@ const SCENES := {
 	"cow": "res://scenes/cow.tscn",
 	"chair_spot": "res://scenes/chair_spot.tscn",
 	"seesaw": "res://scenes/seesaw.tscn",
+	"spout": "res://scenes/water_spout.tscn",
 	"prop": "res://scenes/prop.tscn",
 }
 ## Object type -> parent node in the room.
@@ -61,7 +62,7 @@ const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
 	"treasure": "Items", "coin": "Items", "lever": "Mechanics", "gate": "Mechanics", "drawbridge": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
 	"fireplace": "Props", "squirrel": "Props", "cow": "Props", "prop": "Props", "chair_spot": "Mechanics",
-	"seesaw": "Mechanics",
+	"seesaw": "Mechanics", "spout": "Props",
 }
 
 
@@ -470,6 +471,10 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			node.direction = side
 			args.erase("direction")
 			node.position = Vector2(c * TILE, (r + 1) * TILE)
+		"spout":
+			# at = the cell of the picture's top left corner.
+			node = _instance("spout", obj["name"])
+			node.position = Vector2(c * TILE, r * TILE)
 		"gate":
 			node = _instance("gate", obj["name"])
 			node.position = Vector2(c * TILE, r * TILE)

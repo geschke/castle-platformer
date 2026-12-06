@@ -1,0 +1,37 @@
+title: Storage Cellar
+building: ruin
+map_cell: 4,1
+number: 18
+tone: dark
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#..........................cc..........#
+#.........................====.........#
+#.............cc.......................#
+#.......cc...====..............cc......#
+#.......##.....................##......#
+#.......##.....................##......#
+########################################
+########################################
+########################################
+door ToWineCellar at=2,19 target=ruin_wine_cellar/from_storage_cellar key=green label="Wine Cellar"
+door ToCellCorridor at=37,19 target=ruin_cell_corridor/from_storage_cellar key=red label="Cell Corridor"
+stairs ToRoofless at=20,19 kind=up target=ruin_roofless_hall/from_storage_cellar label="Roofless Hall"
+spawn from_wine_cellar at=2,19
+spawn from_cell_corridor at=37,19
+spawn from_roofless_hall at=20,19
+enemy StorageSpider1 spider at=11,1 drop=440 wait_top=1.5 wait_bottom=0.7
+enemy StorageSpider2 spider at=29,1 drop=440 wait_top=1.2 wait_bottom=0.9
+enemy StorageWalker1 walker at=28,19 direction=-1

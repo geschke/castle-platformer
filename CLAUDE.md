@@ -207,7 +207,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bilder optional (`assets/props/seesaw_plank_2x.png`, `seesaw_barrel_2x.png`), sonst Platzhalter; der Ball ist ein Platzhalter aus
   `draw_items.py`. Generator: Objektzeile `seesaw` (Drehpunkt an der linken unteren Ecke der Kachel `at`, Absatz ab Spalte `at`+3).
   Erreichbarkeit: Ausgänge auf dem Absatz brauchen den Ball (`seesaw_item()` im Smoke-Test), `check_seesaws()` prüft Boden, bündigen
-  Absatz und die Wand darunter. Burgruine: Ball in der Wachstube (hinter der Zugbrücke), die Wippe kommt mit dem Geheimgang (Auftrag 24).
+  Absatz und die Wand darunter. Burgruine: Ball in der Wachstube (hinter der Zugbrücke), Wippe im Geheimgang vor der Schatzkammer.
   Testraum `test_seesaw` (#99).
 - **Kuh** (Gag, `cow.gd`, `scenes/cow.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`, nichts im Spielstand):
   liegt und kaut (`assets/outdoor/props/cow_<n>_2x.png` mit `DRAW_SCALE` 1/3 wie die Deko, ca. 100×41 px; Bild 0/1 im Takt
@@ -447,24 +447,31 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität (nur das Holz für den Kamin-Gag). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
-- **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; bisher Teil 1 und 2 mit 17 Räumen, #01 bis #17, Skizzen in
-  `tools/rooms/ruin/`): steht mit `dev_only` in `BUILDINGS`, also nur im Debug-Build im Menü, bis der Schatz existiert (Auftrag 24).
+- **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; fertig mit 25 Räumen, #01 bis #25, Skizzen in
+  `tools/rooms/ruin/`, seit 06.12.2026 auch im Release im Menü).
   Bresche `ruin_breach` (Start, Mauer als Fassade mit V-Ausbruch, Schutthaufen davor), Vorplatz `ruin_forecourt` (Graben 8 Kacheln
   Wasser, `Drawbridge` am Hebel `ruin_gatehouse/Lever`, Treppe zur Wachstube auf dem anderen Ufer), Äußerer Hof `ruin_outer_yard`
   (Kuh, Brunnen, Rampe zur Torhausfassade, Treppe hinunter in den Kräutergarten), Kräutergarten `ruin_herb_garden` (Terrassen,
-  Klappstuhl oben), Torhaus `ruin_gatehouse` (Durchgang unten, oben über die Leiter die Windenkammer mit dem Hebel, Schild
+  Klappstuhl oben, Lindwurm-Statue `lindwurm_coiled_left` als Deko), Torhaus `ruin_gatehouse` (Durchgang unten, oben über die Leiter die Windenkammer mit dem Hebel, Schild
   „Drawbridge“, Treppe zum Wehrgang), Wehrgang `ruin_wall_walk` (Zinnen, eingestürzte Lücke über einer Grube, gelber Schlüssel auf
-  dem Turm), Brunnenhof `ruin_fountain_yard` (gelbe Tür zur Ruinenhalle, Treppe zum Bergfried),
-  Wachstube `ruin_guardroom` (Stellplatz `GuardChair` unter einer Nische mit Münzen, Platz für den Medizinball aus Auftrag 23).
+  dem Turm), Brunnenhof `ruin_fountain_yard` (gelbe Tür zur Ruinenhalle, Treppe zum Bergfried,
+  Wasserspeier `Gargoyle`), Wachstube `ruin_guardroom` (Stellplatz `GuardChair` unter einer Nische mit Münzen, Medizinball).
   Teil 2: Ruinenhalle `ruin_roofless_hall` (Außenraum ohne Dach, Fassade mit Fensterlöchern, Holzgalerie mit der Treppe zur Kapelle),
   Rittersaal `ruin_great_hall` (Rampe zum Balkon mit der Treppe ins Archiv, blaue Tür zur Rüstkammer), Kapelle `ruin_chapel` (Empore
   mit Leiter, blauer Schlüssel, Spinne), Archiv `ruin_archive` (Regale, Kuriosität `crumpled_note` mit dem Hinweis auf die Höhlen-
   Geheimwand), Rüstkammer `ruin_armory` (nur die blaue Tür, roter Schlüssel, `armor_stand`), Treppenturm `ruin_stair_tower`
   (Zickzack-Bretter, Seil, grüne Treppe ins Schlafgemach), Schlafgemach `ruin_bedchamber` (Laterne), Bergfried `ruin_keep_lower`
-  und `ruin_keep_upper` (Belohnung: Cola, Hähnchenkeule, Erste-Hilfe-Täschchen; oben Dach mit Zinnen, `outdoor`). Die grüne
-  Treppe bleibt zu, bis der grüne Schlüssel mit Auftrag 24 kommt (der Smoke-Test nimmt ihn mit WARN an). Münzen vor einer Fassade
+  und `ruin_keep_upper` (Belohnung: Cola, Hähnchenkeule, Erste-Hilfe-Täschchen; oben Dach mit Zinnen, `outdoor`). 
+  Teil 3 (Unterwelt, alle `dark`): Vorratskeller `ruin_storage_cellar` (Treppe hinauf in die Ruinenhalle, grüne Tür zum Weinkeller, rote
+  Tür zum Zellengang, zwei Spinnen), Weinkeller `ruin_wine_cellar` (Wasserloch, Cola), Brunnenschacht `ruin_well_shaft` (Leiter durch den
+  Boden in die Höhle, Wasser daneben), Höhle `ruin_cave` (`dark: true`, Leiter von oben auf einen Absatz, Höhlenspinnen, Geheimwand im
+  Osten vor der Nische mit der Tür zum Geheimgang), Geheimgang `ruin_secret_passage` (Wippe vor dem Absatz mit der Tür zur
+  Schatzkammer), Schatzkammer `ruin_treasury` (Schatz auf dem Podest), Zellengang `ruin_cell_corridor` (Zelle hinter einem Gitter am
+  Hebel `CellLever`, Treppe hinunter), Verlies `ruin_dungeon` (grüner Schlüssel auf dem hohen Regal, Witwe). Pflichtweg: Hebel im Torhaus
+  → gelb (Wehrgang) → blau (Kapelle) → rot (Rüstkammer) → grün (Verlies) → Weinkeller → Brunnenschacht → Höhle → Geheimwand →
+  Wippe (Ball aus der Wachstube) → Schatz. Laterne (Schlafgemach) hilft in der Höhle, ist aber keine Pflicht. Münzen vor einer Fassade
   setzt die Objektzeile `coin` (ein `c` im Raster leert die Kachel und stanzt ein Loch in die Fassade).
-  Türen und Treppen zu noch nicht gebauten Räumen kommen erst mit diesen Räumen. **Zugbrücke im Generator:** Objektzeile
+  **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
   Scharnier-Seite (gegenüber der Spitze) als „braucht den Hebel“; ein Hebel gilt als erreicht, sobald sein Raum erreicht ist.
 - **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
@@ -2229,7 +2236,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 (es gilt die `castle`-Playlist), `ambient_courtyard` optional. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
 
 **Neue Gegenstände und Dekoration:**
-- **Wasserspeier (Grafik fertig, 05.12.2026, Ralf hat abgenommen):** `assets/props/water_spout_<beard|lion|pipe>(.png|_2x.png)`, **ohne Wasser** (Wasser animiert das Spiel). Ursprung = obere linke Ecke, das `_2x`-Bild mit Skalierung 0,5. Auslass im `_2x`-Bild: beard (60,101), lion (65,97), pipe (112,80); dort beginnt der Strahl und fällt nach unten (ins Becken oder bis zum Boden, dort Spritzer). Einbau noch offen (Brunnenhof der Burgruine, Auftrag 21, Punkt 4; Wasserfall-Animation und `water_trickle` als Dauerton klären). Rohr und Löwe sind für Wand, Bartmann auch.
+- **Wasserspeier (Grafik fertig, 05.12.2026, Ralf hat abgenommen):** `assets/props/water_spout_<beard|lion|pipe>(.png|_2x.png)`, **ohne Wasser** (Wasser animiert das Spiel). Ursprung = obere linke Ecke, das `_2x`-Bild mit Skalierung 0,5. Auslass im `_2x`-Bild: beard (60,101), lion (65,97), pipe (112,80); dort beginnt der Strahl und fällt nach unten (ins Becken oder bis zum Boden, dort Spritzer). Eingebaut 06.12.2026: `water_spout.gd`/`scenes/water_spout.tscn` (Deko, Ursprung oben links, `kind`, `fall` = Strahl bis zum Boden, `flip`; Strahl, wandernde Lichtstriche und Spritzer im Code, `dash_offsets()`), Generator-Objektzeile `spout`, ein Bartmann im Brunnenhof. Offen: Dauerton `water_trickle`. Rohr und Löwe sind für Wand, Bartmann auch.
 - **Wasserspeier:** feste Dekoration irgendwo im Schloss. Aus dem Maul fließt dauerhaft Wasser und fließt unten wieder ab
   (kleine Animation, evtl. Plätschern als Dauerton). Keine Spielwirkung.
 - **Klobürste:** liegt irgendwo als Kuriosität herum (Gegenstand, kein Nutzen).
@@ -2238,7 +2245,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 - **Kürbis mit Kerze:** Der Kürbis liegt irgendwo, eine Kerze ist ein zweiter Gegenstand. Kerze in den Kürbis gesteckt ergibt eine
   Laterne, die man an einem Ort ablegen kann. **Gegner betreten diesen Ort nicht** (Schutzzone, Gegner drehen vor ihr um).
   Noch offen: Radius, ob sie wieder aufgenommen werden kann, ob die Kerze abbrennt.
-- **Lindwurm-Statue (Grafik fertig, 06.12.2026, Ralf hat sie gesehen und mag sie):** `assets/outdoor/props/lindwurm_<lying|coiled|rearing>(.png|_2x.png)`, dazu `_left`-Varianten (gespiegelt). Ursprung unten Mitte, `_2x` mit Skalierung 0,5; 1x-Größen ca. 167×89, 94×91, 86×103. Einbau offen (Kräutergarten der Burgruine, Auftrag 21: eine Pose, die zum Raum passt, oder zwei). Zu den Beschreibungen unten: der Entwurf ist ein sandgraues, leicht grinsendes Tier mit Flügelstummeln.
+- **Lindwurm-Statue (Grafik fertig, 06.12.2026, Ralf hat sie gesehen und mag sie):** `assets/outdoor/props/lindwurm_<lying|coiled|rearing>(.png|_2x.png)`, dazu `_left`-Varianten (gespiegelt). Ursprung unten Mitte, `_2x` mit Skalierung 0,5; 1x-Größen ca. 167×89, 94×91, 86×103. Eingebaut 06.12.2026 als `prop`-Arten `lindwurm_*` (`prop.scale_of()`: halbe Größe statt 1/3), `lindwurm_coiled_left` im Kräutergarten. Zu den Beschreibungen unten: der Entwurf ist ein sandgraues, leicht grinsendes Tier mit Flügelstummeln.
 - **Lindwurm-Statue:** reine Dekoration in einem Raum, **kein Gegner**. Ein Drache mit Schlangenleib in Stein, wie ein Lindwurm,
   aber bewusst **keine Kopie des Klagenfurter Lindwurms** (der ist zu bekannt und das Denkmal ist ein geschütztes Werk):
   andere Haltung, andere Proportionen, eigene Details (z. B. kürzere Beine, gewundener Schwanz, Flügelstummel). Grafik entsteht
@@ -2335,7 +2342,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 23. **Wippe und Medizinball** (gebaut 06.12.2026 als Rampe, siehe Architektur „Wippe“; Ralf spielt `test_seesaw` an) (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
 
-24. **Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)** (nach 23, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 24“). Keller, Verlies, Brunnenschacht, Höhle, Geheimgang, Schatzkammer mit Schatz; grüner Schlüssel; Erreichbarkeitstest für das ganze Gebäude; `ruin` im Menü freigeben.
+24. **Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)** (gebaut 06.12.2026, siehe Architektur „Burgruine“; Ralf spielt das Gebäude durch) (nach 23, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 24“). Keller, Verlies, Brunnenschacht, Höhle, Geheimgang, Schatzkammer mit Schatz; grüner Schlüssel; Erreichbarkeitstest für das ganze Gebäude; `ruin` im Menü freigeben.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

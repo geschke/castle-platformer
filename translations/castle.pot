@@ -901,6 +901,24 @@ msgstr ""
 msgid "Keep, Upper Floor"
 msgstr ""
 
+msgid "Storage Cellar"
+msgstr ""
+
+msgid "Cell Corridor"
+msgstr ""
+
+msgid "Dungeon"
+msgstr ""
+
+msgid "Well Shaft"
+msgstr ""
+
+msgid "Secret Passage"
+msgstr ""
+
+msgid "Cave"
+msgstr ""
+
 msgid "Keep"
 msgstr ""
 

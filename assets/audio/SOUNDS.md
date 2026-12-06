@@ -75,3 +75,4 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `fire_crackle` ×1: brennender Kamin im Raum (Schleife) (8,0 bis 10,0 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – leises Holzknistern, loopfähig
 - [ ] `cow_moo` ×2: Kuh antwortet kurz oder wird angesprungen (0,5 bis 1,0 s; Kuh-Gag 22.11.2026) – kurzes Muhen, am liebsten Ralfs eigenes
 - [ ] `cow_moo_long` ×1: Kuh antwortet lang (1,5 bis 2,5 s; Kuh-Gag 22.11.2026) – langes, gemütliches Muuuuh
+- [ ] `water_trickle` ×1: Wasserspeier im Raum, leises Plätschern als Schleife (8 bis 10 s; 06.12.2026, noch nicht eingebaut)
