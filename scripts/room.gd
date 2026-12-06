@@ -66,6 +66,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Enemies walk in front of doors and stairs (hand-built test rooms list them before Doors).
+	var enemies := get_node_or_null("Enemies")
+	var doors := get_node_or_null("Doors")
+	if enemies != null and doors != null and enemies.get_index() < doors.get_index():
+		move_child(enemies, doors.get_index())
 	if backdrop != "":
 		_add_backdrop()
 	var tiles := get_node_or_null("Tiles") as TileMapLayer

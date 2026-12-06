@@ -532,6 +532,7 @@ func test_enemies(player: CharacterBody2D) -> void:
 	await main._transition("test_enemies", "from_test_climb", false, false)
 	var enemies: Node = main.room.get_node("Enemies")
 	check(enemies.get_child_count() == 6, "test room: all slots occupied")
+	check(enemies.get_index() > main.room.get_node("Doors").get_index(), "enemies are drawn in front of doors")
 	var phases := {}
 	for enemy in enemies.get_children():
 		phases[snappedf(enemy.phase, 0.01)] = true

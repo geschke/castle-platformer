@@ -64,6 +64,10 @@ direction = "left"
 position = Vector2(592, 352)
 height = 160.0
 
+[node name="GapLadder" parent="Climbables" instance=ExtResource("4")]
+position = Vector2(848, 512)
+height = 128.0
+
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="WalkerRamp" parent="Enemies" instance=ExtResource("6")]
