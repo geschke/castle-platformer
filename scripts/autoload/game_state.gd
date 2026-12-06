@@ -109,6 +109,9 @@ const ITEMS := {
 	# Folding chair puzzle (chair_spot.gd): unfolded for good at a fixed spot, a step up to a ledge.
 	"folding_chair": {"title": "Folding Chair", "text": "Currently a stick. Potentially a chair.", "kind": "tool",
 			"fit": "You unfold the chair. Somebody had to.", "consumed": true},
+	# Seesaw puzzle (seesaw.gd): the ball tips the plank into a slope up to a ledge, for good.
+	"medicine_ball": {"title": "Medicine Ball", "text": "Gym class flashback. Smells like it.", "kind": "tool",
+			"fit": "You heave the ball onto the plank. Physics does the rest.", "consumed": true},
 	# Parts: assemble by themselves once all are found (RECIPES).
 	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
 	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},

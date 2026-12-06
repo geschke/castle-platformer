@@ -88,6 +88,12 @@ target_room = "test_hazards"
 target_spawn = "from_mechanics"
 label = "Hazards"
 
+[node name="ToSeesaw" parent="Doors" instance=ExtResource("3")]
+position = Vector2(160, 640)
+target_room = "test_seesaw"
+target_spawn = "from_mechanics"
+label = "Seesaw"
+
 [node name="ToStomp" parent="Doors" instance=ExtResource("9")]
 position = Vector2(1180, 640)
 kind = "stairs_down"
@@ -107,6 +113,9 @@ position = Vector2(780, 616)
 
 [node name="from_hazards" type="Marker2D" parent="Spawns"]
 position = Vector2(80, 640)
+
+[node name="from_seesaw" type="Marker2D" parent="Spawns"]
+position = Vector2(160, 640)
 
 [node name="from_stomp" type="Marker2D" parent="Spawns"]
 position = Vector2(1180, 640)

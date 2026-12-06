@@ -40,6 +40,7 @@ const SOUNDS := {
 	"fire_burst": ["noise", 0, 0, 0.7],
 	"treasure_get": ["beeps", 523, 1046, 3.0],
 	"chair_unfold": ["steps", 700, 400, 0.4],
+	"seesaw_tip": ["steps", 300, 120, 0.7],
 }
 
 

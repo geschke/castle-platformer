@@ -546,11 +546,25 @@ def crumpled_note(a):
         a.paint(a.strip(wave, 1.3, True), mat((60, 52, 70)), 0.9, clip=paper)
 
 
+def medicine_ball(a):
+    """Tool (castle ruin, seesaw puzzle): the ugly brown gym-class medicine ball. Matte, stained, worn seams, a dent.
+    Placeholder until the drawing from the web app arrives."""
+    ball = a.circle((32, 34), 22)
+    a.add(ball, mat((122, 84, 52)))
+    for c, r in (((24, 40), 5), ((40, 26), 4), ((38, 46), 3.5)):                                    # stains
+        a.paint(a.ellipse(c, (r, r * 0.7), 20), mat((92, 62, 40)), 0.55, clip=ball)
+    for pts in (((11, 30), (32, 38), (53, 30)), ((26, 13), (30, 34), (24, 55))):                     # coarse seams
+        a.paint(a.strip(pts, 1.6, False), mat((70, 46, 30)), 0.9, clip=ball)
+        a.paint(a.strip([(x + 0.8, y - 0.8) for x, y in pts], 0.6, False), mat((170, 130, 90)), 0.6, clip=ball)
+    a.paint(a.ellipse((44, 40), (5, 3.2), -30), mat((86, 58, 38)), 0.8, clip=ball)                   # dent
+    a.paint(a.ellipse((43, 39), (4, 2), -30), mat((150, 110, 74)), 0.5, clip=ball)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
                                  pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair,
-                                 crumpled_note)}
+                                 crumpled_note, medicine_ball)}
 
 
 def main(out_dir, ids):

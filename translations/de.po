@@ -828,6 +828,23 @@ msgstr "Du klappst den Stuhl auf. Einer muss es ja tun."
 msgid "E: Unfold chair"
 msgstr "E: Stuhl aufstellen"
 
+# --- Wippe (seesaw.gd) ---
+
+msgid "Medicine Ball"
+msgstr "Medizinball"
+
+msgid "Gym class flashback. Smells like it."
+msgstr "Turnstunden-Rückblende. Riecht auch so."
+
+msgid "You heave the ball onto the plank. Physics does the rest."
+msgstr "Du wuchtest den Ball aufs Brett. Den Rest erledigt die Physik."
+
+msgid "E: Place medicine ball"
+msgstr "E: Medizinball ablegen"
+
+msgid "Too light. Needs something heavy."
+msgstr "Zu leicht. Da muss was Schweres drauf."
+
 # Castle ruin (building 2)
 msgid "Castle Ruin"
 msgstr "Burgruine"

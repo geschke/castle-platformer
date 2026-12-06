@@ -197,6 +197,18 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Ebene 1): von unten durchspringbar, oben trittfest, seitlich kein Hindernis. Absatz dazu 120 bis 140 px über dem Stellplatz (Sprung
   ca. 108 px, mit Stuhl ca. 148). Jeder Stellplatz braucht einen eigenen Stuhl (prüft der Smoke-Test). Generator: Objektzeile
   `chair_spot`. Stadtschloss: Stuhl in der Abstellkammer, Stellplatz in der Bibliothek.
+- **Wippe** (`seesaw.gd`, `scenes/seesaw.tscn`, Area2D, Ursprung = Boden unter dem Drehpunkt, `direction` = Seite des Absatzes, Knoten
+  unter `Mechanics`; Entscheidung Ralf 06.12.2026): Brett auf einem stehenden Fass (`PIVOT_HEIGHT` 64). In Ruhe liegt das Ende am Absatz
+  am Boden, das andere ragt `RISE` (128 px) hoch, ohne Kollision (nur Bild). Mit dem Medizinball (`medicine_ball`, Werkzeug, verbraucht)
+  Hinweis „E: Place medicine ball“; E ruft `GameState.use_item()` (Stelle in `fitted`), Sprechblase mit dem `fit`-Text, Ton `seesaw_tip`,
+  das Brett kippt in `TIP_TIME` 0,8 s (`plank_angle()`) und bleibt: eine Schräge (`polygon()`, Ebene 1 wie die Rampe, ca. 34 Grad,
+  `RUN` 192 px) vom Boden bis bündig an die Absatzkante, der Ball liegt am unteren Ende. Steht Arnold dort, wo das Brett herunterkommt,
+  steht er danach darauf (`_lift_player()`). Ohne Ball sagt Arnold „Too light. Needs something heavy.“ Nach dem Laden sofort gekippt.
+  Bilder optional (`assets/props/seesaw_plank_2x.png`, `seesaw_barrel_2x.png`), sonst Platzhalter; der Ball ist ein Platzhalter aus
+  `draw_items.py`. Generator: Objektzeile `seesaw` (Drehpunkt an der linken unteren Ecke der Kachel `at`, Absatz ab Spalte `at`+3).
+  Erreichbarkeit: Ausgänge auf dem Absatz brauchen den Ball (`seesaw_item()` im Smoke-Test), `check_seesaws()` prüft Boden, bündigen
+  Absatz und die Wand darunter. Burgruine: Ball in der Wachstube (hinter der Zugbrücke), die Wippe kommt mit dem Geheimgang (Auftrag 24).
+  Testraum `test_seesaw` (#99).
 - **Kuh** (Gag, `cow.gd`, `scenes/cow.tscn`, Area2D, Ursprung Füße, **nicht** in der Gruppe `enemy`, nichts im Spielstand):
   liegt und kaut (`assets/outdoor/props/cow_<n>_2x.png` mit `DRAW_SCALE` 1/3 wie die Deko, ca. 100×41 px; Bild 0/1 im Takt
   `CHEW_TIME`, ab und zu Ohr (2) oder Schwanz (3), eigener Zufall), `facing` spiegelt. E im Bereich (Kuh plus `TALK_MARGIN`,
@@ -387,7 +399,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Derzeit nutzt keine Tür das. **Keine Wege zwischen Gebäuden** (Entscheidung Ralf 17.11.2026): jedes Gebäude ist ein
   eigenes Spiel, auch die Testräume erreicht man nur über die Gebäude-Wahl.
 - Testräume `test_climb`, `test_climb_upper`, `test_hazards`, `test_enemies`, `test_stomp`, `test_mechanics`,
-  `test_ramp`, `test_hearth` und `test_courtyard` (Greybox bis auf den Hof, Gebäude `test`, Nummern 90 bis 98; `test_ramp` über die Tür „Ramp“ links in
+  `test_ramp`, `test_hearth`, `test_courtyard` und `test_seesaw` (Greybox bis auf Hof und Wippe, Gebäude `test`, Nummern 90 bis 99; `test_seesaw` über die Tür „Seesaw“ in `test_mechanics`; `test_ramp` über die Tür „Ramp“ links in
   `test_climb_upper`, `test_hearth` über die Tür „Fireplace“ rechts in `test_ramp`, der Muster-Hof `test_courtyard` über die
   Tür „Courtyard“ in `test_hearth`), nur erreichbar über die Gebäude-Wahl „Test Rooms“ (nur Debug-Build),
   Start in `test_climb_upper` (#91, Spawn `start`). Von dort
@@ -2161,7 +2173,7 @@ zu sehen), aber so eingeplant.
 2. **Mechanik:** Hebel `Lever` im Torhaus, **Zugbrücke** `Drawbridge` im Vorplatz mit `lever="ruin_gatehouse/Lever"` (Hebel in einem anderen Raum, siehe Architektur „Hebel“; **nicht** `one_way`). Wasser (`water`) unter der Brücke als Graben. Gelber Schlüssel im Wehrgang.
    Medizinball (`medicine_ball`, noch ohne Funktion, Gegenstand siehe Auftrag 23) und `chair_spot` in der Wachstube, Klappstuhl (`folding_chair`) im Kräutergarten. **Das Gegenstandsbild und die Funktion des Medizinballs kommen in Auftrag 23**: bis dahin den Ball **weglassen** (nicht als Platzhalter einbauen) und die Stelle im Plan notieren.
 3. **Gegner und Münzen** wie im Stadtschloss (Läufer, Flieger, vereinzelt Spinne), die Kuh im Äußeren Hof, **keine Gegner im Startraum** außer einem harmlosen Läufer weit vom Spawn.
-4. **Deko ohne Grafik weglassen:** Lindwurm-Statue und Wasserspeier bekommen **später** ihr Bild (Ralf und Claude in der Web-App); der Raum funktioniert auch ohne. Vorhandene Props (Brunnen, Baum, Busch, Gras, Holzstapel, Rüstung) verwenden.
+4. **Deko:** Die **Wasserspeier-Bilder liegen vor** (`assets/props/water_spout_*`, siehe „Ideen für später“); ein Speier im Brunnenhof (der Bartmann) ist erlaubt, wenn Bro das Wasser einfach animieren kann (sonst später). Die **Lindwurm-Statue** bekommt **später** ihr Bild (Gemini, Prompt in `tools/art/gemini_prompts_lindwurm.md`); der Raum funktioniert auch ohne. Vorhandene Props (Brunnen, Baum, Busch, Gras, Holzstapel, Rüstung) verwenden.
 5. **Gebäude-Eintrag** und Menü-Sichtbarkeit wie in „Prüfung“ Punkt 4, Raumzahl im Menü (zunächst 8), Karte und Speichern (pro Gebäude) wie gehabt.
 6. Smoke-Test und Unit-Tests grün, Raum-Screenshots (Bresche, Vorplatz mit hochgeklappter und heruntergelassener Brücke, Torhaus mit Hebel, Wehrgang) für Ralf. Ein eigener Commit auf Englisch.
 
@@ -2217,6 +2229,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 (es gilt die `castle`-Playlist), `ambient_courtyard` optional. Vorschlag: erst ein Raum als Muster, dann Ralf zeigen.
 
 **Neue Gegenstände und Dekoration:**
+- **Wasserspeier (Grafik fertig, 05.12.2026, Ralf hat abgenommen):** `assets/props/water_spout_<beard|lion|pipe>(.png|_2x.png)`, **ohne Wasser** (Wasser animiert das Spiel). Ursprung = obere linke Ecke, das `_2x`-Bild mit Skalierung 0,5. Auslass im `_2x`-Bild: beard (60,101), lion (65,97), pipe (112,80); dort beginnt der Strahl und fällt nach unten (ins Becken oder bis zum Boden, dort Spritzer). Einbau noch offen (Brunnenhof der Burgruine, Auftrag 21, Punkt 4; Wasserfall-Animation und `water_trickle` als Dauerton klären). Rohr und Löwe sind für Wand, Bartmann auch.
 - **Wasserspeier:** feste Dekoration irgendwo im Schloss. Aus dem Maul fließt dauerhaft Wasser und fließt unten wieder ab
   (kleine Animation, evtl. Plätschern als Dauerton). Keine Spielwirkung.
 - **Klobürste:** liegt irgendwo als Kuriosität herum (Gegenstand, kein Nutzen).
@@ -2225,6 +2238,7 @@ Brunnen). Technisch zu klären, bevor gebaut wird: eigener Tile-Satz für außen
 - **Kürbis mit Kerze:** Der Kürbis liegt irgendwo, eine Kerze ist ein zweiter Gegenstand. Kerze in den Kürbis gesteckt ergibt eine
   Laterne, die man an einem Ort ablegen kann. **Gegner betreten diesen Ort nicht** (Schutzzone, Gegner drehen vor ihr um).
   Noch offen: Radius, ob sie wieder aufgenommen werden kann, ob die Kerze abbrennt.
+- **Lindwurm-Statue (Grafik fertig, 06.12.2026, Ralf hat sie gesehen und mag sie):** `assets/outdoor/props/lindwurm_<lying|coiled|rearing>(.png|_2x.png)`, dazu `_left`-Varianten (gespiegelt). Ursprung unten Mitte, `_2x` mit Skalierung 0,5; 1x-Größen ca. 167×89, 94×91, 86×103. Einbau offen (Kräutergarten der Burgruine, Auftrag 21: eine Pose, die zum Raum passt, oder zwei). Zu den Beschreibungen unten: der Entwurf ist ein sandgraues, leicht grinsendes Tier mit Flügelstummeln.
 - **Lindwurm-Statue:** reine Dekoration in einem Raum, **kein Gegner**. Ein Drache mit Schlangenleib in Stein, wie ein Lindwurm,
   aber bewusst **keine Kopie des Klagenfurter Lindwurms** (der ist zu bekannt und das Denkmal ist ein geschütztes Werk):
   andere Haltung, andere Proportionen, eigene Details (z. B. kürzere Beine, gewundener Schwanz, Flügelstummel). Grafik entsteht
@@ -2319,7 +2333,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 22. **Burgruine, Teil 2: Hauptburg (9 Räume)** (gebaut 05.12.2026, siehe Architektur „Burgruine“; Ralf spielt an) (nach 21, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 22“). Ruinenhalle, Rittersaal, Kapelle, Archiv, Rüstkammer, Schlafgemach, Treppenturm, Bergfried (unten und oben); blauer und roter Schlüssel, Laterne.
 
-23. **Wippe und Medizinball** (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
+23. **Wippe und Medizinball** (gebaut 06.12.2026 als Rampe, siehe Architektur „Wippe“; Ralf spielt `test_seesaw` an) (nach 22, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 23“). Neuer Baustein nach dem Klappstuhl-Muster. **Zuerst Ralf die Lösung vorschlagen, dann bauen.** Bilder für Wippe und Ball kommen von Ralf und Claude (Web-App), bis dahin Platzhalter.
 
 24. **Burgruine, Teil 3: Unterwelt und Abschluss (8 Räume)** (nach 23, Abschnitt „Gebäude 2: Burgruine“, „Auftrag 24“). Keller, Verlies, Brunnenschacht, Höhle, Geheimgang, Schatzkammer mit Schatz; grüner Schlüssel; Erreichbarkeitstest für das ganze Gebäude; `ruin` im Menü freigeben.
 

@@ -53,6 +53,7 @@ const SCENES := {
 	"squirrel": "res://scenes/squirrel.tscn",
 	"cow": "res://scenes/cow.tscn",
 	"chair_spot": "res://scenes/chair_spot.tscn",
+	"seesaw": "res://scenes/seesaw.tscn",
 	"prop": "res://scenes/prop.tscn",
 }
 ## Object type -> parent node in the room.
@@ -60,6 +61,7 @@ const PARENTS := {
 	"door": "Doors", "stairs": "Doors", "key": "Items", "item": "Items", "armor": "Items",
 	"treasure": "Items", "coin": "Items", "lever": "Mechanics", "gate": "Mechanics", "drawbridge": "Mechanics", "enemy": "Enemies", "ramp": "Ramps",
 	"fireplace": "Props", "squirrel": "Props", "cow": "Props", "prop": "Props", "chair_spot": "Mechanics",
+	"seesaw": "Mechanics",
 }
 
 
@@ -459,6 +461,15 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 		"lever", "fireplace", "squirrel", "cow", "prop", "chair_spot":
 			node = _instance(obj["type"], obj["name"])
 			node.position = _feet(c, r)
+		"seesaw":
+			# at = the cell whose lower left corner is the pivot (floor under the barrel).
+			node = _instance("seesaw", obj["name"])
+			var side: String = args.get("direction", "right")
+			if not side in ["right", "left"]:
+				return "seesaw direction must be right or left"
+			node.direction = side
+			args.erase("direction")
+			node.position = Vector2(c * TILE, (r + 1) * TILE)
 		"gate":
 			node = _instance("gate", obj["name"])
 			node.position = Vector2(c * TILE, r * TILE)

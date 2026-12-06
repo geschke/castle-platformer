@@ -826,6 +826,23 @@ msgstr ""
 msgid "E: Unfold chair"
 msgstr ""
 
+# --- Wippe (seesaw.gd) ---
+
+msgid "Medicine Ball"
+msgstr ""
+
+msgid "Gym class flashback. Smells like it."
+msgstr ""
+
+msgid "You heave the ball onto the plank. Physics does the rest."
+msgstr ""
+
+msgid "E: Place medicine ball"
+msgstr ""
+
+msgid "Too light. Needs something heavy."
+msgstr ""
+
 # Castle ruin (building 2)
 msgid "Castle Ruin"
 msgstr ""

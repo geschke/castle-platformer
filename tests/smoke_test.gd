@@ -1275,7 +1275,7 @@ func test_map(_player: CharacterBody2D) -> void:
 	check(twice["stubs"] == [["a", "b"]], "two doors into the same room give one stub")
 	var doors_to_hazards := 0
 	for item in map.read_room("test_mechanics")["sketch"]:
-		if item["t"] == "door":
+		if item["t"] == "door" and item["id"] == "test_mechanics/ToHazards":
 			doors_to_hazards += 1
 	check(doors_to_hazards == 1, "test_mechanics has only one door back to test_hazards")
 
@@ -1751,7 +1751,8 @@ func on_ladder(room: Node, point: Vector2) -> bool:
 func room_exits(room: Node) -> Array:
 	var out := []
 	for d in nodes_with_script(room, "door.gd"):
-		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": d.required_item,
+		var item: String = d.required_item if d.required_item != "" else seesaw_item(room, room_pos(d, room))
+		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": item,
 				"lever": bridge_lever(room, room_pos(d, room).x)})
 	for c in nodes_with_script(room, "climbable.gd"):
 		for dir in ["up", "down"]:
@@ -1759,6 +1760,17 @@ func room_exits(room: Node) -> Array:
 				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir),
 						"key": "", "item": "", "lever": bridge_lever(room, room_pos(c, room).x)})
 	return out
+
+
+## "medicine_ball" if an exit at pos stands on the ledge of a seesaw (beyond its high end, at
+## ledge height or above), else "".
+func seesaw_item(room: Node, pos: Vector2) -> String:
+	for s in nodes_with_script(room, "seesaw.gd"):
+		var o := room_pos(s, room)
+		var d := 1.0 if s.direction == "right" else -1.0
+		if (pos.x - o.x) * d >= s.RUN / 2.0 and pos.y <= o.y - s.RISE + 8.0:
+			return s.ITEM
+	return ""
 
 
 ## The lever an exit at x needs because it lies behind a drawbridge, or "".
@@ -1838,6 +1850,37 @@ func check_chair_spots(rooms: Dictionary, ids: Array, reach: Array, label: Strin
 	check(spots >= 1 and chairs == spots, "the %s has a chair spot and one chair per spot (%d / %d)" % [label, spots, chairs])
 
 
+## Seesaw: the ball lies in a reachable room, the plank ends on the floor and flush with a ledge
+## RISE px up that is above Arnold's jump, with a wall below it (no lower step).
+func check_seesaws(rooms: Dictionary, ids: Array, reach: Array, label: String) -> void:
+	var player_script: Script = load("res://scripts/player.gd")
+	var jump_height: float = player_script.JUMP_VELOCITY * player_script.JUMP_VELOCITY / (2.0 * player_script.GRAVITY)
+	var seesaws := 0
+	var balls := 0
+	for id in ids:
+		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+			if pickup.item_id == "medicine_ball":
+				balls += 1
+				check(reach.has(id), "the medicine ball in %s can be reached" % id)
+		for s in nodes_with_script(rooms[id], "seesaw.gd"):
+			seesaws += 1
+			var o := room_pos(s, rooms[id])
+			var d := 1.0 if s.direction == "right" else -1.0
+			var h: float = s.RUN / 2.0
+			check(solid_at(rooms[id], o + Vector2(-h * d, 2)) and solid_at(rooms[id], o + Vector2(0, 2))
+					and not solid_at(rooms[id], o + Vector2(-h * d, -2)), "%s/%s: the plank rests on the floor" % [id, s.name])
+			var top := o + Vector2((h + 16.0) * d, -s.RISE)
+			check(solid_at(rooms[id], top + Vector2(0, 2)) and not solid_at(rooms[id], top - Vector2(0, 2))
+					and not solid_at(rooms[id], o + Vector2((h - 2.0) * d, -s.RISE - 2)),
+					"%s/%s: the high end lies flush with a ledge %d px up" % [id, s.name, s.RISE])
+			var wall := true
+			for y in range(8, int(s.RISE), 16):
+				wall = wall and solid_at(rooms[id], o + Vector2((h + 4.0) * d, -y))
+			check(wall and s.RISE > jump_height + 4.0, "%s/%s: below the ledge a wall, too high to jump (%d > %d)"
+					% [id, s.name, s.RISE, jump_height])
+	check(balls >= seesaws, "the %s has a medicine ball for every seesaw (%d / %d)" % [label, balls, seesaws])
+
+
 ## Castle ruin (built in parts, tasks 21 to 24): what exists so far must hang together.
 func test_ruin(rooms: Dictionary) -> void:
 	print("== Castle ruin: rooms and reachability")
@@ -1900,6 +1943,9 @@ func test_ruin(rooms: Dictionary) -> void:
 			"blue key in the chapel, red key in the armory")
 	check(room_exits(rooms["ruin_armory"]).size() == 1, "the armory has only the blue door")
 	check_chair_spots(rooms, ruin, reach, "castle ruin")
+	check_seesaws(rooms, ruin, reach, "castle ruin")
+	check(found.get("medicine_ball") == "ruin_guardroom" and not no_lever.has("ruin_guardroom"),
+			"the medicine ball lies in the guardroom, behind the drawbridge")
 	var cows := 0
 	for id in ruin:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()
@@ -2098,6 +2144,7 @@ func test_palace() -> void:
 			and counts.get("ladder", 0) >= 2 and counts.get("rope", 0) >= 1,
 			"secret wall, spider, walkers, ladders and a rope are in it %s" % [counts])
 	test_ruin(rooms)
+	check_seesaws(rooms, ["test_seesaw"], ["test_seesaw"], "seesaw test room")
 	free_rooms(rooms)
 
 	print("== Room builder")
@@ -2910,6 +2957,100 @@ func test_chair(player: CharacterBody2D) -> void:
 			reached = reached or (absf(player.global_position.y - shelf_y) < 2.0 and player.is_on_floor())
 		check(reached == with_chair, "the shelf in the library %s" % ("is reached from the chair" if with_chair
 				else "cannot be reached without the chair"))
+
+
+func test_seesaw(player: CharacterBody2D) -> void:
+	print("== Seesaw and medicine ball")
+	var s_script: Script = load("res://scripts/seesaw.gd")
+	check(s_script.action(false, true) == "place" and s_script.action(false, false) == "too_light"
+			and s_script.action(true, true) == "" and s_script.action(true, false) == "",
+			"E places a carried ball on an untipped seesaw, without a ball Arnold comments, tipped nothing")
+	var a := atan2(s_script.RISE, s_script.RUN)
+	check(is_equal_approx(s_script.plank_angle(-1.0, 1.0), a) and is_equal_approx(s_script.plank_angle(s_script.TIP_TIME, 1.0), -a)
+			and is_equal_approx(s_script.plank_angle(9.0, -1.0), a) and absf(s_script.plank_angle(s_script.TIP_TIME * 0.5, 1.0)) < a,
+			"the plank tips from far end up to ledge end up (ledge right and left)")
+	var poly: PackedVector2Array = s_script.polygon(1.0)
+	check(poly[1] == Vector2(s_script.RUN / 2.0, -s_script.RISE) and is_equal_approx(poly[0].y, 0.0)
+			and is_equal_approx(s_script.surface_height(-s_script.RUN / 2.0, 1.0), 0.0)
+			and is_equal_approx(s_script.surface_height(s_script.RUN / 2.0, 1.0), s_script.RISE)
+			and is_equal_approx(s_script.surface_height(-s_script.RUN / 2.0, -1.0), s_script.RISE)
+			and s_script.surface_height(s_script.RUN, 1.0) < 0.0, "the slope runs from the floor up to the ledge")
+	check(rad_to_deg(a) < player.FLOOR_MAX_ANGLE_DEG, "Arnold can walk the tipped plank (%d degrees)" % rad_to_deg(a))
+	check(game_state.ITEMS["medicine_ball"]["kind"] == "tool" and game_state.ITEMS["medicine_ball"].get("consumed", false),
+			"the medicine ball is a tool that is used up")
+
+	game_state.reset("beginner")
+	await main._transition("test_seesaw", "from_mechanics", false, false)
+	await frames(3)
+	var seesaw: Node = main.room.get_node("Mechanics/Seesaw")
+	var o: Vector2 = seesaw.global_position
+	var ledge_y: float = o.y - s_script.RISE
+	var hints := []
+	var on_hint := func(text: String) -> void: hints.append(text)
+	game_state.hint_changed.connect(on_hint)
+	# Without the plank tipped, the ledge is out of reach: best try with a run-up from the floor
+	# and from the raised far end of the plank (it has no collision, Arnold falls through).
+	var reached := false
+	for start in [o + Vector2(40, 0), o + Vector2(64, 0), o + Vector2(-80, 0)]:
+		await place(player, start)
+		Input.action_press("move_right")
+		await frames(2)
+		Input.action_press("jump")
+		await frames(50)
+		Input.action_release("jump")
+		await frames(30)
+		Input.action_release("move_right")
+		await frames(5)
+		reached = reached or player.global_position.y < ledge_y + 2.0
+	check(not reached, "without the ball the ledge cannot be reached")
+	await place(player, o + Vector2(-s_script.RUN / 2.0, -s_script.RISE - 40.0))
+	await frames(30)
+	check(absf(player.global_position.y - o.y) < 1.0, "the raised end of the plank carries nothing")
+	check(not hints.has("E: Place medicine ball"), "no hint without the ball")
+	seesaw.place_ball()
+	check(not seesaw.is_tipped() and player.get_node_or_null("Bubble") != null
+			and player.get_node("Bubble").text == "Too light. Needs something heavy.", "without the ball Arnold says it is too light")
+	await place(player, o + Vector2(-300, 0))
+	game_state.add_item("medicine_ball")
+	hints.clear()
+	await place(player, o + Vector2(-s_script.RUN / 2.0 + 20.0, 0))
+	check(hints.has("E: Place medicine ball"), "with the ball in the bag the seesaw says E: Place medicine ball")
+	seesaw.place_ball()
+	check(seesaw.is_tipped() and not game_state.has_item("medicine_ball") and game_state.is_fitted("test_seesaw/Seesaw"),
+			"placing the ball uses it up and remembers the seesaw")
+	check(player.get_node("Bubble").text == "You heave the ball onto the plank. Physics does the rest.", "Arnold comments on it")
+	hints.clear()
+	seesaw.place_ball()
+	check(hints.is_empty() and player.get_node("Bubble").text != "Too light. Needs something heavy.", "a second E does nothing")
+	await frames(int(s_script.TIP_TIME * 60.0) + 10)
+	check(player.global_position.y <= o.y + 1.0 and player.global_position.y > ledge_y,
+			"Arnold standing where the plank came down is on top of it, not inside (%d)" % player.global_position.y)
+	game_state.hint_changed.disconnect(on_hint)
+	# Walk up the plank onto the ledge, no jump.
+	await place(player, o + Vector2(-s_script.RUN / 2.0 - 60.0, 0))
+	Input.action_press("move_right")
+	await frames(150)
+	Input.action_release("move_right")
+	await frames(10)
+	check(absf(player.global_position.y - ledge_y) < 2.0 and player.global_position.x > o.x + s_script.RUN / 2.0
+			and player.is_on_floor(), "Arnold walks up the tipped plank onto the ledge (%s)" % player.global_position)
+	# And back down without a landing.
+	Input.action_press("move_left")
+	await frames(150)
+	Input.action_release("move_left")
+	await frames(10)
+	check(absf(player.global_position.y - o.y) < 2.0 and player.is_on_floor(), "and back down to the floor")
+	var data: Dictionary = game_state.to_dict()
+	game_state.reset("beginner")
+	game_state.from_dict(data)
+	await main._transition("test_seesaw", "from_mechanics", false, false)
+	await frames(3)
+	var again: Node = main.room.get_node("Mechanics/Seesaw")
+	await place(player, again.global_position + Vector2(s_script.RUN / 4.0, -s_script.RISE))
+	await frames(30)
+	# On a slope the box rests on its lower corner: up to half its width * slope higher.
+	check(again.is_tipped() and absf(player.global_position.y - (o.y - s_script.RISE * 0.75)) < 12.0,
+			"after loading the plank lies tipped right away and carries Arnold (%d)" % player.global_position.y)
 
 
 func test_outdoor(player: CharacterBody2D) -> void:
@@ -3781,6 +3922,7 @@ func _run() -> void:
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_chair(player)
+	await test_seesaw(player)
 	await test_squirrel(player)
 	await test_cow(player)
 	await test_outdoor(player)
