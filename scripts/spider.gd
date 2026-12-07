@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	_update_body()
 	for b in _body.get_overlapping_bodies():
 		if b.is_in_group("player"):
-			b.hit_by_enemy(true)  # a spider breaks the armor completely
+			b.hit_by_enemy(true, _body.global_position.x)  # a spider breaks the armor completely
 
 
 func _update_body() -> void:

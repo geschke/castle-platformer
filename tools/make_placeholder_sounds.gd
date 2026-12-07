@@ -17,6 +17,7 @@ const SOUNDS := {
 	"arnold_fall_hurt": ["tone", 260, 90, 1.2],
 	"arnold_get_up": ["tone", 140, 220, 0.5],
 	"arnold_hit": ["tone", 520, 380, 0.25],
+	"arnold_bump": ["tone", 330, 300, 0.15],
 	"land_soft": ["noise", 0, 0, 0.12],
 	"land_heavy": ["noise", 0, 0, 0.35],
 	"ladder_step": ["steps", 900, 900, 0.12],

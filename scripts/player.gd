@@ -22,6 +22,12 @@ const KNOCKDOWN_GRACE_TIME := 0.5   # after getting up from a knockdown: enemies
 const STOMP_TOLERANCE := 4.0        # feet may be this far below an enemy's BOTTOM and it still counts as a stomp
 const STOMP_GRACE_TIME := 0.1       # "falling" still counts this long after the fall ended (landing next to an enemy)
 const STOMP_BOUNCE := -380.0        # bounce after jumping on an enemy (holding Space: a full jump)
+# Friendly enemies (modes with enemies_hurt = false): a touch only bumps Arnold back.
+const BUMP_TIME := 0.25             # seconds Arnold is pushed away from the enemy
+const BUMP_SPEED := 140.0           # px/s of the push (about 35 px)
+const BUMP_COOLDOWN := 1.2          # no further bump, line or sound for this long
+const BUMP_LOOKAHEAD := 35.0        # px: only pushed when there is safe ground this far away
+const BUMP_LINES := ["Oops!", "Whoops. Sorry!", "Excuse me!", "Pardon!", "Wrong delivery?"]
 
 const CLIMB_SPEED := 140.0
 const ROPE_GRAB_DISTANCE := 14.0    # horizontal distance player <-> rope at which the player grabs
@@ -64,6 +70,10 @@ var _falling: float = 0.0            # > 0: falling now or a moment ago (stompin
 var _knockdown: float = -1.0         # time since being knocked down, -1 = standing
 var _knockdown_stays_down: bool = false  # game over: no getting up
 var _horn_cooldown: float = 0.0
+var _bump: float = 0.0               # > 0: being pushed away from a friendly enemy
+var _bump_dir: float = 0.0
+var _bump_cooldown: float = 0.0
+var _bump_line: int = -1             # last line said, the next one follows in turn
 var _bubble: Label
 var _climb_sound_distance: float = 0.0  # px climbed since the last rung/rope sound
 
@@ -150,6 +160,7 @@ func reset_motion() -> void:
 	_airborne = false
 	_invulnerable = ENTRY_GRACE_TIME
 	_knockdown = -1.0  # never arrive lying in a new room
+	_bump = 0.0
 	# The new room's areas report the player only after the next physics step,
 	# so look for a ladder for a few frames before gravity takes over.
 	_arrival_frames = 3
@@ -166,12 +177,64 @@ func is_invulnerable() -> bool:
 
 ## Called by enemies on contact. Costs a life or armor (via main) unless protected.
 ## heavy (spider): breaks the armor completely, otherwise it only wears it down.
-func hit_by_enemy(heavy: bool = false) -> void:
-	if not controls_enabled or is_invulnerable():
+## from_x: where the enemy is (NAN = unknown). In a mode with friendly enemies the touch
+## only bumps Arnold away from it.
+func hit_by_enemy(heavy: bool = false, from_x: float = NAN) -> void:
+	if not controls_enabled:
+		return
+	if not GameState.enemies_hurt():
+		_bumped(from_x)
+		return
+	if is_invulnerable():
 		return
 	_invulnerable = HIT_INVULNERABLE_TIME
 	AudioManager.play_sfx("arnold_hit")
 	GameState.player_hurt.emit(false, "heavy_enemy" if heavy else "enemy")
+
+
+## The lines Arnold says when he bumps into a friendly enemy (English keys, see de.po).
+static func bump_lines() -> Array:
+	return BUMP_LINES
+
+
+## Pure: which way a bump pushes. Away from the enemy; unknown or right on top: backwards.
+static func bump_direction(x: float, from_x: float, look: int) -> float:
+	if is_nan(from_x) or is_equal_approx(x, from_x):
+		return float(-look)
+	return signf(x - from_x)
+
+
+func is_bumped() -> bool:
+	return _bump > 0.0
+
+
+## Friendly enemy touched: a line in turn, a soft sound, and a small push away from it,
+## but never off a ledge or into a hazard and never off a ladder or rope.
+func _bumped(from_x: float) -> void:
+	if _bump_cooldown > 0.0:
+		return
+	_bump_cooldown = BUMP_COOLDOWN
+	_bump_line = (_bump_line + 1) % BUMP_LINES.size()
+	say(tr(BUMP_LINES[_bump_line]))
+	AudioManager.play_sfx("arnold_bump")
+	var dir := bump_direction(global_position.x, from_x, facing)
+	if _state == State.NORMAL and _safe_to_push(dir):
+		_bump = BUMP_TIME
+		_bump_dir = dir
+
+
+## Is there ground and no hazard BUMP_LOOKAHEAD px away in this direction?
+func _safe_to_push(dir: float) -> bool:
+	var target := global_position + Vector2(dir * BUMP_LOOKAHEAD, 0.0)
+	# Deep enough for a 45 degree ramp going down (and a small step), never a real drop.
+	var query := PhysicsRayQueryParameters2D.create(target + Vector2(0, -8), target + Vector2(0, BUMP_LOOKAHEAD + 16.0), 1)
+	query.exclude = [get_rid()]
+	if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		return false
+	for hazard in get_tree().get_nodes_in_group("hazard"):
+		if Rect2(hazard.global_position, hazard.size).has_point(target + Vector2(0, 4)):
+			return false
+	return true
 
 
 ## Fall damage that cost a life: Arnold falls on his back, lies there and gets up again
@@ -215,7 +278,7 @@ func is_stomping(bottom_y: float) -> bool:
 ## Contact with a DEFEATABLE enemy whose bottom edge is at bottom_y.
 ## Stomping defeats it (returns true, Arnold bounces off), any other touch is a normal
 ## enemy hit. Stomping works during the protection time too.
-func touch_enemy(bottom_y: float) -> bool:
+func touch_enemy(bottom_y: float, from_x: float = NAN) -> bool:
 	if not controls_enabled:
 		return false
 	if _state == State.NORMAL and is_stomp(_falling > 0.0, global_position.y, bottom_y):
@@ -227,7 +290,7 @@ func touch_enemy(bottom_y: float) -> bool:
 		_coyote = 0.0
 		_jump_buffer = 0.0
 		return true
-	hit_by_enemy()
+	hit_by_enemy(false, from_x)
 	return false
 
 
@@ -261,6 +324,8 @@ func _physics_process(delta: float) -> void:
 
 	_regrab = maxf(_regrab - delta, 0.0)
 	_horn_cooldown = maxf(_horn_cooldown - delta, 0.0)
+	_bump_cooldown = maxf(_bump_cooldown - delta, 0.0)
+	_bump = maxf(_bump - delta, 0.0)
 	if Input.is_action_just_pressed("use"):
 		use_item()
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
@@ -282,7 +347,9 @@ func _physics_process(delta: float) -> void:
 func _process_normal(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 	var accel := ACCELERATION if is_on_floor() else AIR_ACCELERATION
-	if dir != 0.0:
+	if _bump > 0.0:
+		velocity.x = _bump_dir * BUMP_SPEED  # pushed away, left/right is ignored meanwhile
+	elif dir != 0.0:
 		velocity.x = move_toward(velocity.x, dir * SPEED * GameState.walk_factor(), accel * delta)
 		facing = 1 if dir > 0.0 else -1
 	else:

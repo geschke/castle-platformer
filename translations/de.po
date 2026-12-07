@@ -21,8 +21,8 @@ msgstr "Entspannt"
 msgid "Beginner"
 msgstr "Anfänger"
 
-msgid "Relaxed – no enemies, infinite lives"
-msgstr "Entspannt – keine Gegner, unendlich Leben"
+msgid "Relaxed – friendly enemies, infinite lives"
+msgstr "Entspannt – freundliche Gegner, unendlich Leben"
 
 msgid "Beginner – 5 lives"
 msgstr "Anfänger – 5 Leben"
@@ -966,3 +966,20 @@ msgstr "So durstig bin ich nicht."
 
 msgid "My own fault."
 msgstr "Selbst schuld."
+
+# Friendly enemies (relaxed mode): Arnold bumps into one
+msgid "Oops!"
+msgstr "Ups!"
+
+msgid "Whoops. Sorry!"
+msgstr "Hoppla. Entschuldigung!"
+
+msgid "Excuse me!"
+msgstr "Verzeihung!"
+
+msgid "Pardon!"
+msgstr "Pardon!"
+
+msgid "Wrong delivery?"
+msgstr "Falsche Lieferung?"
+

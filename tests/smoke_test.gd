@@ -522,10 +522,22 @@ func test_enemies(player: CharacterBody2D) -> void:
 	game_state.from_dict(data)
 	check(roll_enemies() == first, "the roll survives saving and loading")
 
-	print("== No enemies in relaxed mode")
+	print("== Friendly enemies in relaxed mode")
 	game_state.reset("relaxed")
+	check(not game_state.enemies_hurt() and game_state.enemy_range() == [1, 4], "relaxed: friendly enemies, as many as beginner")
 	await main._transition("test_enemies", "from_test_climb", false, false)
-	check(main.room.get_node("Enemies").get_child_count() == 0, "relaxed: no enemies, even in a test room")
+	check(main.room.get_node("Enemies").get_child_count() == 6, "relaxed: the test room has all its enemies")
+	var relaxed_room: GDScript = main.room.get_script()
+	check(relaxed_room._stale_relaxed_roll([]) and not relaxed_room._stale_relaxed_roll(["Walker1"]),
+			"relaxed: an empty old roll is rolled again, a real one is kept")
+	var rng_state: int = game_state.rng.state  # later tests rely on the rolls that follow
+	game_state.enemy_rolls["palace_courtyard"] = []  # an old relaxed save: the room was empty
+	await main._transition("palace_courtyard", "from_hall", false, false)
+	check(main.room.get_node("Enemies").get_child_count() > 0 and not game_state.enemy_rolls["palace_courtyard"].is_empty(),
+			"relaxed: a room visited in an old save gets its enemies")
+	game_state.rng.state = rng_state
+	game_state.reset("beginner")
+	check(game_state.enemies_hurt() and not relaxed_room._stale_relaxed_roll([]), "beginner: enemies hurt, an empty roll stays empty")
 
 	print("== Spider")
 	game_state.reset("beginner")
@@ -793,10 +805,63 @@ func test_stomp(player: CharacterBody2D) -> void:
 	game_state.reset("beginner")
 	check(game_state.defeated_enemies.is_empty(), "a new game brings the enemies back")
 
-	print("== No walkers or flyers in relaxed mode")
+	print("== Friendly walkers and flyers in relaxed mode")
+	var lines: Array = player.bump_lines()
+	var distinct := {}
+	var de_text := FileAccess.get_file_as_string("res://translations/de.po")
+	var lines_translated := true
+	for line in lines:
+		distinct[line] = true
+		lines_translated = lines_translated and de_text.contains('msgid "%s"' % line)
+	check(lines.size() == 5 and distinct.size() == 5 and lines_translated, "five different bump lines, all in de.po")
+	check(player.bump_direction(100.0, 120.0, 1) == -1.0 and player.bump_direction(100.0, 80.0, -1) == 1.0
+			and player.bump_direction(100.0, NAN, 1) == -1.0, "a bump pushes away from the enemy, unknown: backwards")
 	game_state.reset("relaxed")
+	game_state.armor_hits = 3
+	game_state.armor_max = 5
 	await main._transition("test_stomp", "from_enemies", false, false)
-	check(main.room.get_node("Enemies").get_child_count() == 0, "relaxed: stomp room is empty")
+	enemies = main.room.get_node("Enemies")
+	check(enemies.get_child_count() == 4, "relaxed: the stomp room has its enemies")
+	var hurts := [0]
+	var count_hurts := func(_reset: bool, _cause: String) -> void: hurts[0] += 1
+	game_state.player_hurt.connect(count_hurts)
+	await frames(70)  # entry grace is over (it does not matter for bumps, but for a fair test)
+	var calm: Node2D = enemies.get_node("WalkerFloor")
+	enemies.get_node("WalkerLedge").speed = 0.0  # stays in the middle of the ledge
+	calm.speed = 0.0
+	await place(player, calm.global_position + Vector2(-20, 0))
+	await frames(15)
+	check(player.global_position.x < calm.global_position.x - 45.0,
+			"touching a walker from the left pushes Arnold left (x=%.0f)" % player.global_position.x)
+	check(hurts[0] == 0 and game_state.lives == -1 and game_state.armor_hits == 3, "a friendly touch costs nothing")
+	check(player._bubble != null and player._bubble.visible and lines.has(player._bubble.text), "Arnold apologises")
+	var first_line: int = player._bump_line
+	player.hit_by_enemy(false, player.global_position.x + 10.0)
+	check(player._bump_line == first_line and not player.is_bumped(), "no second bump within the cooldown")
+	await frames(80)
+	await place(player, calm.global_position + Vector2(20, 0))
+	await frames(15)
+	check(player.global_position.x > calm.global_position.x + 45.0,
+			"touching a walker from the right pushes Arnold right (x=%.0f)" % player.global_position.x)
+	check(player._bump_line == (first_line + 1) % lines.size() and player._bubble.text != lines[first_line],
+			"after the cooldown the next line, never the same twice")
+	await frames(80)
+	player.hit_by_enemy(true, player.global_position.x - 10.0)  # what a spider does
+	check(hurts[0] == 0 and game_state.armor_hits == 3, "a friendly spider breaks no armor and costs no life")
+	await frames(80)
+	await place(player, Vector2(790, 480))  # right end of the ledge, the floor is far below
+	player.hit_by_enemy(false, 770.0)
+	await frames(10)
+	check(not player.is_bumped() and absf(player.global_position.x - 790.0) < 2.0 and player.is_on_floor(),
+			"a bump never pushes Arnold off a ledge (x=%.0f)" % player.global_position.x)
+	game_state.player_hurt.disconnect(count_hurts)
+	await frames(80)
+	var calm_flyer: Node2D = enemies.get_node("FlyerH")
+	calm_flyer.travel = Vector2.ZERO
+	var friendly_bounce: float = await drop_onto(player, calm_flyer.global_position + Vector2(0, -50), 30)
+	check(friendly_bounce < -200.0 and (not is_instance_valid(calm_flyer) or calm_flyer.is_defeated()),
+			"relaxed: stomping still defeats a flyer")
+	game_state.reset("beginner")
 
 
 ## An enemy hit that ignores the protection time (for counting armor hits).

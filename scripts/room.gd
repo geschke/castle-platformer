@@ -22,7 +22,7 @@ extends Node2D
 ## Development number, shown bottom left (and on the map) in debug builds, e.g. "#03".
 ## Unique within a building (checked by the smoke test), test rooms from 90 on.
 @export var room_number: int = 0
-## Test rooms: occupy every enemy slot instead of rolling (still none in relaxed mode).
+## Test rooms: occupy every enemy slot instead of rolling (none in a mode without enemies).
 @export var all_enemies: bool = false
 ## Place on the automatic map: one cell per room, side view of the building
 ## (x to the right, y downwards: -1 = one floor higher). Unique within a building.
@@ -125,11 +125,11 @@ func setup_enemies(entry: Vector2) -> void:
 		return
 	var keep: Array[String] = []
 	if GameState.enemy_range()[1] == 0:
-		pass  # relaxed mode: never any enemies
+		pass  # a mode without enemies
 	elif all_enemies:
 		for slot in holder.get_children():
 			keep.append(str(slot.name))
-	elif GameState.enemy_rolls.has(room_id):
+	elif GameState.enemy_rolls.has(room_id) and not _stale_relaxed_roll(GameState.enemy_rolls[room_id]):
 		keep.assign(GameState.enemy_rolls[room_id])
 	else:
 		keep = _roll(holder.get_children(), entry)
@@ -200,6 +200,12 @@ static func slot_allowed(slot: Node, entry_x: float) -> bool:
 	var fixed: bool = slot.has_method("is_fixed") and slot.is_fixed()
 	var min_distance := MIN_FIXED_ENEMY_DISTANCE if fixed else MIN_ENEMY_DISTANCE
 	return absf(slot.position.x - entry_x) >= min_distance
+
+
+## Relaxed mode used to have no enemies: an empty roll there is rolled again (otherwise
+## rooms visited before would stay empty). Harmless for a genuinely empty roll.
+static func _stale_relaxed_roll(roll: Array) -> bool:
+	return roll.is_empty() and not GameState.enemies_hurt()
 
 
 func _roll(slots: Array[Node], entry: Vector2) -> Array[String]:

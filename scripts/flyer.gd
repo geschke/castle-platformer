@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	if absf(_body.position.x - old.x) > 0.01:
 		_facing = signf(_body.position.x - old.x)
 	for b in _body.get_overlapping_bodies():
-		if b.is_in_group("player") and b.touch_enemy(bottom_y()):
+		if b.is_in_group("player") and b.touch_enemy(bottom_y(), _body.global_position.x):
 			_defeat()
 			break
 	queue_redraw()

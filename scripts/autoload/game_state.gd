@@ -34,10 +34,12 @@ const BUILDINGS := {
 ## Game modes. The ONLY place where these numbers live.
 ##   lives:             starting lives, -1 = infinite
 ##   hazards_cost_life: pits, water, grates and falls cost a life
-##   enemies:           [min, max] occupied enemy slots per room (used from step 3 on)
+##   enemies_hurt:      touching an enemy costs a life or armor; false = Arnold is only
+##                      bumped back and apologises (stomping defeats them all the same)
+##   enemies:           [min, max] occupied enemy slots per room
 const MODES := {
-	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies": [0, 0]},
-	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies": [1, 4]},
+	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies_hurt": false, "enemies": [1, 4]},
+	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [1, 4]},
 }
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.
@@ -262,6 +264,11 @@ func has_infinite_lives() -> bool:
 
 func hazards_cost_life() -> bool:
 	return MODES[mode]["hazards_cost_life"]
+
+
+## Does touching an enemy hurt (life, armor)? Otherwise it is only a bump.
+func enemies_hurt() -> bool:
+	return MODES[mode].get("enemies_hurt", true)
 
 
 ## Takes a life (unless infinite). Returns true when the game is over.

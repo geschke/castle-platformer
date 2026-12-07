@@ -168,7 +168,7 @@ func _build() -> void:
 	_mode_title = _mode_box.get_child(0)
 	for mode in GameState.MODES:
 		var text: String = {
-			"relaxed": "Relaxed – no enemies, infinite lives",
+			"relaxed": "Relaxed – friendly enemies, infinite lives",
 			"beginner": "Beginner – 5 lives",
 		}.get(mode, GameState.MODES[mode]["title"])
 		_add_button(_mode_box, text, _on_mode_chosen.bind(mode))

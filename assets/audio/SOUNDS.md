@@ -8,6 +8,7 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `arnold_fall_hurt` ×3: Sturz, Leben verloren (1,0 bis 1,5 s; Arnolds Stimme (V)) – Aufprall-"uuuff" und langes Ausatmen mit Stöhnen
 - [ ] `arnold_get_up` ×2: Aufstehen nach dem Liegen (0,4 bis 0,8 s; Arnolds Stimme (V)) – Anstrengungs-"hmpf" oder "puh"
 - [ ] `arnold_hit` ×3: Gegnertreffer (0,2 bis 0,4 s; Arnolds Stimme (V)) – kurzes erschrockenes "au" oder "hey"
+- [ ] `arnold_bump` ×2: an einen freundlichen Gegner gestoßen, Modus Entspannt (0,2 bis 0,4 s; Arnolds Stimme (V)) – weiches, überraschtes "oh" oder "hups", nie Schmerz
 - [ ] `land_soft` ×4: normale Landung (0,1 bis 0,2 s; Bewegung (F)) – Schuhsohle auf Stein, dumpf
 - [ ] `land_heavy` ×3: Landung nach hohem Fall (0,3 bis 0,5 s; Bewegung (F)) – schwerer Aufprall, Rucksack klappert
 - [ ] `ladder_step` ×4: pro Sprosse beim Klettern (0,1 bis 0,2 s; Bewegung (F)) – Tapsen oder Klopfen auf Holz

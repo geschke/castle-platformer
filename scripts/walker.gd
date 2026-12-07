@@ -135,7 +135,7 @@ func _physics_process(delta: float) -> void:
 		direction = -direction
 
 	for b in _hurt.get_overlapping_bodies():
-		if b.is_in_group("player") and b.touch_enemy(global_position.y):
+		if b.is_in_group("player") and b.touch_enemy(global_position.y, global_position.x):
 			_defeat()
 			break
 	queue_redraw()

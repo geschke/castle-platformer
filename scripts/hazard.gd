@@ -28,6 +28,7 @@ func _ready() -> void:
 	collision_mask = 2
 	_rebuild()
 	if not Engine.is_editor_hint():
+		add_to_group("hazard")  # a friendly bump never pushes Arnold into one (player.gd)
 		body_entered.connect(_on_body_entered)
 
 

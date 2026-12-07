@@ -129,7 +129,7 @@ static func _add_line(out: Array, stats: Dictionary, key: String, single: String
 ## The numbers of the running game and the active player. With the map (map_view.gd) also
 ## the totals: coins lying in the building plus one per enemy met, enemies met (the rolls
 ## happen on the first visit, so the total grows while exploring), rooms of the building,
-## buildings in the menu. Without enemies met (relaxed) the enemy line is left out.
+## buildings in the menu. Without any enemy met in this game the enemy line is left out.
 static func current_stats(map: Node = null) -> Dictionary:
 	var stats := {
 		"play_time": GameState.play_time,

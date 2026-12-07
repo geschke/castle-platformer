@@ -19,7 +19,7 @@ msgstr ""
 msgid "Beginner"
 msgstr ""
 
-msgid "Relaxed – no enemies, infinite lives"
+msgid "Relaxed – friendly enemies, infinite lives"
 msgstr ""
 
 msgid "Beginner – 5 lives"
@@ -964,3 +964,20 @@ msgstr ""
 
 msgid "My own fault."
 msgstr ""
+
+# Friendly enemies (relaxed mode): Arnold bumps into one
+msgid "Oops!"
+msgstr ""
+
+msgid "Whoops. Sorry!"
+msgstr ""
+
+msgid "Excuse me!"
+msgstr ""
+
+msgid "Pardon!"
+msgstr ""
+
+msgid "Wrong delivery?"
+msgstr ""
+

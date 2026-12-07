@@ -12,6 +12,7 @@ the results are checked in (`assets/tiles/src/stone_*.png`).
 - `draw_spiders.py` draws the spider enemy (cross, widow, cave; 4 leg frames each, native + `_2x`) into `assets/enemies/`; needs `draw_doors.py` in the same folder; `python draw_spiders.py <out_dir>`
 - `draw_hearth.py` draws the fireplace gag into `assets/props/` (fireplace in 3 states, fire loop, flash fire, glow, squirrel idle/run); needs `draw_doors.py` in the same folder; `python draw_hearth.py <out_dir>`. The three items (`firewood`, `lighter`, `fuel_can`) come from `draw_items.py`.
 - `draw_spouts.py` draws the three water spouts into `assets/props/` (`python draw_spouts.py <out_dir>`; needs `stonelib.py` next to it, Pillow and numpy)
+- `draw_drawbridge.py` draws the drawbridge pictures (deck, chain tile, pulley block) into `assets/props/` (`python draw_drawbridge.py <out_dir>`; needs `stonelib.py` next to it, Pillow and numpy). Reference: Ralf's photos of the Hochosterwitz gate (not in the repo)
 - `gemini_prompts_lindwurm.md` prompt and references (`lindwurm_ref/`) for the Lindwurm statue, made with Gemini
 - `draw_doors.py` draws the 11 door sprites (closed and open, 1x and 2x), the two gate tiles and `doors.json` into `assets/doors/`; `python draw_doors.py <out_dir>`
 - `draw_keys_coins.py` draws the four key sprites and the 8-frame spinning coin into `assets/items/` (needs `draw_doors.py` next to it); `python draw_keys_coins.py <out_dir>`
