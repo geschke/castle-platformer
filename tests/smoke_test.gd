@@ -551,11 +551,86 @@ func test_enemies(player: CharacterBody2D) -> void:
 	check(phases.size() == 6, "spiders get different start phases")
 	var spider: Node = enemies.get_node("Spider3")
 	var travel: float = spider.drop / spider.speed
+	var lively_cycle: float = spider.cycle_time()
+	spider.steady = true  # the old even speed: the timing below relies on it
+	check(spider.cycle_time() == lively_cycle, "the cycle time is the same with and without changing speed")
 	spider.phase = 0.0
 	spider._time = 0.0
 	check(spider.progress() == 0.0, "spider starts at the top")
 	spider._time = spider.wait_top + travel + 0.1
 	check(spider.progress() == 1.0, "after waiting and dropping it is at the bottom")
+
+	print("== Spider speed changes")
+	var spider_code: Script = spider.get_script()
+	var profiles_ok := true
+	var change_counts := {}
+	var bad_profile := []
+	for seed_value in 200:
+		var profile: Array = spider_code.make_profile(seed_value, seed_value % 7)
+		var sum := 0.0
+		var moving := 0.0
+		for k in profile.size():
+			sum += profile[k][0]
+			moving += profile[k][0] / profile[k][1]
+			if k > 0 and profile[k][1] == profile[k - 1][1]:
+				profiles_ok = false
+		for section in profile:
+			var real: float = section[1] * moving / 2.0
+			if real < 0.5 - 0.001 or real > 1.6 + 0.001 or section[0] < 0.3 - 0.001:
+				profiles_ok = false
+		if profile.size() < 1 or profile.size() > 3 or absf(sum - 2.0) > 0.0001:
+			profiles_ok = false
+		if not profiles_ok and bad_profile.is_empty():
+			bad_profile = profile
+		change_counts[profile.size() - 1] = true
+	check(profiles_ok, "200 profiles: 1 to 3 sections, path 2, neighbours differ, speed 0.5..1.6 %s" % [bad_profile])
+	check(change_counts.size() == 3, "no change, one change and two changes all occur %s" % [change_counts.keys()])
+	check(spider_code.make_profile(42, 3) == spider_code.make_profile(42, 3)
+			and spider_code.path_at([[2.0, 1.0]], 0.25) == 0.5
+			and absf(spider_code.time_share([[1.0, 0.6], [1.0, 1.5]], 1.0) - (1.0 / 0.6) / (1.0 / 0.6 + 1.0 / 1.5)) < 0.0001,
+			"the same seed gives the same profile; path and time agree")
+	var lively: Node = (load("res://scenes/spider.tscn") as PackedScene).instantiate()
+	lively.phase = 0.0
+	main.room.add_child(lively)
+	var smooth := true
+	var reached_top := false
+	var reached_bottom := false
+	var shapes := {}
+	var last: float = lively.progress()
+	var step := 1.0 / 60.0
+	var limit: float = 1.6 * lively.speed * step / lively.drop + 0.0001
+	for seed_value in 12:
+		lively._seed = seed_value
+		lively._profile_cycle = -1
+		lively._time = 0.0
+		last = lively.progress()
+		var half_way := -1.0
+		while lively._time < lively.cycle_time() * 3.0:
+			lively._time += step
+			var p: float = lively.progress()
+			smooth = smooth and absf(p - last) <= limit
+			reached_top = reached_top or p == 0.0
+			reached_bottom = reached_bottom or p == 1.0
+			if half_way < 0.0 and p >= 0.5:
+				half_way = snappedf(lively._time, 0.05)
+			last = p
+		shapes[half_way] = true
+	var again_seed: int = 5
+	lively._seed = again_seed
+	lively._profile_cycle = -1
+	lively._time = 7.3
+	var first_value: float = lively.progress()
+	lively._profile_cycle = -1
+	check(lively.progress() == first_value, "the same time and seed give the same position")
+	check(smooth and reached_top and reached_bottom,
+			"the spider moves without jumps, never faster than 1.6 x, and reaches the top and the bottom")
+	check(shapes.size() > 3, "the speed differs from spider to spider (%d different timings)" % shapes.size())
+	lively.queue_free()
+	var phases_kept := {}
+	for enemy in enemies.get_children():
+		if enemy != spider:  # its phase was set to 0 above
+			phases_kept[snappedf(enemy.phase, 0.01)] = true
+	check(phases_kept.size() == 5, "several spiders keep their spread phases")
 
 	print("== Spider look: cross, widow, cave")
 	var spider_script: Script = spider.get_script()
@@ -2865,6 +2940,7 @@ func test_posthorn(player: CharacterBody2D) -> void:
 	flyer.queue_free()
 	var spider: Node = (load("res://scenes/spider.tscn") as PackedScene).instantiate()
 	spider.phase = 0.0
+	spider.steady = true
 	main.room.add_child(spider)
 	spider._time = spider.wait_top + spider.drop / spider.speed + 0.1  # at the bottom
 	await physics_frame
