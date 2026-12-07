@@ -1714,6 +1714,20 @@ func free_rooms(rooms: Dictionary) -> void:
 		rooms[id].free()
 
 
+## true when the chain eye of a drawbridge lies in a wall (facade or stone tile, or a greybox
+## block) on the wall side of the hinge.
+func chain_on_wall(room: Node, bridge: Node) -> bool:
+	var probe: Vector2 = room_pos(bridge, room) + bridge.anchor_point() + Vector2(bridge.wall_side() * 4.0, 0.0)
+	for layer_name in ["Facade", "Tiles"]:
+		var layer := room.get_node_or_null(layer_name) as TileMapLayer
+		if layer != null and layer.get_cell_source_id(layer.local_to_map(probe)) != -1:
+			return true
+	for block in nodes_with_script(room, "block.gd"):
+		if Rect2(room_pos(block, room), block.size).has_point(probe):
+			return true
+	return false
+
+
 ## Position of node relative to its room (the room is not in the tree).
 func room_pos(node: Node, room: Node) -> Vector2:
 	var p := Vector2.ZERO
@@ -1912,6 +1926,26 @@ func test_ruin(rooms: Dictionary) -> void:
 			"the guardroom needs the drawbridge, the lever is reachable without it")
 	var bridge: Node = rooms["ruin_forecourt"].get_node_or_null("Mechanics/Drawbridge")
 	check(bridge != null and bridge.lever == "ruin_gatehouse/Lever", "the forecourt drawbridge hangs on the gatehouse lever")
+	# Every drawbridge hangs its chains on a wall at the hinge, never in the air.
+	var db_script: Script = load("res://scripts/drawbridge.gd")
+	check(db_script.eye_height(256.0, -1.0) == 192.0 and db_script.eye_height(256.0, 100.0) == 100.0,
+			"the chain eye sits 0.75 * length above the hinge unless anchor_height says otherwise")
+	var all_rooms := load_rooms()
+	var in_air := []
+	var bridges := 0
+	for id in all_rooms:
+		for b in nodes_with_script(all_rooms[id], "drawbridge.gd"):
+			bridges += 1
+			if not chain_on_wall(all_rooms[id], b):
+				in_air.append(id)
+	free_rooms(all_rooms)
+	check(bridges >= 2 and in_air.is_empty(), "drawbridge chain hangs in the air in %s" % [in_air] if not in_air.is_empty()
+			else "every drawbridge (%d) hangs its chains on a wall" % bridges)
+	var bare := Node2D.new()
+	var lonely: Node = load("res://scenes/drawbridge.tscn").instantiate()
+	bare.add_child(lonely)
+	check(not chain_on_wall(bare, lonely), "a drawbridge without a wall at the hinge is caught")
+	bare.free()
 	var lever: Node = rooms["ruin_gatehouse"].get_node_or_null("Mechanics/Lever")
 	check(lever != null and not lever.one_way and lever.required_item == "", "the gatehouse lever can be pulled both ways")
 	var moat := nodes_with_script(rooms["ruin_forecourt"], "hazard.gd").filter(func(h: Node) -> bool: return h.kind == "water")
