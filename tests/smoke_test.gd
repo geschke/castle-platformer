@@ -1782,7 +1782,7 @@ func free_rooms(rooms: Dictionary) -> void:
 ## true when the chain eye of a drawbridge lies in a wall (facade or stone tile, or a greybox
 ## block) on the wall side of the hinge.
 func chain_on_wall(room: Node, bridge: Node) -> bool:
-	var probe: Vector2 = room_pos(bridge, room) + bridge.anchor_point() + Vector2(bridge.wall_side() * 4.0, 0.0)
+	var probe: Vector2 = room_pos(bridge, room) + bridge.wall_point()
 	for layer_name in ["Facade", "Tiles"]:
 		var layer := room.get_node_or_null(layer_name) as TileMapLayer
 		if layer != null and layer.get_cell_source_id(layer.local_to_map(probe)) != -1:
@@ -2006,6 +2006,26 @@ func test_ruin(rooms: Dictionary) -> void:
 	free_rooms(all_rooms)
 	check(bridges >= 2 and in_air.is_empty(), "drawbridge chain hangs in the air in %s" % [in_air] if not in_air.is_empty()
 			else "every drawbridge (%d) hangs its chains on a wall" % bridges)
+	var sizes := {"deck": Vector2(512, 28), "chain": Vector2(12, 20), "pulley": Vector2(80, 64)}
+	var pictures_ok := true
+	for part in sizes:
+		var tex: Texture2D = load("res://assets/props/drawbridge_%s_2x.png" % part)
+		pictures_ok = pictures_ok and tex != null and tex.get_size() == sizes[part]
+	check(pictures_ok, "the drawbridge pictures load (deck 512x28, chain 12x20, pulley 80x64)")
+	var pictured: Node = load("res://scenes/drawbridge.tscn").instantiate()
+	pictured.length = 256.0
+	pictured.anchor_height = 200.0
+	var eye: Vector2 = pictured.anchor_point()
+	check(eye == Vector2(33, -200) and pictured.wall_point() == Vector2(-4, -200),
+			"the chain leaves the pulley wheel anchor_height above the hinge, the pulley sits on the wall (%s)" % eye)
+	var ring_down: Vector2 = pictured.ring_point(0.0)
+	var ring_up: Vector2 = pictured.ring_point(-PI / 2.0)
+	check(ring_down.distance_to(Vector2(248.5, 2.5)) < 0.01 and ring_up.distance_to(Vector2(2.5, -248.5)) < 0.01,
+			"the chain ring sits at the tip, down and up (%s, %s)" % [ring_down, ring_up])
+	pictured.side = "left"
+	check(pictured.anchor_point() == Vector2(-33, -200) and pictured.wall_point() == Vector2(4, -200)
+			and pictured.ring_point(0.0).distance_to(Vector2(-248.5, 2.5)) < 0.01, "side left: everything mirrored")
+	pictured.free()
 	var bare := Node2D.new()
 	var lonely: Node = load("res://scenes/drawbridge.tscn").instantiate()
 	bare.add_child(lonely)
