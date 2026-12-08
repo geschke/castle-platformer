@@ -1393,6 +1393,17 @@ func test_map(_player: CharacterBody2D) -> void:
 				numbers_ok = false
 				print("        test room %s has number %d (test rooms from 90 on)" % [file.get_basename(), info["number"]])
 	check(numbers_ok, "every room belongs to a known building and has its own dev number there")
+
+	# The building list counts rooms from the scene data alone (no room is built); same result.
+	var full_counts := {}
+	for file in DirAccess.get_files_at("res://scenes/rooms/"):
+		if file.get_extension() == "tscn":
+			var b: String = map.read_room(file.get_basename())["building"]
+			full_counts[b] = full_counts.get(b, 0) + 1
+	check(map.room_counts() == full_counts, "room_counts() from the scene data matches the built rooms %s" % [full_counts])
+	check(map.scene_building(PackedScene.new()) == "town_palace", "a scene without a building value belongs to the default building")
+	check(map._pending.is_empty() and map._scenes.size() == full_counts.values().reduce(func(x: int, y: int) -> int: return x + y),
+			"every room scene came from the background load or was loaded once")
 	check(main.hud._dev_label.text.begins_with("#") and main.hud._dev_label.visible,
 			"the dev label shows the room number (debug build)")
 

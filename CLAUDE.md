@@ -383,7 +383,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Ziel unbekannt = Stummel mit „?“. Ausgänge in ein anderes Gebäude und Geheimwände zeigt sie nicht.
   Alles wird aus einer Instanz der Raumszene gelesen (nicht im Baum, kein `_ready()`, zwischengespeichert), kein Spielstand. Raum auf der Karte verschieben
   = `map_cell` im Editor ändern. Der Smoke-Test prüft, dass kein Feld eines Gebäudes doppelt belegt ist.
-  `room_counts()` liefert die Raumzahl pro Gebäude (für die Gebäude-Wahl, liest per `ResourceLoader.list_directory`).
+  `room_counts()` liefert die Raumzahl pro Gebäude (für die Gebäude-Wahl, liest per `ResourceLoader.list_directory`; nur das Feld
+  `building` aus den Szenendaten, `scene_building()`, ohne den Raum aufzubauen). Beim Start lädt `preload_rooms()` alle Raumszenen
+  im Hintergrund (`load_threaded_request`, während das Titelbild steht), `room_scene()` holt sie ab und hält sie im Speicher (08.12.2026:
+  mit 48 Räumen dauerte das erste Öffnen der Gebäude-Wahl sonst ca. 1,8 s).
 - **Dev-Nummer:** Jeder Raum hat `room_number` (eindeutig pro Gebäude, prüft der Smoke-Test). In Debug-Builds
   (`GameState.dev_mode()`, Editor und Test) steht unten links „#94  test_hazards“, auf der Karte vor dem Raumtitel.
   Gebäuderäume ab 01, Testräume ab 90. Neue Räume bekommen die nächste freie Nummer ihres Gebäudes.

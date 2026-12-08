@@ -40,6 +40,8 @@ const COLOR_TEXT := Color(0.9, 0.9, 0.95)
 
 var _canvas: Control
 var _rooms: Dictionary = {}   # cache: room_id -> read_room() result
+var _scenes: Dictionary = {}  # room_id -> PackedScene, kept so the loaded scenes stay in memory
+var _pending: Array[String] = []  # room ids whose scene is still loading in the background
 var _model: Dictionary = {}
 var _player_pos: Vector2 = Vector2.ZERO
 
@@ -51,6 +53,46 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_on_draw)
 	add_child(_canvas)
+	preload_rooms()
+
+
+## Starts loading every room scene in the background (while the title screen shows), so the
+## building list, the map and the end/game over numbers need not wait for the disk later.
+func preload_rooms() -> void:
+	for file in ResourceLoader.list_directory(ROOM_DIR):
+		if file.get_extension() != "tscn":
+			continue
+		var id := file.get_basename()
+		if _scenes.has(id) or _pending.has(id):
+			continue
+		if ResourceLoader.load_threaded_request(ROOM_DIR + file) == OK:
+			_pending.append(id)
+
+
+## The scene of a room: from the background load (waits if it is not finished yet) or loaded now.
+func room_scene(room_id: String) -> PackedScene:
+	if _scenes.has(room_id):
+		return _scenes[room_id]
+	var path := ROOM_DIR + room_id + ".tscn"
+	var scene: PackedScene = null
+	if _pending.has(room_id):
+		_pending.erase(room_id)
+		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+	elif ResourceLoader.exists(path):
+		scene = load(path) as PackedScene
+	if scene != null:
+		_scenes[room_id] = scene
+	return scene
+
+
+## Pure: the building a room scene belongs to, read from the saved scene data without building
+## the room (fast). Without a stored value the export's default from room.gd applies.
+static func scene_building(scene: PackedScene) -> String:
+	var state := scene.get_state()
+	for i in state.get_node_property_count(0) if state.get_node_count() > 0 else 0:
+		if state.get_node_property_name(0, i) == "building":
+			return str(state.get_node_property_value(0, i))
+	return str((load("res://scripts/room.gd") as GDScript).get_property_default_value("building"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -96,9 +138,9 @@ func read_room(room_id: String) -> Dictionary:
 	if _rooms.has(room_id):
 		return _rooms[room_id]
 	var info := {}
-	var path := ROOM_DIR + room_id + ".tscn"
-	if ResourceLoader.exists(path):
-		var room: Node = (load(path) as PackedScene).instantiate()
+	var scene := room_scene(room_id)
+	if scene != null:
+		var room: Node = scene.instantiate()
 		info = {
 			"building": room.building,
 			"cell": room.map_cell,
@@ -252,13 +294,15 @@ static func to_box(r: Rect2, box: Rect2) -> Rect2:
 	return Rect2(box.position + r.position * k, (r.size * k).max(Vector2(1.5, 1.5)))
 
 
-## Number of rooms per building: {building id: count}. Reads every room scene once.
+## Number of rooms per building: {building id: count}. Only reads the building from each scene.
 func room_counts() -> Dictionary:
 	var counts := {}
 	for file in ResourceLoader.list_directory(ROOM_DIR):
 		if file.get_extension() == "tscn":
-			var b: String = read_room(file.get_basename()).get("building", "")
-			counts[b] = counts.get(b, 0) + 1
+			var scene := room_scene(file.get_basename())
+			if scene != null:
+				var b := scene_building(scene)
+				counts[b] = counts.get(b, 0) + 1
 	return counts
 
 
