@@ -67,6 +67,10 @@ item_id = "first_aid_kit"
 position = Vector2(912, 528)
 item_id = "chicken_leg"
 
+[node name="Dvd" parent="Items" unique_id=1192837465 instance=ExtResource("7_ubia8")]
+position = Vector2(656, 528)
+item_id = "dvd_case"
+
 [node name="Enemies" type="Node2D" parent="." unique_id=1526192574]
 
 [node name="RoofFlyer1" parent="Enemies" unique_id=270927835 instance=ExtResource("9_ij2lk")]

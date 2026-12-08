@@ -2746,11 +2746,12 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	var map: CanvasLayer = main.get_node("Map")
 	var total: int = map.curiosity_total("town_palace")
 	check(total >= 13, "the town palace has at least 13 curiosities (%d)" % total)
-	check(map.curiosity_total("ruin") >= 16, "the castle ruin has at least 16 curiosities (%d)" % map.curiosity_total("ruin"))
-	# Stone pig (castle ruin, gatehouse) and pumpkin cushion (town palace, courtyard): data, pictures, German text, placement.
+	check(map.curiosity_total("ruin") >= 17, "the castle ruin has at least 17 curiosities (%d)" % map.curiosity_total("ruin"))
+	# Stone pig (castle ruin, gatehouse), pumpkin cushion (town palace, courtyard) and DVD (castle ruin, keep roof): data, pictures, German text, placement.
 	TranslationServer.set_locale("de")
 	for entry: Array in [["stone_pig", "ruin_gatehouse", "StonePig", "Steinschwein"],
-			["pumpkin_cushion", "palace_courtyard", "PumpkinCushion", "Kürbiskissen"]]:
+			["pumpkin_cushion", "palace_courtyard", "PumpkinCushion", "Kürbiskissen"],
+			["dvd_case", "ruin_keep_upper", "Dvd", "DVD: Alpenklinik Dr. Leitner"]]:
 		var id: String = entry[0]
 		check(game_state.ITEMS.has(id) and game_state.ITEMS[id]["kind"] == "curiosity", "%s is a curiosity" % id)
 		check(game_state.item_title(id) == entry[3] and game_state.item_text(id) != game_state.ITEMS[id]["text"],

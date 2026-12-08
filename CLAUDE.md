@@ -150,7 +150,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Kuriositäten** (`kind = curiosity`): reine Sammelstücke. Gesamtzahl pro Gebäude aus den Raumszenen
   (`map_view.curiosity_total(building)`, zählt `item_pickup` mit Kuriosität), gefunden = `GameState.curiosities_found()`.
   Inventar gruppiert (erst Werkzeuge/Teile/Essen, dann „Curiosities 3/12“), Endansicht zeigt den Zähler.
-  Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Innenraum, dazu das Kürbiskissen im Schlosshof; Burgruine: Steinschwein im Torhaus (oben in der Windenkammer; erst im Äußeren Hof, dort zu ähnlich gefärbt wie die Kuh, getauscht mit dem Zinnbecher).
+  Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Innenraum, dazu das Kürbiskissen im Schlosshof; Burgruine: DVD auf dem Dach des Bergfrieds, Steinschwein im Torhaus (oben in der Windenkammer; erst im Äußeren Hof, dort zu ähnlich gefärbt wie die Kuh, getauscht mit dem Zinnbecher).
 - **Werkzeuge** (`kind = tool`, in `ITEMS` mit `missing`, `fit`, optional `consumed`): `required_item` an Hebel
   (ohne Werkzeug kein Griff, `is_broken()`), Tür (`boarded = true` zeichnet Bretter) und Gitter (ohne Hebel, E davor
   hebelt es auf, Zustand unter der eigenen id in `switches`). `GameState.use_item(id, place_id)` merkt die Stelle in
@@ -484,7 +484,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   → gelb (Wehrgang) → blau (Kapelle) → rot (Rüstkammer) → grün (Verlies) → Weinkeller → Brunnenschacht → Höhle → Geheimwand →
   Wippe (Ball aus der Wachstube) → Schatz. Laterne (Schlafgemach) hilft in der Höhle, ist aber keine Pflicht. Abseits des Pflichtwegs (06.12.2026): Kamin-Gag (siehe „Kamin“),
   Feder auf dem Wehrgang, Posthorn in der Höhle und 12 Kuriositäten aus dem Stadtschloss (gleiche Bilder; Ralf: „mit den vorhandenen
-  Bildern“), dazu Zettel, Wachs-Tube und Steinschwein, zusammen 16. Münzen vor einer Fassade
+  Bildern“), dazu Zettel, Wachs-Tube, Steinschwein und DVD, zusammen 17. Münzen vor einer Fassade
   setzt die Objektzeile `coin` (ein `c` im Raster leert die Kachel und stanzt ein Loch in die Fassade).
   **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
@@ -2303,7 +2303,6 @@ Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
 
 - **Wärmepumpe (Ralf 06.12.2026, Gag):** Draußen steht irgendwo eine Wärmepumpe an einer uralten Mauer (Außengerät mit Lüfter, brummt leise). Nicht in jedem Gebäude, eher in jedem zweiten oder nur in einem. Idee: Arnold kommentiert sie (Kernpunkt: Mauern hunderte Jahre alt, geheizt wird mit Wärmepumpe). Offen: Grafik, Brummen als Sound, ob sie als `prop` reicht oder sich der Lüfter dreht, Spruch, wo sie steht. Nichts bauen, bis Ralf es freigibt.
 
-- **DVD mit einer Arztserie (Ralf 06.12.2026, Gimmick):** Aufsammelbare Kuriosität, eine DVD-Hülle. Titel (Ralf): „Alpenklinik Dr. Leitner“, Englisch (Code, Schlüssel): `Alpine Clinic Dr. Leitner`. Erfunden (keine echte Serie, kein echtes Logo, kein Sender). Im Bild **keine Buchstaben** (Regel für Sprites): Hülle mit Bergen, einem gelben Alpenhaus (nach Ralfs Foto) und ein paar weißen Pixelfiguren davor für Doktor und Schwesternteam, der Titel steht nur im Gegenstandsnamen und im Text. **Grafik ist fertig** (von Claude gezeichnet, 08.12.2026, `dvd_case` in `tools/art/draw_items.py`): `assets/items/dvd_case_64.png`/`_32.png`, Lizenzzeile steht. Es fehlt der Eintrag in `GameState.ITEMS` (id `dvd_case`, kind curiosity, Titel `Alpine Clinic Dr. Leitner`), der Text, der Raum und der Spruch beim Aufnehmen (Ralf). Auftrag folgt, wenn Ralf den Text hat. Nichts bauen, bis Ralf es freigibt.
 
 
 ### Ideen für weitere Gebäude (Ralf 06.12.2026, nur Sammlung, nichts bauen, bis Ralf eins freigibt)
@@ -2476,6 +2475,16 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     2. **Raum: Bro entscheidet** (Ralf: „Raum ist egal“). Je eines **pro Gebäude** oder beide in einem, wo es zum Raum passt (Vorschlag, nicht bindend: das Kissen in einen Wohn- oder Schlafraum, das Schwein in einen Garten oder Hof; die Anzahl der Kuriositäten pro Gebäude steigt dadurch, `curiosity_total` zählt automatisch mit). Regeln wie für alle Gegenstände: Objektzeile `item <Name> at=Spalte,Zeile id=stone_pig` (bzw. `pumpkin_cushion`) in der **Skizze** (zur Dokumentation) **und** in der `.tscn` des Raums (Quelle der Wahrheit, nicht `--replace`), mindestens 6 Kacheln waagerecht von jedem Spawn weg (bei gleicher Höhe), nicht auf einem Pflichtweg versteckt und nirgends so, dass jemand ohne Sprung nicht hinkommt; erreichbar im normalen Spiel, nicht hinter einem Rätsel, das nur für sie gelöst werden müsste; nicht im gleichen Raum wie eine andere Kuriosität, wenn vermeidbar. Bro nennt Ralf am Ende, in welchen Räumen sie liegen.
     3. **Tests** (`tests/smoke_test.gd`, `test_curiosities` und die Reichweitenprüfung): die Schwellen (`>= 10` Stadtschloss, `>= 12` Ruine) auf die neue Anzahl anheben, wo eines in ein Gebäude kommt; beide Items haben Titel, Text und beide Bilder (`_64`, `_32`) in der erwarteten Größe, beide Übersetzungen (de.po) existieren, beide sind für den Spieler erreichbar (die bestehende Erreichbarkeitsprüfung deckt Gegenstände schon ab: prüfen, dass sie sie wirklich einbezieht).
     4. **Doku:** `docs/DEVELOPMENT.md` und README brauchen keine Änderung (Items sind schon allgemein beschrieben). In CLAUDE.md die Einträge „Steinschwein“ und „Kürbiskissen“ bei „Ideen für später“ löschen, wenn dies erledigt ist (nicht davor). Bild-Prüfung für Ralf: je ein Screenshot der beiden Gegenstände auf dem Boden und im Inventar.
+
+33. ~~**Kuriosität: DVD „Alpenklinik Dr. Leitner“**~~ Erledigt 08.12.2026 (auf dem Dach des Bergfrieds `ruin_keep_upper`, unter der Holzplattform, neben dem Erste-Hilfe-Täschchen). (Ralf 08.12.2026, Text freigegeben, klein, ein Commit). Das Bild liegt vor (von Claude gezeichnet): `assets/items/dvd_case_64.png`/`_32.png`, Lizenzzeile steht. Nichts neu zeichnen. Reines Sammelstück (`"kind": "curiosity"`), wie Steinschwein und Kürbiskissen aus Auftrag 32.
+    1. **`GameState.ITEMS`** (englisch, Titel und Text sind Übersetzungsschlüssel):
+       | id | `title` | `text` | Deutsch Titel | Deutsch Text |
+       |---|---|---|---|---|
+       | `dvd_case` | `DVD: Alpine Clinic Dr. Leitner` | `Season 14. Good thing I don't need a doctor right now.` | `DVD: Alpenklinik Dr. Leitner` | `Staffel 14. Gut, dass ich gerade keinen Arzt brauche.` |
+       Titel und Text in `translations/castle.pot` und `de.po` (zwei neue Einträge je Sprache). Die Serie ist erfunden, nichts an Titel oder Text auf eine echte Serie anpassen.
+    2. **Raum: Bro entscheidet**, wie bei Auftrag 32 (Ralf: Raum ist egal). Passend wäre ein Wohn- oder Aufenthaltsraum (Fernseher-Gag), nur ein Vorschlag. Dieselben Regeln wie für alle Gegenstände: Objektzeile `item <Name> at=Spalte,Zeile id=dvd_case` in der **Skizze** und in der `.tscn` des Raums (Quelle der Wahrheit, nicht `--replace`), mindestens 6 Kacheln waagerecht von jedem Spawn weg (bei gleicher Höhe), nicht auf einem Pflichtweg versteckt, erreichbar im normalen Spiel, möglichst nicht im selben Raum wie eine andere Kuriosität. Bro nennt Ralf am Ende den Raum.
+    3. **Tests** (`tests/smoke_test.gd`, `test_curiosities` und die Reichweitenprüfung): Schwelle des betroffenen Gebäudes um eins anheben; `dvd_case` hat Titel, Text und beide Bilder in der erwarteten Größe, die deutschen Übersetzungen existieren, der Gegenstand ist erreichbar.
+    4. **Doku:** README und `docs/DEVELOPMENT.md` brauchen keine Änderung. Den Eintrag „DVD mit einer Arztserie“ bei „Ideen für später“ löschen, wenn dies erledigt ist (nicht davor). Zur Prüfung für Ralf: je ein Screenshot des Gegenstands auf dem Boden und im Inventar.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

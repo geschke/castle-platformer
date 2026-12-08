@@ -946,6 +946,12 @@ msgstr ""
 msgid "Too comfy to be a vegetable."
 msgstr ""
 
+msgid "DVD: Alpine Clinic Dr. Leitner"
+msgstr ""
+
+msgid "Season 14. Good thing I don't need a doctor right now."
+msgstr ""
+
 # Water spout: Arnold walks under the stream
 msgid "Seriously? Rain indoors?"
 msgstr ""

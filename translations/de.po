@@ -948,6 +948,12 @@ msgstr "Kürbiskissen"
 msgid "Too comfy to be a vegetable."
 msgstr "Zu bequem für ein Gemüse."
 
+msgid "DVD: Alpine Clinic Dr. Leitner"
+msgstr "DVD: Alpenklinik Dr. Leitner"
+
+msgid "Season 14. Good thing I don't need a doctor right now."
+msgstr "Staffel 14. Gut, dass ich gerade keinen Arzt brauche."
+
 # Water spout: Arnold walks under the stream
 msgid "Seriously? Rain indoors?"
 msgstr "Echt jetzt? Regen drinnen?"

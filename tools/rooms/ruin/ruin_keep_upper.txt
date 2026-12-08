@@ -31,4 +31,5 @@ stairs ToKeepLower at=4,16 kind=down target=ruin_keep_lower/from_keep_upper labe
 spawn from_keep_lower at=4,16
 item FirstAid at=34,16 id=first_aid_kit
 item ChickenLeg at=28,16 id=chicken_leg
+item Dvd at=20,16 id=dvd_case
 enemy RoofFlyer1 flyer at=20,10 travel=8,0 speed=70 variant=hornet

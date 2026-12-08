@@ -153,6 +153,9 @@ const ITEMS := {
 	"wax_tube": {"title": "Moustache Wax", "text": "Wax. For the guard's moustache, presumably.", "kind": "curiosity"},
 	"stone_pig": {"title": "Stone Pig", "text": "Heavy for its size. Smug, too.", "kind": "curiosity"},
 	"pumpkin_cushion": {"title": "Pumpkin Cushion", "text": "Too comfy to be a vegetable.", "kind": "curiosity"},
+	# An invented TV series; castle ruin, keep roof (next to the first aid kit).
+	"dvd_case": {"title": "DVD: Alpine Clinic Dr. Leitner",
+			"text": "Season 14. Good thing I don't need a doctor right now.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
 	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
 			"use": "Blow"},

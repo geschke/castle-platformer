@@ -675,11 +675,60 @@ def stone_pig(a):
     a.paint(a.ellipse((34, 56), (24, 1.6), 0), (30, 26, 24), 0.25)
 
 
+def dvd_case(a):
+    """Curiosity: a DVD case of a made-up doctor series, "Alpine Clinic Dr. Leitner". Black plastic case with a stylized cover:
+    sky, snowy mountains, a yellow alpine house and a small white team (doctor and nurses) in front. The title is only hinted by two light bars (no letters)."""
+    case = a.rrect(13, 5, 38, 54, 2)
+    a.add(case, mat((38, 40, 48)))
+    # spine on the left
+    a.paint(a.rrect(13, 5, 4.5, 54, 2), mat((22, 24, 30)), 1.0, clip=case)
+    a.paint(a.strip([(17.6, 7), (17.6, 57)], 0.6, False), mat((86, 90, 104)), 0.9, clip=case)
+    # cover picture
+    cov = a.rrect(19, 8, 29, 48, 1)
+    a.paint(cov, mat((140, 190, 232)), 1.0)                                         # sky
+    a.paint(a.rrect(19, 8, 29, 14, 1), mat((98, 160, 216)), 1.0, clip=cov)          # darker sky at the top
+    # far mountain and near mountain with snow caps
+    far = a.poly([(19, 40), (19, 31), (26, 22), (31, 28), (37, 19), (48, 33), (48, 40)])
+    a.paint(far, mat((120, 140, 170)), 1.0, clip=cov)
+    a.paint(a.poly([(37, 19), (33.4, 24.2), (35.5, 23.4), (37, 25.4), (38.6, 23.4), (40.6, 24.6)]), mat((246, 248, 252)), 1.0, clip=cov)
+    a.paint(a.poly([(26, 22), (23.6, 25.6), (25, 25), (26, 26.6), (27.2, 25.2), (28.6, 26)]), mat((246, 248, 252)), 1.0, clip=cov)
+    near = a.poly([(19, 46), (19, 36), (28, 27), (38, 38), (43, 33), (48, 40), (48, 46)])
+    a.paint(near, mat((90, 112, 146)), 1.0, clip=cov)
+    a.paint(a.poly([(28, 27), (24.4, 31.2), (26.4, 30.4), (28, 32.4), (29.6, 30.2), (31.8, 31)]), mat((246, 248, 252)), 1.0, clip=cov)
+    # meadow and pavement in front of the house
+    a.paint(a.poly([(19, 45), (28, 43), (38, 45), (48, 43), (48, 56), (19, 56)]), mat((92, 150, 78)), 1.0, clip=cov)
+    a.paint(a.poly([(19, 52.4), (48, 52.4), (48, 56), (19, 56)]), mat((150, 152, 160)), 1.0, clip=cov)
+    # the alpine house: yellow upper floor, cream ground floor, dark wooden gable roof, balcony (no sign, no lettering)
+    a.paint(a.poly([(22, 38), (45, 38), (45, 52.4), (22, 52.4)]), mat((244, 186, 24)), 1.0, clip=cov)       # yellow walls
+    a.paint(a.poly([(22, 46.4), (45, 46.4), (45, 52.4), (22, 52.4)]), mat((238, 234, 218)), 1.0, clip=cov)   # cream ground floor
+    a.paint(a.poly([(19.6, 38.6), (33.5, 27.6), (47.4, 38.6), (47.4, 40), (19.6, 40)]), mat((74, 48, 36)), 1.0, clip=cov)  # roof
+    a.paint(a.poly([(27.5, 38.6), (33.5, 33.4), (39.5, 38.6)]), mat((244, 186, 24)), 1.0, clip=cov)          # gable end under the roof
+    a.paint(a.poly([(22.4, 38.6), (44.6, 38.6), (44.6, 40.4), (22.4, 40.4)]), mat((176, 128, 72)), 1.0, clip=cov)   # wooden balcony
+    for wx in (24.2, 31.4, 38.6):                                                   # windows with white frames
+        a.paint(a.rrect(wx, 41.2, 4.4, 3.6, 0.3), mat((248, 248, 244)), 1.0, clip=cov)
+        a.paint(a.rrect(wx + 0.6, 41.8, 3.2, 1.7, 0.2), mat((226, 228, 232)), 1.0, clip=cov)   # roller shutter
+        a.paint(a.rrect(wx + 0.6, 43.5, 3.2, 0.9, 0.2), mat((96, 130, 170)), 1.0, clip=cov)
+    a.paint(a.poly([(22, 46.4), (45, 46.4), (45, 47.8), (22, 47.8)]), mat((214, 206, 182)), 1.0, clip=cov)   # awning
+    a.paint(a.rrect(24.4, 48, 18.4, 4.2, 0.3), mat((70, 96, 120)), 1.0, clip=cov)                            # glass front
+    a.paint(a.strip([(33.6, 48), (33.6, 52.2)], 0.5, False), mat((232, 232, 228)), 0.9, clip=cov)            # door gap
+    # the team: a few white figures in front (doctor on the right of the group, a little taller; deliberately not symmetric)
+    for fx, h in ((27.6, 3.2), (31.0, 3.2), (34.6, 4.0)):
+        a.paint(a.rrect(fx - 0.8, 53.2 - h + 1.2, 1.7, h, 0.5), mat((252, 252, 252)), 1.0, clip=cov)
+        a.paint(a.circle((fx, 53.2 - h + 0.4), 0.8), mat((236, 190, 150)), 1.0, clip=cov)
+    # the title: two light bars on a darker band at the top (stands for the lettering)
+    a.paint(a.rrect(19, 8, 29, 8.5, 1), mat((20, 30, 52)), 0.55, clip=cov)
+    a.paint(a.strip([(22, 10.8), (44, 10.8)], 1.5, False), mat((252, 236, 190)), 0.95, clip=cov)
+    a.paint(a.strip([(26, 13.9), (40, 13.9)], 1.0, False), mat((252, 236, 190)), 0.8, clip=cov)
+    # cover edge and a glossy streak across the plastic
+    a.paint(a.strip([(19, 8), (48, 8), (48, 56), (19, 56), (19, 8)], 0.5, False), mat((12, 14, 20)), 0.7)
+    a.paint(a.poly([(22, 8), (26, 8), (21, 56), (19, 56), (19, 52)]), (255, 255, 255), 0.12, clip=cov)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
                                  pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair,
-                                 crumpled_note, medicine_ball, wax_tube)}   # stone_pig is NOT listed: the real picture comes from Gemini (cut_stone_pig.py)
+                                 crumpled_note, medicine_ball, wax_tube, dvd_case)}   # stone_pig is NOT listed: the real picture comes from Gemini (cut_stone_pig.py)
 
 
 def main(out_dir, ids):
