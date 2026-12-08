@@ -13,6 +13,9 @@ extends Node2D
 ## Start offset in seconds.
 @export var phase: float = 0.0
 ## Look. "auto" picks one from room id and node name (stable, nothing is saved).
+## Enemy slot tier: beginner slots are used in every mode with enemies, advanced and expert
+## slots only in those modes (see GameState.MODES).
+@export_enum("beginner", "advanced", "expert") var tier: String = "beginner"
 @export_enum("auto", "moth_jagged", "moth_cave", "hornet") var variant: String = "auto"
 
 const BODY_SIZE := Vector2(26, 16)  # harmful area (the wings are drawn wider but harmless)

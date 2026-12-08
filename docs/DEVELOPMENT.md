@@ -90,7 +90,7 @@ in the Godot editor.
 
 | What | Where |
 |---|---|
-| Game modes (lives, enemies per room, whether enemies hurt) | `GameState.MODES` |
+| Game modes (lives, enemies per room and slot tier, whether enemies hurt) | `GameState.MODES` (slot tiers: `ENEMY_TIERS`, export `tier` on each enemy) |
 | Key colours | `GameState.KEY_COLORS` (a new colour is one line) |
 | Items (title, text, kind: tool, curiosity, food, ...) | `GameState.ITEMS`, sprite `assets/items/<id>_64.png` and `_32.png` |
 | Walk, jump, climb values | constants at the top of `scripts/player.gd` |

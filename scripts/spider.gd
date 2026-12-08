@@ -17,6 +17,9 @@ extends Node2D
 ## true: the same speed all the way, as before (puzzle rooms, tests).
 @export var steady: bool = false
 ## Look. "auto" picks one from room id and node name (stable, nothing is saved).
+## Enemy slot tier: beginner slots are used in every mode with enemies, advanced and expert
+## slots only in those modes (see GameState.MODES).
+@export_enum("beginner", "advanced", "expert") var tier: String = "beginner"
 @export_enum("auto", "cross", "widow", "cave") var variant: String = "auto"
 
 ## Body hangs this far below the anchor when at the top (the picture reaches 28 px above the

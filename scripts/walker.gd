@@ -10,6 +10,9 @@ extends CharacterBody2D
 @export var speed_max: float = 100.0
 ## Start direction: -1 = left, 1 = right.
 @export_range(-1, 1, 2) var direction: int = -1
+## Enemy slot tier: beginner slots are used in every mode with enemies, advanced and expert
+## slots only in those modes (see GameState.MODES).
+@export_enum("beginner", "advanced", "expert") var tier: String = "beginner"
 ## Look: frog or toad. "auto" picks one from room id and node name (stable, nothing is saved).
 @export_enum("auto", "frog", "toad") var variant: String = "auto"
 

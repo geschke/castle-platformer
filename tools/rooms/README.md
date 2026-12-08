@@ -85,6 +85,7 @@ items in the middle of the tile).
 | `enemy Name walker` | feet, `direction=-1`, `speed_min`, `speed_max` |
 | `enemy Name flyer` | middle of the tile, `travel=8,0` in tiles, `speed`, `wait`, `phase` |
 | `enemy Name spider` | anchor point = top edge of the tile, `drop` in px, `wait_top`, `wait_bottom` |
+| (all enemies) | optional `tier=beginner`/`advanced`/`expert` (default `beginner`): beginner slots are used in every mode with enemies, advanced slots only in Advanced and Expert, expert slots only in Expert. Every entrance needs at least one beginner slot far enough away |
 | `spawn` | feet |
 | `ladder`, `rope` | `at` = any tile of the ladder: gives it its name, ladder optionally `up=room/spawn`, `down=room/spawn` |
 | `text` | caption, `at` = upper left corner, `text="..."`, optional `size=18` |

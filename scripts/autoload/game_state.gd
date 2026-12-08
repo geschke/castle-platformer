@@ -36,13 +36,22 @@ const BUILDINGS := {
 ##   hazards_cost_life: pits, water, grates and falls cost a life
 ##   enemies_hurt:      touching an enemy costs a life or armor; false = Arnold is only
 ##                      bumped back and apologises (stomping defeats them all the same)
-##   enemies:           [min, max] occupied enemy slots per room
+##   enemies:           tier -> [min, max] occupied slots of that tier per room. Every enemy
+##                      slot has a tier (ENEMY_TIERS); a mode only uses the tiers it lists, so
+##                      harder modes get the beginner enemies plus enemies of their own.
 const MODES := {
-	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies_hurt": false, "enemies": [1, 4]},
-	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [1, 4]},
-	"advanced": {"title": "Advanced", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [2, 5]},
-	"expert": {"title": "Expert", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [4, 8]},
+	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies_hurt": false,
+			"enemies": {"beginner": [1, 4]}},
+	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies_hurt": true,
+			"enemies": {"beginner": [1, 4]}},
+	"advanced": {"title": "Advanced", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true,
+			"enemies": {"beginner": [1, 4], "advanced": [1, 3]}},
+	"expert": {"title": "Expert", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true,
+			"enemies": {"beginner": [2, 4], "advanced": [1, 3], "expert": [1, 3]}},
 }
+
+## Tiers of enemy slots, easiest first (export `tier` on walker, flyer and spider).
+const ENEMY_TIERS := ["beginner", "advanced", "expert"]
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.
 ## The ONLY list of key colors: doors, stairs and key pickups check against it. A new color
@@ -414,9 +423,17 @@ func reset_boost() -> void:
 	boost_time = 0.0
 
 
-## [min, max] occupied enemy slots per room in the current mode.
-func enemy_range() -> Array:
+## Tier -> [min, max] occupied enemy slots per room in the current mode.
+func enemy_ranges() -> Dictionary:
 	return MODES[mode]["enemies"]
+
+
+## Does the current mode have enemies at all?
+func has_enemies() -> bool:
+	for tier in enemy_ranges():
+		if enemy_ranges()[tier][1] > 0:
+			return true
+	return false
 
 
 # --- Armor -------------------------------------------------------------------

@@ -416,8 +416,8 @@ func test_rules(player: CharacterBody2D) -> void:
 
 	print("== Four modes")
 	var expected_modes := {
-		"relaxed": [-1, false, false, [1, 4]], "beginner": [5, true, true, [1, 4]],
-		"advanced": [3, true, true, [2, 5]], "expert": [3, true, true, [4, 8]],
+		"relaxed": [-1, false, false, ["beginner"]], "beginner": [5, true, true, ["beginner"]],
+		"advanced": [3, true, true, ["beginner", "advanced"]], "expert": [3, true, true, ["beginner", "advanced", "expert"]],
 	}
 	check(game_state.MODES.keys() == ["relaxed", "beginner", "advanced", "expert"], "modes in menu order %s" % [game_state.MODES.keys()])
 	var mode_buttons := []
@@ -438,9 +438,9 @@ func test_rules(player: CharacterBody2D) -> void:
 		game_state.from_dict(round_trip)
 		if (game_state.mode != mode_id or lives_now != want[0] or game_state.lives != want[0]
 				or game_state.hazards_cost_life() != want[1] or game_state.enemies_hurt() != want[2]
-				or game_state.enemy_range() != want[3] or main.room.room_id != "room_01"):
+				or game_state.enemy_ranges().keys() != want[3] or main.room.room_id != "room_01"):
 			modes_ok = false
-			print("    mode %s: lives %d, range %s" % [mode_id, game_state.lives, game_state.enemy_range()])
+			print("    mode %s: lives %d, ranges %s" % [mode_id, game_state.lives, game_state.enemy_ranges()])
 	check(modes_ok, "each mode starts from the menu with its lives and enemies and survives saving and loading")
 	check(game_state.mode_title("advanced") == "Advanced" and game_state.mode_title("expert") == "Expert", "mode titles")
 	main.menu._show_mode()
@@ -522,6 +522,34 @@ func test_enemies(player: CharacterBody2D) -> void:
 	check(in_range, "beginner: 1 to 4 enemies")
 	check(far_enough, "no enemy next to the entrance")
 
+	print("== Enemy tiers: harder modes add their own slots")
+	var tier_of := {"Spider1": "beginner", "Spider2": "beginner", "Spider3": "advanced", "Spider4": "expert", "Spider5": "expert"}
+	var tiers_ok := {"beginner": true, "advanced": true, "expert": true}
+	for mode_id in tiers_ok:
+		for seed_value in 12:
+			game_state.reset(mode_id)
+			game_state.rng.seed = seed_value
+			var tiered: Node = (load("res://scenes/rooms/test_enemies.tscn") as PackedScene).instantiate()
+			tiered.all_enemies = false
+			for slot_name in tier_of:
+				tiered.get_node("Enemies/" + slot_name).tier = tier_of[slot_name]
+			tiered.setup_enemies(Vector2(150, 640))
+			var got := {"beginner": 0, "advanced": 0, "expert": 0}
+			for enemy in tiered.get_node("Enemies").get_children():
+				got[tier_of.get(str(enemy.name), "beginner")] += 1
+			tiered.free()
+			var ok: bool
+			match mode_id:
+				"beginner": ok = got["beginner"] >= 1 and got["advanced"] == 0 and got["expert"] == 0
+				"advanced": ok = got["beginner"] >= 1 and got["advanced"] == 1 and got["expert"] == 0
+				_: ok = got["beginner"] == 2 and got["advanced"] == 1 and got["expert"] >= 1
+			if not ok:
+				tiers_ok[mode_id] = false
+				print("    %s seed %d: %s" % [mode_id, seed_value, got])
+	check(tiers_ok["beginner"], "beginner: only beginner slots")
+	check(tiers_ok["advanced"], "advanced: beginner slots plus advanced slots, no expert slots")
+	check(tiers_ok["expert"], "expert: beginner, advanced and expert slots")
+
 	print("== Entry distance: spiders may hang closer than moving enemies")
 	var room_script: Script = load("res://scripts/room.gd")
 	var near_spider: Node = (load("res://scenes/spider.tscn") as PackedScene).instantiate()
@@ -557,7 +585,7 @@ func test_enemies(player: CharacterBody2D) -> void:
 
 	print("== Friendly enemies in relaxed mode")
 	game_state.reset("relaxed")
-	check(not game_state.enemies_hurt() and game_state.enemy_range() == [1, 4], "relaxed: friendly enemies, as many as beginner")
+	check(not game_state.enemies_hurt() and game_state.enemy_ranges() == game_state.MODES["beginner"]["enemies"], "relaxed: friendly enemies, as many as beginner")
 	await main._transition("test_enemies", "from_test_climb", false, false)
 	check(main.room.get_node("Enemies").get_child_count() == 6, "relaxed: the test room has all its enemies")
 	var relaxed_room: GDScript = main.room.get_script()
@@ -2254,11 +2282,32 @@ func test_palace() -> void:
 		for m in spawns.get_children():
 			var usable := 0
 			for e in enemies.get_children():
-				if rooms[id].slot_allowed(e, m.position.x):
+				if rooms[id].slot_allowed(e, m.position.x) and rooms[id].slot_tier(e) == "beginner":
 					usable += 1
 			if usable == 0:
 				crowded.append("%s/%s" % [id, m.name])
-	check(crowded.is_empty(), "from every entrance at least one enemy slot can be rolled %s" % [crowded])
+	check(crowded.is_empty(), "from every entrance at least one beginner slot can be rolled %s" % [crowded])
+
+	print("== Rooms: enemy slot tiers")
+	var bad_tiers := []
+	var tier_table := {}  # building -> tier -> slots
+	for id in rooms:
+		var enemies: Node = rooms[id].get_node_or_null("Enemies")
+		if enemies == null:
+			continue
+		var b: String = rooms[id].building
+		if not tier_table.has(b):
+			tier_table[b] = {"rooms": 0, "beginner": 0, "advanced": 0, "expert": 0}
+		tier_table[b]["rooms"] += 1
+		for e in enemies.get_children():
+			var t: String = rooms[id].slot_tier(e)
+			if not t in game_state.ENEMY_TIERS:
+				bad_tiers.append("%s/%s (%s)" % [id, e.name, t])
+			else:
+				tier_table[b][t] += 1
+	check(bad_tiers.is_empty(), "every enemy slot has a known tier %s" % [bad_tiers])
+	for b in tier_table:
+		print("    %s: %s" % [b, tier_table[b]])
 
 	print("== Rooms: things to pick up lie away from the entrances")
 	var room_rules: Script = load("res://scripts/room.gd")

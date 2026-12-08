@@ -124,7 +124,7 @@ func setup_enemies(entry: Vector2) -> void:
 	if holder == null:
 		return
 	var keep: Array[String] = []
-	if GameState.enemy_range()[1] == 0:
+	if not GameState.has_enemies():
 		pass  # a mode without enemies
 	elif all_enemies:
 		for slot in holder.get_children():
@@ -208,10 +208,26 @@ static func _stale_relaxed_roll(roll: Array) -> bool:
 	return roll.is_empty() and not GameState.enemies_hurt()
 
 
+## The tier of an enemy slot (beginner when the enemy has none).
+static func slot_tier(slot: Node) -> String:
+	var tier: Variant = slot.get("tier")
+	return str(tier) if tier != null else "beginner"
+
+
+## Rolls tier by tier, easiest first: each tier of the mode adds its own count of its own slots.
 func _roll(slots: Array[Node], entry: Vector2) -> Array[String]:
+	var ranges := GameState.enemy_ranges()
+	var keep: Array[String] = []
+	for tier in GameState.ENEMY_TIERS:
+		if ranges.has(tier):
+			keep.append_array(_roll_tier(slots, entry, tier, ranges[tier]))
+	return keep
+
+
+func _roll_tier(slots: Array[Node], entry: Vector2, tier: String, limits: Array) -> Array[String]:
 	var candidates: Array[String] = []
 	for slot in slots:
-		if slot_allowed(slot, entry.x):
+		if slot_tier(slot) == tier and slot_allowed(slot, entry.x):
 			candidates.append(str(slot.name))
 	# Shuffle with the game's own generator (seedable in tests).
 	var rng: RandomNumberGenerator = GameState.rng
@@ -220,6 +236,5 @@ func _roll(slots: Array[Node], entry: Vector2) -> Array[String]:
 		var tmp := candidates[i]
 		candidates[i] = candidates[j]
 		candidates[j] = tmp
-	var limits := GameState.enemy_range()
 	var count := mini(rng.randi_range(limits[0], limits[1]), candidates.size())
 	return candidates.slice(0, count)

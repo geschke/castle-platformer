@@ -569,8 +569,12 @@ Umgesetzt in `scripts/autoload/input_setup.gd` (Aktionen `move_up`, `move_down`)
   wird nur zurückgesetzt. Ein leerer Gegner-Wurf aus alten Spielständen wird in diesem Modus neu gewürfelt.
 - **Anfänger (beginner):** 1 bis 4 Gegner pro Raum (feste und besiegbare zusammen; Ralf 21.11.2026: vorher 0 bis 4,
   dann blieben zu viele Räume leer).
-- **Fortgeschritten (advanced):** 3 Leben, 2 bis 5 Gegner. **Experte (expert):** 3 Leben, 4 bis 8 Gegner (07.12.2026, Startwerte).
-  Zahlen stehen nur in `GameState.MODES`. Mehr als die Plätze eines Raums gibt es nie (die Räume haben 0 bis 3 Plätze, siehe Punkt 29).
+- **Fortgeschritten (advanced):** 3 Leben. **Experte (expert):** 3 Leben (07.12.2026, Startwerte).
+- **Gegner-Stufen** (Ralf 08.12.2026): Jeder Gegner-Platz hat eine Stufe `tier` (`beginner`, `advanced`, `expert`, Vorgabe
+  `beginner`, Liste `GameState.ENEMY_TIERS`). `MODES[..]["enemies"]` ist ein Dictionary Stufe → [min, max]; gewürfelt wird
+  Stufe für Stufe, jede nur aus ihren eigenen Plätzen (`room._roll()`/`_roll_tier()`). Anfänger und Entspannt nehmen nur
+  Anfänger-Plätze, Fortgeschritten Anfänger plus eigene, Experte alle drei. Ein schwerer Platz trifft also nie einen
+  Anfänger. Jeder Eingang braucht mindestens einen Anfänger-Platz (Smoke-Test). Generator: `enemy ... tier=expert`.
 - Zuerst werden nur Entspannt und Anfänger gebaut.
 
 ### Gegner
@@ -2435,7 +2439,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     7. **Doku:** `README.md` („Two modes: Relaxed (infinite lives, no enemies)“), `docs/DEVELOPMENT.md` (Tabelle „Game rules in one place“ nennt `MODES`, `enemies_hurt` ergänzen), `docs/TESTING.md` falls nötig, `assets/audio/SOUNDS.md`, in CLAUDE.md die Modus-Beschreibung. Alles Englisch (außer CLAUDE.md).
     8. **Tests (`tests/smoke_test.gd`),** vorhandene anpassen: die Abschnitte „No enemies in relaxed mode“ (ca. Zeile 525 und 796: Räume sind jetzt **nicht** leer, im Testraum sind alle Slots besetzt) auf das neue Verhalten umstellen. Neu: (a) in relaxed: Läufer berühren kostet kein Leben, `player_hurt` wird nicht gesendet, Arnold wird weg vom Gegner geschoben (`velocity.x` Richtung stimmt für Gegner links/rechts), (b) zweiter Kontakt innerhalb `BUMP_COOLDOWN` löst nichts aus, danach wieder, (c) Draufspringen besiegt Läufer und Flieger weiter, (d) Spinne in relaxed: kein Rüstungsverlust, kein Leben, Spruch erscheint, (e) im Modus beginner unverändert (Leben, Rüstung wie bisher), (f) `bump_lines()` hat fünf verschiedene Einträge, alle mit deutscher Übersetzung, (g) alter Spielstand relaxed mit leerem `enemy_rolls`-Eintrag bekommt Gegner (Punkt 2), (h) Schubser treibt Arnold nicht über eine Kante in eine Grube. Läuft der Test grün, Screenshot für Ralf: Arnold stößt an einen Läufer, Spruch in der Blase.
 
-29. ~~**Modi „Advanced“ und „Expert“**~~ Gebaut 07.12.2026 mit den Startwerten. **Offen:** Die Räume haben nur 0 bis 3 Gegner-Plätze (38 Räume: 3 × 0, 4 × 1, 23 × 2, 8 × 3), Fortgeschritten und Experte belegen damit jeden Raum voll und unterscheiden sich kaum (Anfänger ca. 88 % voll); Ralf entscheidet, wie sie sich unterscheiden sollen. (Ralf 06.12.2026, **erst nach Punkt 28**). Zwei weitere Einträge in `GameState.MODES`, reine Daten plus Menüeinträge; die Gegner-Logik aus Punkt 28 (`enemies_hurt`) wird weiter benutzt. Startwerte zum Einstellen (Ralf justiert nach dem Durchspielen, deshalb nur diese Zahlen in `MODES`, nirgends sonst):
+29. ~~**Modi „Advanced“ und „Expert“**~~ Gebaut 07.12.2026, Gegner-Stufen 08.12.2026 (siehe „Spielmodi“). **Offen:** Alle heutigen Plätze sind Anfänger-Plätze (38 Räume, 0 bis 3 Plätze); Fortgeschrittenen- und Experten-Plätze werden gebäudeweise ergänzt, zuerst das Stadtschloss. (Ralf 06.12.2026, **erst nach Punkt 28**). Zwei weitere Einträge in `GameState.MODES`, reine Daten plus Menüeinträge; die Gegner-Logik aus Punkt 28 (`enemies_hurt`) wird weiter benutzt. Startwerte zum Einstellen (Ralf justiert nach dem Durchspielen, deshalb nur diese Zahlen in `MODES`, nirgends sonst):
     | id | `title` | `lives` | `hazards_cost_life` | `enemies_hurt` | `enemies` |
     |---|---|---|---|---|---|
     | `relaxed` | Relaxed | −1 | false | false | [1, 4] |
