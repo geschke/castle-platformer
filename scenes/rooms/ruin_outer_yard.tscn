@@ -126,9 +126,9 @@ position = Vector2(272, 528)
 position = Vector2(912, 560)
 item_id = "firewood"
 
-[node name="StonePig" parent="Items" unique_id=1650924417 instance=ExtResource("14_yjtoj")]
+[node name="Mug" parent="Items" unique_id=1650924417 instance=ExtResource("14_yjtoj")]
 position = Vector2(688, 624)
-item_id = "stone_pig"
+item_id = "pewter_mug"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1129033551]
 

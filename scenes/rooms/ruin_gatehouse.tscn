@@ -92,9 +92,9 @@ position = Vector2(464, 368)
 [node name="Coin7" parent="Items" unique_id=1109752592 instance=ExtResource("10_1mdpn")]
 position = Vector2(496, 368)
 
-[node name="Mug" parent="Items" unique_id=630421789 instance=ExtResource("12_6wiys")]
+[node name="StonePig" parent="Items" unique_id=630421789 instance=ExtResource("12_6wiys")]
 position = Vector2(560, 368)
-item_id = "pewter_mug"
+item_id = "stone_pig"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1581034955]
 
