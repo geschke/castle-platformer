@@ -91,7 +91,7 @@ position = Vector2(336, 640)
 direction = 1
 
 [node name="WineFlyer1" parent="Enemies" unique_id=2123505317 instance=ExtResource("13_wji7p")]
-position = Vector2(656, 304)
+position = Vector2(656, 432)
 speed = 60.0
 
 [node name="WineSpider1" parent="Enemies" unique_id=536661521 instance=ExtResource("9_ssc1y")]

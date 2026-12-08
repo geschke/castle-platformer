@@ -347,6 +347,10 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `assets/enemies/flyer_<variant>_<n>_2x.png` mit halber Größe (`DRAW_SCALE`), Thorax bei `ANCHOR` (26, 26) auf der
   Körpermitte, gespiegelt nach Flugrichtung. Bildwechsel aus der Zeit (`frame_for()`, `FRAME_RATE`, Hornisse schneller),
   besiegt Bild 2. Fehlen die Bilder, zeichnet er die alte Kugel.
+  **Flughöhe** (Ralf 08.12.2026): Arnolds Kollisionsbox reicht beim Sprung 152 px über den Boden, der Hut ca. 20 px mehr. Ein Flieger
+  dazwischen sieht getroffen aus, ist es aber nicht. Darum fliegt jeder Flieger in echten Räumen irgendwo auf seiner Bahn höchstens
+  135 px (Körper-Unterkante) über einem Boden oder Absatz in bis zu 128 px Abstand (Smoke-Test „Flyers: within reach of a jump“);
+  bewährt sind 104 px. 22 Flieger wurden dafür um 1 bis 9 Kacheln abgesenkt.
 - **Draufspringen** (bewusst großzügig, Ralf: senkrecht-von-oben-Pflicht frustriert): Besiegbare Gegner rufen bei
   Kontakt `player.touch_enemy(bottom_y)`. Fällt die Figur (oder fiel sie vor höchstens `STOMP_GRACE_TIME`) und
   sind die Füße nicht unter der Unterkante des Gegners (+ `STOMP_TOLERANCE`), ist er besiegt, auch schräg oder
@@ -2299,7 +2303,7 @@ Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
 
 - **Wärmepumpe (Ralf 06.12.2026, Gag):** Draußen steht irgendwo eine Wärmepumpe an einer uralten Mauer (Außengerät mit Lüfter, brummt leise). Nicht in jedem Gebäude, eher in jedem zweiten oder nur in einem. Idee: Arnold kommentiert sie (Kernpunkt: Mauern hunderte Jahre alt, geheizt wird mit Wärmepumpe). Offen: Grafik, Brummen als Sound, ob sie als `prop` reicht oder sich der Lüfter dreht, Spruch, wo sie steht. Nichts bauen, bis Ralf es freigibt.
 
-- **DVD mit einer Arztserie (Ralf 06.12.2026, Gimmick):** Aufsammelbare Kuriosität, eine DVD-Hülle. Titel (Ralf): „Alpenklinik Dr. Leitner“, Englisch (Code, Schlüssel): `Alpine Clinic Dr. Leitner`. Erfunden (keine echte Serie, kein echtes Logo, kein Sender). Im Bild **keine Buchstaben** (Regel für Sprites): Hülle mit Arzt im Kittel mit Stethoskop vor Bergen, der Titel steht nur im Gegenstandsnamen und im Text. Arnold-Spruch beim Aufnehmen noch offen. Gleiche Behandlung wie das Steinschwein (Grafik, `GameState.ITEMS`, Raum, Lizenzzeile). Nichts bauen, bis Ralf es freigibt.
+- **DVD mit einer Arztserie (Ralf 06.12.2026, Gimmick):** Aufsammelbare Kuriosität, eine DVD-Hülle. Titel (Ralf): „Alpenklinik Dr. Leitner“, Englisch (Code, Schlüssel): `Alpine Clinic Dr. Leitner`. Erfunden (keine echte Serie, kein echtes Logo, kein Sender). Im Bild **keine Buchstaben** (Regel für Sprites): Hülle mit Bergen, einem gelben Alpenhaus (nach Ralfs Foto) und ein paar weißen Pixelfiguren davor für Doktor und Schwesternteam, der Titel steht nur im Gegenstandsnamen und im Text. **Grafik ist fertig** (von Claude gezeichnet, 08.12.2026, `dvd_case` in `tools/art/draw_items.py`): `assets/items/dvd_case_64.png`/`_32.png`, Lizenzzeile steht. Es fehlt der Eintrag in `GameState.ITEMS` (id `dvd_case`, kind curiosity, Titel `Alpine Clinic Dr. Leitner`), der Text, der Raum und der Spruch beim Aufnehmen (Ralf). Auftrag folgt, wenn Ralf den Text hat. Nichts bauen, bis Ralf es freigibt.
 
 
 ### Ideen für weitere Gebäude (Ralf 06.12.2026, nur Sammlung, nichts bauen, bis Ralf eins freigibt)

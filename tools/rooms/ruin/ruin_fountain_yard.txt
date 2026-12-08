@@ -40,4 +40,4 @@ prop Boulder at=19,19 kind=boulder
 prop Bush at=10,19 kind=bush
 item GummyBears at=17,13 id=gummy_bears
 enemy FountainWalker1 walker at=14,19 direction=1
-enemy FountainFlyer1 flyer at=20,8 travel=8,0 speed=70
+enemy FountainFlyer1 flyer at=20,10 travel=8,0 speed=70

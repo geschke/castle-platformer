@@ -109,7 +109,7 @@ item_id = "gummy_bears"
 position = Vector2(496, 448)
 
 [node name="GalleryFlyer1" parent="Enemies" unique_id=972585418 instance=ExtResource("16_jfron")]
-position = Vector2(208, 208)
+position = Vector2(208, 336)
 travel = Vector2(448, 0)
 speed = 80.0
 

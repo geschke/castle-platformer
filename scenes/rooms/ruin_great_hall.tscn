@@ -116,7 +116,7 @@ position = Vector2(688, 448)
 direction = 1
 
 [node name="GreatFlyer1" parent="Enemies" unique_id=2100545077 instance=ExtResource("16_m7rd6")]
-position = Vector2(656, 208)
+position = Vector2(656, 336)
 travel = Vector2(320, 0)
 speed = 70.0
 

@@ -115,7 +115,7 @@ item_id = "rubber_duck"
 position = Vector2(912, 640)
 
 [node name="ForecourtFlyer1" parent="Enemies" unique_id=1546294543 instance=ExtResource("18_1t5b8")]
-position = Vector2(528, 464)
+position = Vector2(528, 528)
 travel = Vector2(128, 0)
 speed = 60.0
 
@@ -125,7 +125,7 @@ direction = 1
 tier = "advanced"
 
 [node name="ForecourtFlyer2" parent="Enemies" unique_id=376239191 instance=ExtResource("18_1t5b8")]
-position = Vector2(704, 400)
+position = Vector2(704, 432)
 travel = Vector2(224, 0)
 tier = "expert"
 

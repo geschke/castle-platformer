@@ -91,7 +91,7 @@ position = Vector2(976, 448)
 direction = 1
 
 [node name="HallFlyer1" parent="Enemies" unique_id=611858578 instance=ExtResource("8_2owu3")]
-position = Vector2(432, 272)
+position = Vector2(432, 336)
 travel = Vector2(384, 0)
 tier = "advanced"
 

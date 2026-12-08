@@ -90,7 +90,7 @@ item_id = "feather"
 [node name="Enemies" type="Node2D" parent="." unique_id=2018231259]
 
 [node name="WallFlyer1" parent="Enemies" unique_id=232367242 instance=ExtResource("15_vrikk")]
-position = Vector2(400, 368)
+position = Vector2(400, 400)
 travel = Vector2(192, 0)
 speed = 60.0
 

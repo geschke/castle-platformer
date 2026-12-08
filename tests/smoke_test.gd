@@ -2702,6 +2702,45 @@ func walk_speed(player: CharacterBody2D) -> float:
 	return speed
 
 
+## Every flyer in a real room passes near enough above some floor or ledge that Arnold's jump
+## clearly reaches its body: his collision box reaches 108 + 44 = 152 px above the floor, his hat
+## about 20 px more. A flyer between those heights looks hit but is not (Ralf 08.12.2026).
+func test_flyer_reach() -> void:
+	print("== Flyers: within reach of a jump")
+	const MAX_GAP := 135.0  # body bottom above the nearest floor near the path, at the lowest point
+	var had_switch: Dictionary = game_state.switches.duplicate()
+	game_state.switches["ruin_gatehouse/Lever"] = true  # the lowered drawbridge is a floor too
+	var view := SubViewport.new()  # own 2D world: the rooms here never touch the running game
+	root.add_child(view)
+	var too_high: Array[String] = []
+	var count := 0
+	for file in ResourceLoader.list_directory("res://scenes/rooms/"):
+		if file.get_extension() != "tscn" or file.begins_with("test_"):
+			continue
+		var room: Node2D = (load("res://scenes/rooms/" + file) as PackedScene).instantiate()
+		view.add_child(room)
+		await frames(2)
+		var space := room.get_world_2d().direct_space_state
+		for e in room.get_node("Enemies").get_children():
+			if not e.get_script().resource_path.ends_with("flyer.gd"):
+				continue
+			count += 1
+			var best := INF
+			for k in 11:
+				var p: Vector2 = e.position + e.travel * (k / 10.0)
+				for dx in range(-128, 129, 16):
+					var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(
+							p + Vector2(dx, 10), Vector2(p.x + dx, 760), 1))
+					if not hit.is_empty():
+						best = minf(best, hit.position.y - (p.y + e.BODY_SIZE.y / 2.0))
+			if best > MAX_GAP:
+				too_high.append("%s/%s (%d px)" % [file.get_basename(), e.name, best])
+		room.free()
+	view.queue_free()
+	game_state.switches = had_switch
+	check(count > 20 and too_high.is_empty(), "all %d flyers fly low enough to be reached by a jump %s" % [count, too_high])
+
+
 func test_curiosities(player: CharacterBody2D) -> void:
 	print("== Curiosities")
 	var map: CanvasLayer = main.get_node("Map")
@@ -4260,6 +4299,7 @@ func _run() -> void:
 	await test_buildings(player)
 	test_palace()
 	await test_food(player)
+	await test_flyer_reach()
 	await test_curiosities(player)
 	await test_tools(player)
 	await test_recipes(player)

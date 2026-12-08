@@ -95,7 +95,7 @@ position = Vector2(560, 640)
 direction = 1
 
 [node name="CorridorFlyer1" parent="Enemies" unique_id=188587623 instance=ExtResource("14_sr7vb")]
-position = Vector2(656, 304)
+position = Vector2(656, 336)
 speed = 60.0
 
 [node name="CorridorSpider1" parent="Enemies" unique_id=749273984 instance=ExtResource("10_tahsk")]

@@ -90,7 +90,7 @@ position = Vector2(400, 640)
 direction = 1
 
 [node name="ArchiveFlyer1" parent="Enemies" unique_id=1490815727 instance=ExtResource("12_b005w")]
-position = Vector2(720, 240)
+position = Vector2(720, 336)
 speed = 60.0
 
 [node name="ArchiveSpider1" parent="Enemies" unique_id=346945058 instance=ExtResource("9_kobwa")]

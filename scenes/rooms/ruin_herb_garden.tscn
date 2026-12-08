@@ -130,7 +130,7 @@ position = Vector2(720, 576)
 direction = 1
 
 [node name="GardenFlyer1" parent="Enemies" unique_id=782115241 instance=ExtResource("15_8p8jk")]
-position = Vector2(464, 304)
+position = Vector2(464, 432)
 travel = Vector2(192, 0)
 speed = 60.0
 

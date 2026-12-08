@@ -70,7 +70,7 @@ item_id = "chicken_leg"
 [node name="Enemies" type="Node2D" parent="." unique_id=1526192574]
 
 [node name="RoofFlyer1" parent="Enemies" unique_id=270927835 instance=ExtResource("9_ij2lk")]
-position = Vector2(656, 304)
+position = Vector2(656, 336)
 speed = 70.0
 variant = "hornet"
 

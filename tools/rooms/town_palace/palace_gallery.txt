@@ -38,5 +38,5 @@ door ToStoreroom at=15,19 target=palace_storeroom/from_gallery boarded=true requ
 spawn from_storeroom at=15,19
 item Sock at=12,16 id=single_sock
 enemy GalleryWalker1 walker at=15,13 direction=-1
-enemy GalleryFlyer1 flyer at=6,6 travel=14,0 speed=80
+enemy GalleryFlyer1 flyer at=6,10 travel=14,0 speed=80
 item GummyBears at=15,13 id=gummy_bears

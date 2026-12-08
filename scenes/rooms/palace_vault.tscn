@@ -95,7 +95,7 @@ item_id = "pie"
 [node name="Enemies" type="Node2D" parent="." unique_id=2108944668]
 
 [node name="VaultFlyer1" parent="Enemies" unique_id=951061512 instance=ExtResource("9_gfjm5")]
-position = Vector2(656, 208)
+position = Vector2(656, 336)
 travel = Vector2(320, 0)
 speed = 80.0
 

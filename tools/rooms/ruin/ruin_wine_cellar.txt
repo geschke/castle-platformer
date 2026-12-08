@@ -32,4 +32,4 @@ spawn from_well_shaft at=2,19
 spawn from_storage_cellar at=37,19
 item Cola at=26,16 id=cola_bottle
 enemy WineWalker1 walker at=10,19 direction=1
-enemy WineFlyer1 flyer at=20,9 travel=8,0 speed=60
+enemy WineFlyer1 flyer at=20,13 travel=8,0 speed=60

@@ -108,7 +108,7 @@ position = Vector2(880, 640)
 direction = 1
 
 [node name="BreachFlyer1" parent="Enemies" unique_id=1937694325 instance=ExtResource("8_r0sot")]
-position = Vector2(592, 400)
+position = Vector2(592, 432)
 travel = Vector2(192, 0)
 tier = "advanced"
 

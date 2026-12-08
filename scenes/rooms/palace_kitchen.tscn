@@ -109,7 +109,7 @@ position = Vector2(528, 544)
 direction = 1
 
 [node name="KitchenFlyer1" parent="Enemies" unique_id=1189723608 instance=ExtResource("9_te24w")]
-position = Vector2(480, 304)
+position = Vector2(480, 336)
 travel = Vector2(320, 0)
 tier = "advanced"
 

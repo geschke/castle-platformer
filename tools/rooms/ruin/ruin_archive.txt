@@ -34,5 +34,5 @@ spawn from_stair_tower at=37,19
 spawn from_great_hall at=20,19
 item Note at=8,10 id=crumpled_note
 enemy ArchiveWalker1 walker at=12,19 direction=1
-enemy ArchiveFlyer1 flyer at=22,7 travel=8,0 speed=60
+enemy ArchiveFlyer1 flyer at=22,10 travel=8,0 speed=60
 item Lighter at=13,13 id=lighter

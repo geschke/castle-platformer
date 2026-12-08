@@ -94,7 +94,7 @@ position = Vector2(592, 640)
 direction = 1
 
 [node name="ArmoryFlyer1" parent="Enemies" unique_id=1873062784 instance=ExtResource("15_nbiu8")]
-position = Vector2(688, 208)
+position = Vector2(688, 240)
 speed = 60.0
 
 [node name="ArmorySpider1" parent="Enemies" unique_id=1400081372 instance=ExtResource("10_wxsf3")]

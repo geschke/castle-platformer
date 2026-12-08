@@ -33,4 +33,4 @@ spawn from_dungeon at=31,19
 gate CellGate at=35,14 size=1,6 lever=CellLever style=bars
 lever CellLever at=26,19
 enemy CorridorWalker1 walker at=17,19 direction=1
-enemy CorridorFlyer1 flyer at=20,9 travel=8,0 speed=60
+enemy CorridorFlyer1 flyer at=20,10 travel=8,0 speed=60

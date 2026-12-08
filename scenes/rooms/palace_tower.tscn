@@ -102,7 +102,7 @@ position = Vector2(880, 448)
 direction = 1
 
 [node name="TowerFlyer1" parent="Enemies" unique_id=1312479051 instance=ExtResource("11_pbw7b")]
-position = Vector2(800, 256)
+position = Vector2(800, 320)
 travel = Vector2(320, 0)
 tier = "advanced"
 

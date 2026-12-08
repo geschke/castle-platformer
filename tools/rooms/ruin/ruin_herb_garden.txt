@@ -42,5 +42,5 @@ prop Bush2 at=27,15 kind=bush
 prop Spruce at=37,13 kind=spruce
 squirrel Squirrel at=34,13 facing=-1
 enemy GardenWalker1 walker at=22,17 direction=1
-enemy GardenFlyer1 flyer at=14,9 travel=6,0 speed=60
+enemy GardenFlyer1 flyer at=14,13 travel=6,0 speed=60
 item SaltShaker at=12,19 id=salt_shaker

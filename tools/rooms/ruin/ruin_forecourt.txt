@@ -39,5 +39,5 @@ prop GrassEast at=30,19 kind=grass_top width=576
 prop Boulder at=24,19 kind=boulder
 prop Bush at=33,19 kind=bush
 enemy ForecourtWalker1 walker at=28,19 direction=-1
-enemy ForecourtFlyer1 flyer at=16,14 travel=4,0 speed=60
+enemy ForecourtFlyer1 flyer at=16,16 travel=4,0 speed=60
 item Duck at=26,19 id=rubber_duck

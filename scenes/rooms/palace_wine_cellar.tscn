@@ -101,7 +101,7 @@ direction = 1
 tier = "expert"
 
 [node name="WineFlyer2" parent="Enemies" unique_id=1138744048 instance=ExtResource("11_vo10w")]
-position = Vector2(560, 256)
+position = Vector2(560, 288)
 tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=300778206]

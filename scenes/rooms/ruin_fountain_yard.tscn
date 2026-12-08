@@ -114,7 +114,7 @@ position = Vector2(464, 640)
 direction = 1
 
 [node name="FountainFlyer1" parent="Enemies" unique_id=1936705715 instance=ExtResource("16_fq6w4")]
-position = Vector2(656, 272)
+position = Vector2(656, 336)
 speed = 70.0
 
 [node name="FountainWalker2" parent="Enemies" unique_id=1229336905 instance=ExtResource("14_el31q")]
