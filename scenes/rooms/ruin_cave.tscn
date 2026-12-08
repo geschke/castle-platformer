@@ -3,19 +3,12 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_26apv"]
 [ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_dark.tres" id="2_mgwau"]
 [ext_resource type="PackedScene" path="res://scenes/secret_wall.tscn" id="3_0vxs4"]
-[ext_resource type="Script" path="res://scripts/secret_wall.gd" id="4_vxj5s"]
 [ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="5_adsoh"]
-[ext_resource type="Script" path="res://scripts/climbable.gd" id="6_4c6j3"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="7_7sv2r"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="8_qhdky"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="9_habut"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="10_3o4k8"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="11_e8rt2"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="12_8apj4"]
 [ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="13_20pqj"]
-[ext_resource type="Script" path="res://scripts/spider.gd" id="14_uw8d0"]
 [ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="15_ir4yt"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="16_8gshe"]
 
 [node name="RuinCave" type="Node2D" unique_id=1363974198]
 script = ExtResource("1_26apv")
@@ -41,9 +34,8 @@ tile_set = ExtResource("2_mgwau")
 
 [node name="Secrets" type="Node2D" parent="." unique_id=1883671077]
 
-[node name="SecretWall1" type="Area2D" parent="Secrets" unique_id=601208920 instance=ExtResource("3_0vxs4")]
+[node name="SecretWall1" parent="Secrets" unique_id=601208920 instance=ExtResource("3_0vxs4")]
 position = Vector2(992, 512)
-script = ExtResource("4_vxj5s")
 size = Vector2(96, 128)
 
 [node name="Look" type="TileMapLayer" parent="Secrets/SecretWall1" unique_id=347575477]
@@ -58,11 +50,8 @@ collision_enabled = false
 
 [node name="Climbables" type="Node2D" parent="." unique_id=2034688109]
 
-[node name="CaveLadder" type="Area2D" parent="Climbables" unique_id=288361295 instance=ExtResource("5_adsoh")]
+[node name="CaveLadder" parent="Climbables" unique_id=288361295 instance=ExtResource("5_adsoh")]
 position = Vector2(176, 0)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_4c6j3")
 height = 320.0
 exit_up_room = "ruin_well_shaft"
 exit_up_spawn = "from_cave"
@@ -71,87 +60,67 @@ exit_up_spawn = "from_cave"
 
 [node name="Doors" type="Node2D" parent="." unique_id=1378023738]
 
-[node name="ToSecretPassage" type="Area2D" parent="Doors" unique_id=2036626246 instance=ExtResource("7_7sv2r")]
+[node name="ToSecretPassage" parent="Doors" unique_id=2036626246 instance=ExtResource("7_7sv2r")]
 position = Vector2(1168, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_qhdky")
 target_room = "ruin_secret_passage"
 target_spawn = "from_cave"
 label = "Secret Passage"
 
 [node name="Items" type="Node2D" parent="." unique_id=602095545]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1238522550 instance=ExtResource("9_habut")]
+[node name="Coin1" parent="Items" unique_id=1238522550 instance=ExtResource("9_habut")]
 position = Vector2(400, 400)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=1985825155 instance=ExtResource("9_habut")]
+[node name="Coin2" parent="Items" unique_id=1985825155 instance=ExtResource("9_habut")]
 position = Vector2(432, 400)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1991168384 instance=ExtResource("9_habut")]
+[node name="Coin3" parent="Items" unique_id=1991168384 instance=ExtResource("9_habut")]
 position = Vector2(560, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=2130189330 instance=ExtResource("9_habut")]
+[node name="Coin4" parent="Items" unique_id=2130189330 instance=ExtResource("9_habut")]
 position = Vector2(592, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=965586658 instance=ExtResource("9_habut")]
+[node name="Coin5" parent="Items" unique_id=965586658 instance=ExtResource("9_habut")]
 position = Vector2(784, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=1754545185 instance=ExtResource("9_habut")]
+[node name="Coin6" parent="Items" unique_id=1754545185 instance=ExtResource("9_habut")]
 position = Vector2(816, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Coin7" type="Area2D" parent="Items" unique_id=652425389 instance=ExtResource("9_habut")]
+[node name="Coin7" parent="Items" unique_id=652425389 instance=ExtResource("9_habut")]
 position = Vector2(1136, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_3o4k8")
 
-[node name="Posthorn" type="Area2D" parent="Items" unique_id=1993833560 instance=ExtResource("11_e8rt2")]
+[node name="Posthorn" parent="Items" unique_id=1993833560 instance=ExtResource("11_e8rt2")]
 position = Vector2(112, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("12_8apj4")
 item_id = "posthorn"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=130052219]
 
-[node name="CaveSpider1" type="Node2D" parent="Enemies" unique_id=1952176100 instance=ExtResource("13_20pqj")]
+[node name="CaveSpider1" parent="Enemies" unique_id=1952176100 instance=ExtResource("13_20pqj")]
 position = Vector2(720, 32)
-script = ExtResource("14_uw8d0")
 drop = 440.0
 wait_top = 1.4
 wait_bottom = 0.8
 variant = "cave"
 
-[node name="CaveSpider2" type="Node2D" parent="Enemies" unique_id=1871930417 instance=ExtResource("13_20pqj")]
+[node name="CaveSpider2" parent="Enemies" unique_id=1871930417 instance=ExtResource("13_20pqj")]
 position = Vector2(912, 32)
-script = ExtResource("14_uw8d0")
 drop = 440.0
 wait_top = 1.0
 variant = "cave"
 
-[node name="CaveWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1114211475 instance=ExtResource("15_ir4yt")]
+[node name="CaveWalker1" parent="Enemies" unique_id=1114211475 instance=ExtResource("15_ir4yt")]
 position = Vector2(464, 640)
-script = ExtResource("16_8gshe")
 direction = 1
+
+[node name="CaveWalker2" parent="Enemies" unique_id=1284746 instance=ExtResource("15_ir4yt")]
+position = Vector2(880, 640)
+direction = 1
+tier = "advanced"
+
+[node name="CaveSpider3" parent="Enemies" unique_id=1639545833 instance=ExtResource("13_20pqj")]
+position = Vector2(272, 384)
+drop = 208.0
+tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=414260964]
 

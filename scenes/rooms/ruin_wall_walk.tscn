@@ -3,19 +3,13 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_wqiwm"]
 [ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_outdoor.tres" id="2_uw4y5"]
 [ext_resource type="PackedScene" path="res://scenes/prop.tscn" id="3_71h5c"]
-[ext_resource type="Script" path="res://scripts/prop.gd" id="4_yb7g3"]
 [ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="5_k4he1"]
-[ext_resource type="Script" path="res://scripts/hazard.gd" id="6_15oa8"]
 [ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7_n0wc1"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="8_b62ns"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="9_hsv25"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="10_gaw7j"]
+[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="10_vhju6"]
 [ext_resource type="PackedScene" path="res://scenes/key_pickup.tscn" id="11_cn5wc"]
-[ext_resource type="Script" path="res://scripts/key_pickup.gd" id="12_kyedh"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="13_wii7j"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="14_0wuhn"]
 [ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="15_vrikk"]
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="16_725nv"]
 
 [node name="RuinWallWalk" type="Node2D" unique_id=1284610836]
 script = ExtResource("1_wqiwm")
@@ -33,15 +27,13 @@ tile_set = ExtResource("2_uw4y5")
 
 [node name="Props" type="Node2D" parent="." unique_id=884649356]
 
-[node name="Grass" type="Node2D" parent="Props" unique_id=831734260 instance=ExtResource("3_71h5c")]
+[node name="Grass" parent="Props" unique_id=831734260 instance=ExtResource("3_71h5c")]
 position = Vector2(208, 544)
-script = ExtResource("4_yb7g3")
 kind = "grass_top"
 width = 384.0
 
-[node name="GrassEast" type="Node2D" parent="Props" unique_id=1305196232 instance=ExtResource("3_71h5c")]
+[node name="GrassEast" parent="Props" unique_id=1305196232 instance=ExtResource("3_71h5c")]
 position = Vector2(784, 544)
-script = ExtResource("4_yb7g3")
 kind = "grass_top"
 width = 448.0
 
@@ -56,11 +48,8 @@ tile_set = ExtResource("2_uw4y5")
 
 [node name="Hazards" type="Node2D" parent="." unique_id=104686166]
 
-[node name="Pit1" type="Area2D" parent="Hazards" unique_id=1594005701 instance=ExtResource("5_k4he1")]
+[node name="Pit1" parent="Hazards" unique_id=1594005701 instance=ExtResource("5_k4he1")]
 position = Vector2(448, 608)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_15oa8")
 size = Vector2(96, 112)
 
 [node name="Climbables" type="Node2D" parent="." unique_id=1366213130]
@@ -69,11 +58,8 @@ size = Vector2(96, 112)
 
 [node name="Doors" type="Node2D" parent="." unique_id=514078001]
 
-[node name="ToGatehouse" type="Area2D" parent="Doors" unique_id=570107226 instance=ExtResource("7_n0wc1")]
+[node name="ToGatehouse" parent="Doors" unique_id=570107226 instance=ExtResource("7_n0wc1")]
 position = Vector2(112, 544)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_b62ns")
 kind = "stairs_down"
 target_room = "ruin_gatehouse"
 target_spawn = "from_wall_walk"
@@ -81,58 +67,48 @@ label = "Gatehouse"
 
 [node name="Items" type="Node2D" parent="." unique_id=1953319514]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1200670444 instance=ExtResource("9_hsv25")]
+[node name="Coin1" parent="Items" unique_id=1200670444 instance=ExtResource("9_hsv25")]
 position = Vector2(944, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_gaw7j")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=741763452 instance=ExtResource("9_hsv25")]
+[node name="Coin2" parent="Items" unique_id=741763452 instance=ExtResource("9_hsv25")]
 position = Vector2(496, 464)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_gaw7j")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=938521234 instance=ExtResource("9_hsv25")]
+[node name="Coin3" parent="Items" unique_id=938521234 instance=ExtResource("9_hsv25")]
 position = Vector2(336, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_gaw7j")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=606684560 instance=ExtResource("9_hsv25")]
+[node name="Coin4" parent="Items" unique_id=606684560 instance=ExtResource("9_hsv25")]
 position = Vector2(368, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_gaw7j")
 
-[node name="YellowKey" type="Area2D" parent="Items" unique_id=457941125 instance=ExtResource("11_cn5wc")]
+[node name="YellowKey" parent="Items" unique_id=457941125 instance=ExtResource("11_cn5wc")]
 position = Vector2(1104, 368)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("12_kyedh")
 key_color = "yellow"
 
-[node name="Feather" type="Area2D" parent="Items" unique_id=1771301861 instance=ExtResource("13_wii7j")]
+[node name="Feather" parent="Items" unique_id=1771301861 instance=ExtResource("13_wii7j")]
 position = Vector2(624, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("14_0wuhn")
 item_id = "feather"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=2018231259]
 
-[node name="WallFlyer1" type="Node2D" parent="Enemies" unique_id=232367242 instance=ExtResource("15_vrikk")]
+[node name="WallFlyer1" parent="Enemies" unique_id=232367242 instance=ExtResource("15_vrikk")]
 position = Vector2(400, 368)
-script = ExtResource("16_725nv")
 travel = Vector2(192, 0)
 speed = 60.0
 
-[node name="WallFlyer2" type="Node2D" parent="Enemies" unique_id=1142392497 instance=ExtResource("15_vrikk")]
+[node name="WallFlyer2" parent="Enemies" unique_id=1142392497 instance=ExtResource("15_vrikk")]
 position = Vector2(784, 272)
-script = ExtResource("16_725nv")
 travel = Vector2(0, 128)
 speed = 50.0
 variant = "hornet"
+
+[node name="WallWalker1" parent="Enemies" unique_id=1618317662 instance=ExtResource("10_vhju6")]
+position = Vector2(928, 544)
+direction = 1
+tier = "advanced"
+
+[node name="WallWalker2" parent="Enemies" unique_id=556054115 instance=ExtResource("10_vhju6")]
+position = Vector2(384, 544)
+direction = 1
+tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=1274120715]
 

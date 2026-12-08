@@ -3,13 +3,10 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_ibvfc"]
 [ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_outdoor.tres" id="2_5dv2m"]
 [ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="3_8bgp6"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="4_2qu6k"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_opfnu"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="6_8iow2"]
+[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="7_gcsiq"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="7_ubia8"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="8_drkri"]
 [ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="9_ij2lk"]
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="10_4hxow"]
 
 [node name="RuinKeepUpper" type="Node2D" unique_id=1387496901]
 script = ExtResource("1_ibvfc")
@@ -44,11 +41,8 @@ tile_set = ExtResource("2_5dv2m")
 
 [node name="Doors" type="Node2D" parent="." unique_id=912468594]
 
-[node name="ToKeepLower" type="Area2D" parent="Doors" unique_id=1262638595 instance=ExtResource("3_8bgp6")]
+[node name="ToKeepLower" parent="Doors" unique_id=1262638595 instance=ExtResource("3_8bgp6")]
 position = Vector2(144, 544)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_2qu6k")
 kind = "stairs_down"
 target_room = "ruin_keep_lower"
 target_spawn = "from_keep_upper"
@@ -56,45 +50,38 @@ label = "Keep, Ground Floor"
 
 [node name="Items" type="Node2D" parent="." unique_id=1749325203]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=240550877 instance=ExtResource("5_opfnu")]
+[node name="Coin1" parent="Items" unique_id=240550877 instance=ExtResource("5_opfnu")]
 position = Vector2(624, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_8iow2")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=382434195 instance=ExtResource("5_opfnu")]
+[node name="Coin2" parent="Items" unique_id=382434195 instance=ExtResource("5_opfnu")]
 position = Vector2(656, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_8iow2")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1440621373 instance=ExtResource("5_opfnu")]
+[node name="Coin3" parent="Items" unique_id=1440621373 instance=ExtResource("5_opfnu")]
 position = Vector2(688, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_8iow2")
 
-[node name="FirstAid" type="Area2D" parent="Items" unique_id=1047188528 instance=ExtResource("7_ubia8")]
+[node name="FirstAid" parent="Items" unique_id=1047188528 instance=ExtResource("7_ubia8")]
 position = Vector2(1104, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_drkri")
 item_id = "first_aid_kit"
 
-[node name="ChickenLeg" type="Area2D" parent="Items" unique_id=2087977468 instance=ExtResource("7_ubia8")]
+[node name="ChickenLeg" parent="Items" unique_id=2087977468 instance=ExtResource("7_ubia8")]
 position = Vector2(912, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_drkri")
 item_id = "chicken_leg"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1526192574]
 
-[node name="RoofFlyer1" type="Node2D" parent="Enemies" unique_id=270927835 instance=ExtResource("9_ij2lk")]
+[node name="RoofFlyer1" parent="Enemies" unique_id=270927835 instance=ExtResource("9_ij2lk")]
 position = Vector2(656, 304)
-script = ExtResource("10_4hxow")
 speed = 70.0
 variant = "hornet"
+
+[node name="RoofWalker1" parent="Enemies" unique_id=2038933327 instance=ExtResource("7_gcsiq")]
+position = Vector2(640, 544)
+direction = 1
+tier = "advanced"
+
+[node name="RoofWalker2" parent="Enemies" unique_id=321705894 instance=ExtResource("7_gcsiq")]
+position = Vector2(1072, 544)
+tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=2120369510]
 
