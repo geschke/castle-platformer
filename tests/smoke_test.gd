@@ -2366,7 +2366,9 @@ func test_palace() -> void:
 		var court_items: Array = nodes_with_script(court, "item_pickup.gd").map(func(n: Node) -> String: return n.item_id)
 		check(nodes_with_script(court, "key_pickup.gd").is_empty() and court_items == ["firewood"]
 				and nodes_with_script(court, "hazard.gd").is_empty(), "nothing needed and no hazards in the courtyard")
-		check(court.get_node("Enemies").get_child_count() == 3, "the courtyard has three enemy slots")
+		var court_beginner: Array = court.get_node("Enemies").get_children().filter(
+				func(e: Node) -> bool: return court.slot_tier(e) == "beginner")
+		check(court_beginner.size() == 3, "the courtyard has three beginner enemy slots")
 
 	print("== Town palace: reachability")
 	var palace := []

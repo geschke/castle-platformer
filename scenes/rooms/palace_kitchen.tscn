@@ -3,16 +3,13 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_3d0ef"]
 [ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_mid.tres" id="2_u5vuk"]
 [ext_resource type="PackedScene" path="res://scenes/gate.tscn" id="3_yip4l"]
-[ext_resource type="Script" path="res://scripts/gate.gd" id="4_pqrv1"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="5_swair"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="6_l6xxh"]
 [ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7_cpvux"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="8_35txp"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="9_02rxx"]
+[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="9_te24w"]
+[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="10_83fp1"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="10_t04f6"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="11_0jr32"]
 [ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="12_m4l3b"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="13_o70hv"]
 
 [node name="PalaceKitchen" type="Node2D" unique_id=1368042240]
 script = ExtResource("1_3d0ef")
@@ -44,29 +41,22 @@ tile_set = ExtResource("2_u5vuk")
 
 [node name="Mechanics" type="Node2D" parent="." unique_id=1177582240]
 
-[node name="NicheGate" type="StaticBody2D" parent="Mechanics" unique_id=389101730 instance=ExtResource("3_yip4l")]
+[node name="NicheGate" parent="Mechanics" unique_id=389101730 instance=ExtResource("3_yip4l")]
 position = Vector2(1088, 384)
-script = ExtResource("4_pqrv1")
 size = Vector2(32, 96)
 required_item = "meat_hook"
 style = "grid"
 
 [node name="Doors" type="Node2D" parent="." unique_id=229660359]
 
-[node name="ToHall" type="Area2D" parent="Doors" unique_id=544082048 instance=ExtResource("5_swair")]
+[node name="ToHall" parent="Doors" unique_id=544082048 instance=ExtResource("5_swair")]
 position = Vector2(1200, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_l6xxh")
 target_room = "room_01"
 target_spawn = "from_kitchen"
 label = "Entrance Hall"
 
-[node name="ToCellar" type="Area2D" parent="Doors" unique_id=128927639 instance=ExtResource("7_cpvux")]
+[node name="ToCellar" parent="Doors" unique_id=128927639 instance=ExtResource("7_cpvux")]
 position = Vector2(208, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_l6xxh")
 kind = "stairs_down"
 target_room = "palace_cellar"
 target_spawn = "from_kitchen"
@@ -74,81 +64,59 @@ label = "Cellar"
 
 [node name="Items" type="Node2D" parent="." unique_id=1168321085]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1785246656 instance=ExtResource("8_35txp")]
+[node name="Coin1" parent="Items" unique_id=1785246656 instance=ExtResource("8_35txp")]
 position = Vector2(656, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("9_02rxx")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=171072732 instance=ExtResource("8_35txp")]
+[node name="Coin2" parent="Items" unique_id=171072732 instance=ExtResource("8_35txp")]
 position = Vector2(720, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("9_02rxx")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=121709958 instance=ExtResource("8_35txp")]
+[node name="Coin3" parent="Items" unique_id=121709958 instance=ExtResource("8_35txp")]
 position = Vector2(1200, 464)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("9_02rxx")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=1564021821 instance=ExtResource("8_35txp")]
+[node name="Coin4" parent="Items" unique_id=1564021821 instance=ExtResource("8_35txp")]
 position = Vector2(1232, 464)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("9_02rxx")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=828299380 instance=ExtResource("8_35txp")]
+[node name="Coin5" parent="Items" unique_id=828299380 instance=ExtResource("8_35txp")]
 position = Vector2(816, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("9_02rxx")
 
-[node name="Sandwich" type="Area2D" parent="Items" unique_id=2070066155 instance=ExtResource("10_t04f6")]
+[node name="Sandwich" parent="Items" unique_id=2070066155 instance=ExtResource("10_t04f6")]
 position = Vector2(848, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_0jr32")
 item_id = "moldy_sandwich"
 
-[node name="MeatHook" type="Area2D" parent="Items" unique_id=346261675 instance=ExtResource("10_t04f6")]
+[node name="MeatHook" parent="Items" unique_id=346261675 instance=ExtResource("10_t04f6")]
 position = Vector2(496, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_0jr32")
 item_id = "meat_hook"
 
-[node name="Lantern" type="Area2D" parent="Items" unique_id=667314714 instance=ExtResource("10_t04f6")]
+[node name="Lantern" parent="Items" unique_id=667314714 instance=ExtResource("10_t04f6")]
 position = Vector2(1168, 464)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_0jr32")
 item_id = "lantern"
 
-[node name="Crisps" type="Area2D" parent="Items" unique_id=2024140919 instance=ExtResource("10_t04f6")]
+[node name="Crisps" parent="Items" unique_id=2024140919 instance=ExtResource("10_t04f6")]
 position = Vector2(688, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_0jr32")
 item_id = "chips_bag"
 
-[node name="Lighter" type="Area2D" parent="Items" unique_id=975867388 instance=ExtResource("10_t04f6")]
+[node name="Lighter" parent="Items" unique_id=975867388 instance=ExtResource("10_t04f6")]
 position = Vector2(784, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_0jr32")
 item_id = "lighter"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=886586449]
 
-[node name="KitchenWalker1" type="CharacterBody2D" parent="Enemies" unique_id=268503201 instance=ExtResource("12_m4l3b")]
+[node name="KitchenWalker1" parent="Enemies" unique_id=268503201 instance=ExtResource("12_m4l3b")]
 position = Vector2(656, 640)
-script = ExtResource("13_o70hv")
 
-[node name="KitchenWalker2" type="CharacterBody2D" parent="Enemies" unique_id=1562805283 instance=ExtResource("12_m4l3b")]
+[node name="KitchenWalker2" parent="Enemies" unique_id=1562805283 instance=ExtResource("12_m4l3b")]
 position = Vector2(528, 544)
-script = ExtResource("13_o70hv")
 direction = 1
+
+[node name="KitchenFlyer1" parent="Enemies" unique_id=1189723608 instance=ExtResource("9_te24w")]
+position = Vector2(480, 304)
+travel = Vector2(320, 0)
+tier = "advanced"
+
+[node name="KitchenSpider" parent="Enemies" unique_id=2113786648 instance=ExtResource("10_83fp1")]
+position = Vector2(336, 32)
+drop = 560.0
+tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=973282444]
 

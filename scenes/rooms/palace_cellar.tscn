@@ -3,22 +3,15 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_0xth4"]
 [ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_dark.tres" id="2_xlp8r"]
 [ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="3_54n7r"]
-[ext_resource type="Script" path="res://scripts/hazard.gd" id="4_hmqjx"]
 [ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="5_phkuy"]
-[ext_resource type="Script" path="res://scripts/climbable.gd" id="6_xlbte"]
 [ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7_3ky5q"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="8_0molk"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="9_dejq3"]
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="10_na1hn"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="11_jy4ci"]
 [ext_resource type="PackedScene" path="res://scenes/key_pickup.tscn" id="12_65v62"]
-[ext_resource type="Script" path="res://scripts/key_pickup.gd" id="13_gi8f6"]
+[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="12_myfaf"]
 [ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="14_cpfqg"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="15_58ewl"]
 [ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="16_okg80"]
-[ext_resource type="Script" path="res://scripts/spider.gd" id="17_ar05f"]
 [ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="18_74goe"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="19_rvfdx"]
 
 [node name="PalaceCellar" type="Node2D" unique_id=721292952]
 script = ExtResource("1_0xth4")
@@ -43,36 +36,24 @@ tile_set = ExtResource("2_xlp8r")
 
 [node name="Hazards" type="Node2D" parent="." unique_id=1793239406]
 
-[node name="Water1" type="Area2D" parent="Hazards" unique_id=696976983 instance=ExtResource("3_54n7r")]
+[node name="Water1" parent="Hazards" unique_id=696976983 instance=ExtResource("3_54n7r")]
 position = Vector2(320, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_hmqjx")
 kind = "water"
 size = Vector2(576, 80)
 
 [node name="Climbables" type="Node2D" parent="." unique_id=915067454]
 
-[node name="Ladder1" type="Area2D" parent="Climbables" unique_id=1064144467 instance=ExtResource("5_phkuy")]
+[node name="Ladder1" parent="Climbables" unique_id=1064144467 instance=ExtResource("5_phkuy")]
 position = Vector2(1104, 384)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_xlbte")
 height = 256.0
 
-[node name="Rope1" type="Area2D" parent="Climbables" unique_id=1942957410 instance=ExtResource("5_phkuy")]
+[node name="Rope1" parent="Climbables" unique_id=1942957410 instance=ExtResource("5_phkuy")]
 position = Vector2(464, 32)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_xlbte")
 kind = "rope"
 height = 576.0
 
-[node name="Rope2" type="Area2D" parent="Climbables" unique_id=1297981858 instance=ExtResource("5_phkuy")]
+[node name="Rope2" parent="Climbables" unique_id=1297981858 instance=ExtResource("5_phkuy")]
 position = Vector2(784, 32)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_xlbte")
 kind = "rope"
 height = 576.0
 
@@ -80,72 +61,57 @@ height = 576.0
 
 [node name="Doors" type="Node2D" parent="." unique_id=1442475827]
 
-[node name="ToKitchen" type="Area2D" parent="Doors" unique_id=1955502303 instance=ExtResource("7_3ky5q")]
+[node name="ToKitchen" parent="Doors" unique_id=1955502303 instance=ExtResource("7_3ky5q")]
 position = Vector2(144, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_0molk")
-kind = "stairs_up"
 target_room = "palace_kitchen"
 target_spawn = "from_cellar"
 label = "Kitchen"
 
-[node name="ToWineCellar" type="Area2D" parent="Doors" unique_id=1576679159 instance=ExtResource("9_dejq3")]
+[node name="ToWineCellar" parent="Doors" unique_id=1576679159 instance=ExtResource("9_dejq3")]
 position = Vector2(1200, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_0molk")
 target_room = "palace_wine_cellar"
 target_spawn = "from_cellar"
 label = "Wine Cellar"
 
 [node name="Items" type="Node2D" parent="." unique_id=958208149]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1126771816 instance=ExtResource("10_na1hn")]
+[node name="Coin1" parent="Items" unique_id=1126771816 instance=ExtResource("10_na1hn")]
 position = Vector2(624, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_jy4ci")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=561084814 instance=ExtResource("10_na1hn")]
+[node name="Coin2" parent="Items" unique_id=561084814 instance=ExtResource("10_na1hn")]
 position = Vector2(656, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("11_jy4ci")
 
-[node name="RedKey" type="Area2D" parent="Items" unique_id=803164007 instance=ExtResource("12_65v62")]
+[node name="RedKey" parent="Items" unique_id=803164007 instance=ExtResource("12_65v62")]
 position = Vector2(1200, 368)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("13_gi8f6")
 
-[node name="Pie" type="Area2D" parent="Items" unique_id=291831431 instance=ExtResource("14_cpfqg")]
+[node name="Pie" parent="Items" unique_id=291831431 instance=ExtResource("14_cpfqg")]
 position = Vector2(944, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("15_58ewl")
 item_id = "pie"
 
-[node name="SaltShaker" type="Area2D" parent="Items" unique_id=31029610 instance=ExtResource("14_cpfqg")]
+[node name="SaltShaker" parent="Items" unique_id=31029610 instance=ExtResource("14_cpfqg")]
 position = Vector2(1040, 368)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("15_58ewl")
 item_id = "salt_shaker"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=245592774]
 
-[node name="CellarSpider" type="Node2D" parent="Enemies" unique_id=1317863350 instance=ExtResource("16_okg80")]
+[node name="CellarSpider" parent="Enemies" unique_id=1317863350 instance=ExtResource("16_okg80")]
 position = Vector2(976, 32)
-script = ExtResource("17_ar05f")
 drop = 560.0
-variant = "cave"
 wait_top = 1.5
+variant = "cave"
 
-[node name="CellarWalker1" type="CharacterBody2D" parent="Enemies" unique_id=260341816 instance=ExtResource("18_74goe")]
+[node name="CellarWalker1" parent="Enemies" unique_id=260341816 instance=ExtResource("18_74goe")]
 position = Vector2(112, 640)
-script = ExtResource("19_rvfdx")
 direction = 1
+
+[node name="CellarFlyer1" parent="Enemies" unique_id=877222435 instance=ExtResource("12_myfaf")]
+position = Vector2(1040, 288)
+travel = Vector2(128, 0)
+tier = "advanced"
+
+[node name="CellarWalker2" parent="Enemies" unique_id=305682646 instance=ExtResource("18_74goe")]
+position = Vector2(928, 640)
+tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=1659205103]
 
