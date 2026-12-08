@@ -934,6 +934,18 @@ msgstr ""
 msgid "Wax. For the guard's moustache, presumably."
 msgstr ""
 
+msgid "Stone Pig"
+msgstr ""
+
+msgid "Heavy for its size. Smug, too."
+msgstr ""
+
+msgid "Pumpkin Cushion"
+msgstr ""
+
+msgid "Too comfy to be a vegetable."
+msgstr ""
+
 # Water spout: Arnold walks under the stream
 msgid "Seriously? Rain indoors?"
 msgstr ""

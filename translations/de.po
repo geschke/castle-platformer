@@ -936,6 +936,18 @@ msgstr "Wachs-Tube"
 msgid "Wax. For the guard's moustache, presumably."
 msgstr "Schnurrbartwachs. Vermutlich für die Wache."
 
+msgid "Stone Pig"
+msgstr "Steinschwein"
+
+msgid "Heavy for its size. Smug, too."
+msgstr "Schwer für seine Größe. Und selbstzufrieden."
+
+msgid "Pumpkin Cushion"
+msgstr "Kürbiskissen"
+
+msgid "Too comfy to be a vegetable."
+msgstr "Zu bequem für ein Gemüse."
+
 # Water spout: Arnold walks under the stream
 msgid "Seriously? Rain indoors?"
 msgstr "Echt jetzt? Regen drinnen?"

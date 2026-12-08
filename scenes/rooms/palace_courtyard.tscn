@@ -113,6 +113,10 @@ position = Vector2(464, 496)
 position = Vector2(432, 592)
 item_id = "firewood"
 
+[node name="PumpkinCushion" parent="Items" unique_id=1873402215 instance=ExtResource("13_l3c5o")]
+position = Vector2(720, 592)
+item_id = "pumpkin_cushion"
+
 [node name="Enemies" type="Node2D" parent="." unique_id=724231495]
 
 [node name="CourtWalker1" parent="Enemies" unique_id=2091978037 instance=ExtResource("15_gkdm2")]

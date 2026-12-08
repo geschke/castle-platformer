@@ -625,11 +625,61 @@ def wax_tube(a):
     a.paint(a.strip([T(44, -2.4), T(50, -2)], 1.0, False), mat((190, 140, 96)), 0.8, clip=cap)
 
 
+def stone_pig(a):
+    """Curiosity (Ralf's real stone pig): a small polished stone figure facing left. Cream-white body with a pale back,
+    orange-brown head and snout, warm pink rump, fine black tree-like veins, glossy highlights (no text)."""
+    cream, white = mat((226, 206, 188)), mat((240, 236, 236))
+    amber, nose = mat((206, 140, 66)), mat((168, 96, 46))
+    # legs first (behind the body)
+    for x, y, w in ((43, 38, 8), (52, 38, 8), (13, 38, 9), (23, 38, 8)):
+        a.add(a.rrect(x, y, w, 17, 3), cream)
+    # body and head
+    body = a.ellipse((38, 33), (19, 13.5))
+    a.add(body, cream)
+    head = a.ellipse((17, 34), (11.5, 10.5))
+    a.add(head, amber)
+    ear = a.ellipse((22, 25), (3.6, 3.2), -20)
+    a.add(ear, amber)
+    snout = a.rrect(3.5, 36, 11, 8.5, 4)
+    a.add(snout, nose)
+    both = cv2.bitwise_or(body, head)
+    # colour zones inside the stone: pale back, warm rump, amber shoulders melting into the cream
+    a.paint(a.ellipse((40, 24), (14, 6.5), -4), white, 0.9, clip=body)
+    for ax, al in (((15, 12.5), 0.16), ((13, 11), 0.16), ((11, 9.6), 0.18), ((9, 8), 0.18), ((7, 6), 0.18)):
+        a.paint(a.ellipse((24, 33), ax, 0), amber, al, clip=body)
+    a.paint(a.ellipse((54, 36), (6, 9), 0), mat((214, 170, 160)), 0.5, clip=body)
+    a.paint(a.ellipse((47, 42), (10, 4), 0), mat((200, 170, 150)), 0.4, clip=body)
+    # fine black veins
+    vein = (62, 58, 60)
+    for pts, w in (([(32, 23), (33, 27), (32, 31)], 0.7), ([(33, 27), (35.5, 28.5)], 0.5), ([(32.5, 30), (35, 32.5), (35.5, 35)], 0.55),
+                   ([(36, 24), (37.5, 26)], 0.5), ([(31, 34), (32, 38)], 0.5)):
+        a.paint(a.strip(pts, w, True), vein, 0.8, clip=body)
+    for p in ((34.5, 25), (36.5, 31), (30.5, 28), (37, 36), (33.5, 38.5), (38.5, 28)):
+        a.paint(a.circle(p, 0.55), vein, 0.75, clip=body)
+    # engraved face: eye ring, nostril, little mouth line, toes
+    dark = (70, 44, 28)
+    a.paint(a.circle((13.5, 31.5), 1.7), (232, 190, 130), 0.8, clip=head)
+    a.paint(a.circle((13.5, 31.5), 1.0), dark, 0.95, clip=head)
+    a.paint(a.circle((7.2, 38.8), 0.9), dark, 0.95, clip=snout)
+    a.paint(a.strip([(10, 42.5), (14.5, 42.8)], 0.6, False), dark, 0.8, clip=cv2.bitwise_or(snout, head))
+    for x in (16.2, 19.2):
+        a.paint(a.strip([(x, 50.5), (x, 54)], 0.6, False), (150, 120, 100), 0.8)
+    for x in (45.2, 54.2):
+        a.paint(a.strip([(x, 51), (x, 54.5)], 0.6, False), (150, 120, 100), 0.8)
+    # polished: glossy highlights
+    a.paint(a.ellipse((28, 21), (5.5, 1.6), -15), (255, 255, 255), 0.75, clip=body)
+    a.paint(a.ellipse((54, 27), (2.0, 1.1), 40), (255, 255, 255), 0.6, clip=body)
+    a.paint(a.ellipse((15, 27), (3.2, 1.1), -35), (255, 245, 225), 0.75, clip=head)
+    a.paint(a.ellipse((8.5, 39.5), (1.4, 0.8), -20), (255, 235, 200), 0.6, clip=snout)
+    # a soft shadow on the floor under the feet
+    a.paint(a.ellipse((34, 56), (24, 1.6), 0), (30, 26, 24), 0.25)
+
+
 ITEMS = {f.__name__: f for f in (pie, chicken_leg, crank, gear, meat_hook, lantern, feather, crest, crest_a, crest_b,
                                  crest_c, rubber_duck, moldy_sandwich, dented_crown, left_gauntlet, stern_portrait,
                                  single_sock, usb_cable, energy_drink_can, coffee_cup, visitor_badge, salt_shaker,
                                  pewter_mug, firewood, lighter, fuel_can, first_aid_kit, cola_bottle, chips_bag, gummy_bears, herb_lemonade, folding_chair,
-                                 crumpled_note, medicine_ball, wax_tube)}
+                                 crumpled_note, medicine_ball, wax_tube)}   # stone_pig is NOT listed: the real picture comes from Gemini (cut_stone_pig.py)
 
 
 def main(out_dir, ids):

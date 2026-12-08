@@ -2362,9 +2362,9 @@ func test_palace() -> void:
 		var hall_door: Node = rooms["room_01"].get_node_or_null("Doors/ToCourtyard")
 		check(hall_door != null and hall_door.style == "oak_arched" and hall_door.required_key == ""
 				and hall_door.required_item == "", "the hall door to the courtyard is the open oak main door")
-		# Only the firewood of the fireplace gag lies there (needed for nothing).
+		# Only the firewood of the fireplace gag and the pumpkin cushion (a curiosity) lie there, needed for nothing.
 		var court_items: Array = nodes_with_script(court, "item_pickup.gd").map(func(n: Node) -> String: return n.item_id)
-		check(nodes_with_script(court, "key_pickup.gd").is_empty() and court_items == ["firewood"]
+		check(nodes_with_script(court, "key_pickup.gd").is_empty() and court_items == ["firewood", "pumpkin_cushion"]
 				and nodes_with_script(court, "hazard.gd").is_empty(), "nothing needed and no hazards in the courtyard")
 		var court_beginner: Array = court.get_node("Enemies").get_children().filter(
 				func(e: Node) -> bool: return court.slot_tier(e) == "beginner")
@@ -2695,8 +2695,24 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	print("== Curiosities")
 	var map: CanvasLayer = main.get_node("Map")
 	var total: int = map.curiosity_total("town_palace")
-	check(total >= 10, "the town palace has at least 10 curiosities (%d)" % total)
-	check(map.curiosity_total("ruin") >= 12, "the castle ruin has at least 12 curiosities (%d)" % map.curiosity_total("ruin"))
+	check(total >= 13, "the town palace has at least 13 curiosities (%d)" % total)
+	check(map.curiosity_total("ruin") >= 16, "the castle ruin has at least 16 curiosities (%d)" % map.curiosity_total("ruin"))
+	# Stone pig (castle ruin, outer yard) and pumpkin cushion (town palace, courtyard): data, pictures, German text, placement.
+	TranslationServer.set_locale("de")
+	for entry: Array in [["stone_pig", "ruin_outer_yard", "StonePig", "Steinschwein"],
+			["pumpkin_cushion", "palace_courtyard", "PumpkinCushion", "Kürbiskissen"]]:
+		var id: String = entry[0]
+		check(game_state.ITEMS.has(id) and game_state.ITEMS[id]["kind"] == "curiosity", "%s is a curiosity" % id)
+		check(game_state.item_title(id) == entry[3] and game_state.item_text(id) != game_state.ITEMS[id]["text"],
+				"%s has a German title and text" % id)
+		for size: int in [64, 32]:
+			var tex: Texture2D = load("res://assets/items/%s_%d.png" % [id, size])
+			check(tex != null and tex.get_width() == size and tex.get_height() == size, "%s_%d.png is %d px" % [id, size, size])
+		var room: Node = (load("res://scenes/rooms/%s.tscn" % entry[1]) as PackedScene).instantiate()
+		var pickup: Node = room.get_node_or_null("Items/" + entry[2])
+		check(pickup != null and pickup.get("item_id") == id, "%s lies in %s" % [id, entry[1]])
+		room.free()
+	TranslationServer.set_locale("en")
 	check(map.curiosity_total("test") == 1, "the test rooms have one (the test item)")
 	game_state.reset("beginner")
 	await main._transition("room_02", "from_room_01", false, false)

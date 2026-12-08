@@ -42,3 +42,4 @@ cow Cow at=18,19 facing=-1
 enemy YardWalker1 walker at=22,19 direction=1
 enemy YardWalker2 walker at=29,17 direction=-1
 item Firewood at=28,17 id=firewood
+item StonePig at=21,19 id=stone_pig

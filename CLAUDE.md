@@ -150,7 +150,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Kuriositäten** (`kind = curiosity`): reine Sammelstücke. Gesamtzahl pro Gebäude aus den Raumszenen
   (`map_view.curiosity_total(building)`, zählt `item_pickup` mit Kuriosität), gefunden = `GameState.curiosities_found()`.
   Inventar gruppiert (erst Werkzeuge/Teile/Essen, dann „Curiosities 3/12“), Endansicht zeigt den Zähler.
-  Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Raum.
+  Texte stehen in `ITEMS` (Ralf liest sie gegen). Stadtschloss: eine pro Innenraum, dazu das Kürbiskissen im Schlosshof; Burgruine: Steinschwein im Äußeren Hof.
 - **Werkzeuge** (`kind = tool`, in `ITEMS` mit `missing`, `fit`, optional `consumed`): `required_item` an Hebel
   (ohne Werkzeug kein Griff, `is_broken()`), Tür (`boarded = true` zeichnet Bretter) und Gitter (ohne Hebel, E davor
   hebelt es auf, Zustand unter der eigenen id in `switches`). `GameState.use_item(id, place_id)` merkt die Stelle in
@@ -450,7 +450,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   diagonal unter der Halle, weil alle vier Nachbarfelder belegt sind): Tür „Courtyard“ in der Halle, beide Seiten
   `oak_arched`; Fassade links mit der Tür, rechts eine erhöhte Terrasse vor der Gartenmauer, drei Holzplattformen mit
   Münzen, zwei Läufer, ein Flieger, ein Eichhörnchen. Bewusst sparsame Deko (Ralf: nicht überladen, nur eine Baumart,
-  Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren, keine Kuriosität (nur das Holz für den Kamin-Gag). Die
+  Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren; nur das Holz für den Kamin-Gag und das Kürbiskissen (Kuriosität, 08.12.2026). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; fertig mit 25 Räumen, #01 bis #25, Skizzen in
@@ -477,7 +477,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   → gelb (Wehrgang) → blau (Kapelle) → rot (Rüstkammer) → grün (Verlies) → Weinkeller → Brunnenschacht → Höhle → Geheimwand →
   Wippe (Ball aus der Wachstube) → Schatz. Laterne (Schlafgemach) hilft in der Höhle, ist aber keine Pflicht. Abseits des Pflichtwegs (06.12.2026): Kamin-Gag (siehe „Kamin“),
   Feder auf dem Wehrgang, Posthorn in der Höhle und 12 Kuriositäten aus dem Stadtschloss (gleiche Bilder; Ralf: „mit den vorhandenen
-  Bildern“), dazu Zettel und Wachs-Tube, zusammen 15. Münzen vor einer Fassade
+  Bildern“), dazu Zettel, Wachs-Tube und Steinschwein, zusammen 16. Münzen vor einer Fassade
   setzt die Objektzeile `coin` (ein `c` im Raster leert die Kachel und stanzt ein Loch in die Fassade).
   **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
@@ -2296,7 +2296,6 @@ Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
 
 - **Wärmepumpe (Ralf 06.12.2026, Gag):** Draußen steht irgendwo eine Wärmepumpe an einer uralten Mauer (Außengerät mit Lüfter, brummt leise). Nicht in jedem Gebäude, eher in jedem zweiten oder nur in einem. Idee: Arnold kommentiert sie (Kernpunkt: Mauern hunderte Jahre alt, geheizt wird mit Wärmepumpe). Offen: Grafik, Brummen als Sound, ob sie als `prop` reicht oder sich der Lüfter dreht, Spruch, wo sie steht. Nichts bauen, bis Ralf es freigibt.
 
-- **Steinschwein (Ralf 06.12.2026, Gimmick):** Ein Schweinchen aus Stein, das Arnold aufsammelt (Kuriosität wie die Wachs-Tube, kein Werkzeug). Bilder liefert Ralf am 07.12.2026, danach Grafik (64/32 px, `tools/art/`), Eintrag in `GameState.ITEMS` mit Text, Raum, Lizenzzeile. Offen: Name/Text, in welchem Gebäude und Raum es liegt, Spruch beim Aufnehmen. Nichts bauen, bis Ralf es freigibt.
 - **DVD mit einer Arztserie (Ralf 06.12.2026, Gimmick):** Aufsammelbare Kuriosität, eine DVD-Hülle. Titel (Ralf): „Alpenklinik Dr. Leitner“, Englisch (Code, Schlüssel): `Alpine Clinic Dr. Leitner`. Erfunden (keine echte Serie, kein echtes Logo, kein Sender). Im Bild **keine Buchstaben** (Regel für Sprites): Hülle mit Arzt im Kittel mit Stethoskop vor Bergen, der Titel steht nur im Gegenstandsnamen und im Text. Arnold-Spruch beim Aufnehmen noch offen. Gleiche Behandlung wie das Steinschwein (Grafik, `GameState.ITEMS`, Raum, Lizenzzeile). Nichts bauen, bis Ralf es freigibt.
 
 
@@ -2459,6 +2458,17 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     5. **Reine Funktionen** für den Test: `static func make_profile(seed: int, cycle: int) -> Array` (Abschnitte mit Länge und Faktor, Summe der Längen 2, Gesamtzeit nach Normierung = `2·drop/speed` bei Basis 1) und `static func path_at(profile: Array, u: float) -> float` (Zeitanteil u in 0..1 → Weg 0..2); `progress()` benutzt sie (Weg ≤ 1: Fortschritt = Weg, sonst 2 − Weg). Die Wartephasen bleiben in `progress()` wie bisher.
     6. **Kommentar am Dateikopf** (`## Spider on a thread: …fully predictable`) anpassen: vorhersehbar innerhalb eines Zyklus, das Tempo wechselt von Zyklus zu Zyklus.
     7. **Tests (`tests/smoke_test.gd`):** die Prüfungen um Zeile 540 („spider starts at the top“, „after waiting and dropping it is at the bottom“) nutzen `steady = true`, damit sie unverändert gelten. Neu: (a) `make_profile` für 200 Seeds: 1 bis 3 Abschnitte, Summe der Längen = 2, nie mehr als 2 Wechsel, benachbarte Faktoren verschieden, Geschwindigkeit überall in 0,5 bis 1,6, Gesamtzeit konstant, (b) alle drei Wechselzahlen (0, 1, 2) kommen vor, (c) `progress()` ist stetig (kein Sprung zwischen zwei Frames, Schritt ≤ Geschwindigkeitsgrenze × Frame), erreicht 0 oben und 1 unten, (d) gleiche Zeit und gleicher Seed = gleicher Wert, (e) `cycle_time()` ist mit und ohne `steady` gleich, (f) mehrere Spinnen im Raum behalten ihre verteilten Phasen. Screenshot-Reihe oder kurze Beschreibung für Ralf: drei Zyklen einer Spinne mit verschiedenen Profilen.
+
+32. ~~**Zwei Kuriositäten: Steinschwein und Kürbiskissen**~~ Erledigt 08.12.2026 (Kürbiskissen im Schlosshof `palace_courtyard` auf dem Boden zwischen Brunnen und Kuh, Steinschwein im Äußeren Hof `ruin_outer_yard` neben der Kuh). (Ralf 08.12.2026, freigegeben, klein, ein Commit). Die Bilder liegen vor (Gemini, zugeschnitten): `assets/items/stone_pig_64.png`/`_32.png` und `assets/items/pumpkin_cushion_64.png`/`_32.png`, Lizenzzeilen stehen. Nichts neu zeichnen. Beide sind reine Sammelstücke (`kind: curiosity`), wie die Gummiente.
+    1. **`GameState.ITEMS`** (englisch, wie alle Texte; Titel und Text sind Übersetzungsschlüssel):
+       | id | `title` | `text` | Deutsch Titel | Deutsch Text |
+       |---|---|---|---|---|
+       | `stone_pig` | `Stone Pig` | `Heavy for its size. Smug, too.` | `Steinschwein` | `Schwer für seine Größe. Und selbstzufrieden.` |
+       | `pumpkin_cushion` | `Pumpkin Cushion` | `Too comfy to be a vegetable.` | `Kürbiskissen` | `Zu bequem für ein Gemüse.` |
+       Beide Einträge je `"kind": "curiosity"`. Titel und Text in `translations/castle.pot` und `de.po` (vier neue Einträge je Sprache).
+    2. **Raum: Bro entscheidet** (Ralf: „Raum ist egal“). Je eines **pro Gebäude** oder beide in einem, wo es zum Raum passt (Vorschlag, nicht bindend: das Kissen in einen Wohn- oder Schlafraum, das Schwein in einen Garten oder Hof; die Anzahl der Kuriositäten pro Gebäude steigt dadurch, `curiosity_total` zählt automatisch mit). Regeln wie für alle Gegenstände: Objektzeile `item <Name> at=Spalte,Zeile id=stone_pig` (bzw. `pumpkin_cushion`) in der **Skizze** (zur Dokumentation) **und** in der `.tscn` des Raums (Quelle der Wahrheit, nicht `--replace`), mindestens 6 Kacheln waagerecht von jedem Spawn weg (bei gleicher Höhe), nicht auf einem Pflichtweg versteckt und nirgends so, dass jemand ohne Sprung nicht hinkommt; erreichbar im normalen Spiel, nicht hinter einem Rätsel, das nur für sie gelöst werden müsste; nicht im gleichen Raum wie eine andere Kuriosität, wenn vermeidbar. Bro nennt Ralf am Ende, in welchen Räumen sie liegen.
+    3. **Tests** (`tests/smoke_test.gd`, `test_curiosities` und die Reichweitenprüfung): die Schwellen (`>= 10` Stadtschloss, `>= 12` Ruine) auf die neue Anzahl anheben, wo eines in ein Gebäude kommt; beide Items haben Titel, Text und beide Bilder (`_64`, `_32`) in der erwarteten Größe, beide Übersetzungen (de.po) existieren, beide sind für den Spieler erreichbar (die bestehende Erreichbarkeitsprüfung deckt Gegenstände schon ab: prüfen, dass sie sie wirklich einbezieht).
+    4. **Doku:** `docs/DEVELOPMENT.md` und README brauchen keine Änderung (Items sind schon allgemein beschrieben). In CLAUDE.md die Einträge „Steinschwein“ und „Kürbiskissen“ bei „Ideen für später“ löschen, wenn dies erledigt ist (nicht davor). Bild-Prüfung für Ralf: je ein Screenshot der beiden Gegenstände auf dem Boden und im Inventar.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

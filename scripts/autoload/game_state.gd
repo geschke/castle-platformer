@@ -151,6 +151,8 @@ const ITEMS := {
 			"text": "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders.", "kind": "curiosity"},
 	# Castle ruin, guardroom: a German pun (Wachs-Tube / Wachstube).
 	"wax_tube": {"title": "Moustache Wax", "text": "Wax. For the guard's moustache, presumably.", "kind": "curiosity"},
+	"stone_pig": {"title": "Stone Pig", "text": "Heavy for its size. Smug, too.", "kind": "curiosity"},
+	"pumpkin_cushion": {"title": "Pumpkin Cushion", "text": "Too comfy to be a vegetable.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
 	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
 			"use": "Blow"},
