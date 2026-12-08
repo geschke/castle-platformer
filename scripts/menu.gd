@@ -170,6 +170,8 @@ func _build() -> void:
 		var text: String = {
 			"relaxed": "Relaxed – friendly enemies, infinite lives",
 			"beginner": "Beginner – 5 lives",
+			"advanced": "Advanced – 3 lives, more enemies",
+			"expert": "Expert – 3 lives, many enemies",
 		}.get(mode, GameState.MODES[mode]["title"])
 		_add_button(_mode_box, text, _on_mode_chosen.bind(mode))
 	_add_button(_mode_box, "Back", _show_buildings)

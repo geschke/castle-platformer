@@ -15,7 +15,7 @@ Made with [Godot](https://godotengine.org) 4.7 (GDScript). Code under the MIT li
   treasure to clear a building, then keep exploring if you like.
 - Keys in four colours, tool doors, levers and gates, secret walls, a folding chair, a seesaw
   and a medicine ball.
-- Two modes: **Relaxed** (infinite lives, friendly enemies: bumping into one only pushes Arnold back, he apologises) and **Beginner** (5 lives, a few enemies you can stomp). In both you can stomp walkers and flyers.
+- Four modes: **Relaxed** (infinite lives, friendly enemies: bumping into one only pushes Arnold back, he apologises), **Beginner** (5 lives, a few enemies you can stomp), **Advanced** (3 lives, more enemies) and **Expert** (3 lives, many enemies). In all of them you can stomp walkers and flyers.
 - Automatic map, inventory, quick save, three rotating autosaves, several player profiles on one PC.
 - English and German, keyboard or controller.
 - Nothing is sent anywhere. The game works completely offline.

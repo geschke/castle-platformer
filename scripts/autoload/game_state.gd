@@ -40,6 +40,8 @@ const BUILDINGS := {
 const MODES := {
 	"relaxed": {"title": "Relaxed", "lives": -1, "hazards_cost_life": false, "enemies_hurt": false, "enemies": [1, 4]},
 	"beginner": {"title": "Beginner", "lives": 5, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [1, 4]},
+	"advanced": {"title": "Advanced", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [2, 5]},
+	"expert": {"title": "Expert", "lives": 3, "hazards_cost_life": true, "enemies_hurt": true, "enemies": [4, 8]},
 }
 
 ## Key colors: id -> display color. The id doubles as the color word in messages.

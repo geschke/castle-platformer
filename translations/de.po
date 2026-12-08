@@ -983,3 +983,16 @@ msgstr "Pardon!"
 msgid "Wrong delivery?"
 msgstr "Falsche Lieferung?"
 
+# Game modes Advanced and Expert
+msgid "Advanced"
+msgstr "Fortgeschritten"
+
+msgid "Expert"
+msgstr "Experte"
+
+msgid "Advanced – 3 lives, more enemies"
+msgstr "Fortgeschritten – 3 Leben, mehr Gegner"
+
+msgid "Expert – 3 lives, many enemies"
+msgstr "Experte – 3 Leben, viele Gegner"
+

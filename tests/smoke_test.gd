@@ -414,6 +414,39 @@ func test_rules(player: CharacterBody2D) -> void:
 	await frames(2)
 	check(stats_text().begins_with("Lives: ∞"), "HUD shows infinite lives")
 
+	print("== Four modes")
+	var expected_modes := {
+		"relaxed": [-1, false, false, [1, 4]], "beginner": [5, true, true, [1, 4]],
+		"advanced": [3, true, true, [2, 5]], "expert": [3, true, true, [4, 8]],
+	}
+	check(game_state.MODES.keys() == ["relaxed", "beginner", "advanced", "expert"], "modes in menu order %s" % [game_state.MODES.keys()])
+	var mode_buttons := []
+	for child in main.menu._mode_box.get_children():
+		if child is Button:
+			mode_buttons.append(child.text)
+	check(mode_buttons.size() == 5 and mode_buttons[2] == "Advanced – 3 lives, more enemies"
+			and mode_buttons[3] == "Expert – 3 lives, many enemies", "the menu offers all four modes and Back %s" % [mode_buttons])
+	var modes_ok := true
+	for mode_id in expected_modes:
+		var want: Array = expected_modes[mode_id]
+		main.menu._show_mode()
+		main.menu._on_mode_chosen(mode_id)
+		await wait_idle()
+		var round_trip: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+		var lives_now: int = game_state.lives
+		game_state.reset("beginner")
+		game_state.from_dict(round_trip)
+		if (game_state.mode != mode_id or lives_now != want[0] or game_state.lives != want[0]
+				or game_state.hazards_cost_life() != want[1] or game_state.enemies_hurt() != want[2]
+				or game_state.enemy_range() != want[3] or main.room.room_id != "room_01"):
+			modes_ok = false
+			print("    mode %s: lives %d, range %s" % [mode_id, game_state.lives, game_state.enemy_range()])
+	check(modes_ok, "each mode starts from the menu with its lives and enemies and survives saving and loading")
+	check(game_state.mode_title("advanced") == "Advanced" and game_state.mode_title("expert") == "Expert", "mode titles")
+	main.menu._show_mode()
+	main.menu._on_mode_chosen("relaxed")  # back to where the tests below expect to be
+	await wait_idle()
+
 	print("== Hazards (relaxed)")
 	await main._transition("test_hazards", "from_upper", false, false)
 	await frames(20)

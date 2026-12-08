@@ -981,3 +981,16 @@ msgstr ""
 msgid "Wrong delivery?"
 msgstr ""
 
+# Game modes Advanced and Expert
+msgid "Advanced"
+msgstr ""
+
+msgid "Expert"
+msgstr ""
+
+msgid "Advanced – 3 lives, more enemies"
+msgstr ""
+
+msgid "Expert – 3 lives, many enemies"
+msgstr ""
+
