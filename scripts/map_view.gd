@@ -12,6 +12,7 @@ extends CanvasLayer
 ## The game is paused while the map is open (process_mode = Always in main.tscn).
 
 const ROOM_DIR := "res://scenes/rooms/"
+const ROOM_SCRIPT := preload("res://scripts/room.gd")
 const ROOM_SIZE := Vector2(1280, 720)
 const EXIT_PROPERTIES := ["target_room", "exit_up_room", "exit_down_room"]
 
@@ -92,7 +93,8 @@ static func scene_building(scene: PackedScene) -> String:
 	for i in state.get_node_property_count(0) if state.get_node_count() > 0 else 0:
 		if state.get_node_property_name(0, i) == "building":
 			return str(state.get_node_property_value(0, i))
-	return str((load("res://scripts/room.gd") as GDScript).get_property_default_value("building"))
+	# A constant, not GDScript.get_property_default_value(): that returns nothing in an exported game.
+	return ROOM_SCRIPT.DEFAULT_BUILDING
 
 
 func _unhandled_input(event: InputEvent) -> void:

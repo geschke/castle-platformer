@@ -27,9 +27,11 @@ extends Node2D
 ## Place on the automatic map: one cell per room, side view of the building
 ## (x to the right, y downwards: -1 = one floor higher). Unique within a building.
 @export var map_cell: Vector2i = Vector2i.ZERO
+## Building of a room that stores no value of its own (read by map_view.scene_building()).
+const DEFAULT_BUILDING := "town_palace"
 ## The building this room belongs to (a key of GameState.BUILDINGS). The map only shows
 ## rooms of the building the player is in; every building has its own map coordinates.
-@export var building: String = "town_palace"
+@export var building: String = DEFAULT_BUILDING
 ## Dark room: only a circle of light around Arnold (bigger with the lantern), see main.gd.
 @export var dark: bool = false
 ## Wall tone: light (upper floors), mid (ground floor), dark (cellars), outdoor (rubble wall,
