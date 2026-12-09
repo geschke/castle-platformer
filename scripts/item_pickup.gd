@@ -37,7 +37,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # pictures 1:1, no blur
 	if not GameState.is_item(item_id):
 		push_warning("%s: unknown item id '%s'" % [_pickup_id(), item_id])
-	if GameState.is_collected(_pickup_id()):
+	# Collected, or a curiosity the raffle left out of this game.
+	if GameState.is_collected(_pickup_id()) or not GameState.curiosity_active(_pickup_id(), item_id):
 		queue_free()
 		return
 	body_entered.connect(_on_body_entered)

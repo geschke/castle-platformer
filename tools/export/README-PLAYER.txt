@@ -27,6 +27,9 @@ Controls
   The game saves on its own when you change rooms, every 30 seconds and when you quit.
   You can also save any time from the menu (Esc).
 
+  Every new game hides a different selection of odd little things (curiosities):
+  not all of them turn up in every game.
+
 Save games
   They are in %APPDATA%\CastlePlatformer (paste that into the Explorer address bar).
   You can simply delete the folder to start fresh. Several people can play on one PC:
@@ -73,6 +76,9 @@ Steuerung
 
   Das Spiel speichert von selbst bei jedem Raumwechsel, alle 30 Sekunden und beim
   Beenden. Speichern geht außerdem jederzeit über das Menü (Esc).
+
+  In jedem neuen Spiel liegen andere Kleinigkeiten (Kuriositäten) herum: nicht alle
+  sind in jedem Spiel dabei.
 
 Spielstände
   Sie liegen in %APPDATA%\CastlePlatformer (in die Adresszeile des Explorers

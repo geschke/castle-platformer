@@ -151,6 +151,7 @@ func read_room(room_id: String) -> Dictionary:
 			"exits": [],
 			"sketch": [],
 			"curiosities": 0,
+			"raffled": [],
 			"coins": 0,
 		}
 		_scan(room, room, room_id, info)
@@ -186,6 +187,8 @@ func _scan(node: Node, root: Node, room_id: String, info: Dictionary) -> void:
 	if script.resource_path.get_file() == "item_pickup.gd" \
 			and GameState.ITEMS.get(node.item_id, {}).get("kind") == "curiosity":
 		info["curiosities"] += 1
+		if GameState.is_raffled(node.item_id):
+			info["raffled"].append(own_id)
 	if script.resource_path.get_file() == "coin.gd":
 		info["coins"] += int(node.value)
 	match script.resource_path.get_file():
@@ -308,9 +311,35 @@ func room_counts() -> Dictionary:
 	return counts
 
 
-## Number of curiosities lying in all rooms of a building.
-func curiosity_total(building: String) -> int:
+## Number of curiosities in all rooms of a building, before the raffle.
+func curiosity_candidates(building: String) -> int:
 	return _building_sum(building, "curiosities")
+
+
+## Pickup ids of the curiosities the raffle may leave out (without "always").
+func curiosity_pool(building: String) -> Array[String]:
+	var pool: Array[String] = []
+	for file in ResourceLoader.list_directory(ROOM_DIR):
+		if file.get_extension() == "tscn":
+			var info := read_room(file.get_basename())
+			if info.get("building", "") == building:
+				for id: String in info["raffled"]:
+					pool.append(id)
+	return pool
+
+
+## Number of curiosities lying in this game: after the raffle of the current game if it is
+## in this building, otherwise all of them.
+func curiosity_total(building: String) -> int:
+	var total := curiosity_candidates(building)
+	if building != GameState.building or not GameState.curiosities_drawn:
+		return total
+	var pool := curiosity_pool(building)
+	var left_out := 0
+	for id in pool:
+		if not GameState.active_curiosities.has(id):
+			left_out += 1
+	return total - left_out
 
 
 ## Value of the coins lying in all rooms of a building (without the coins of enemies).

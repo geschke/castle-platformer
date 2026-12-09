@@ -85,6 +85,7 @@ const KEY_PHRASES := {
 ##   fit:      tool, message when it is used there
 ##   consumed: tool, it stays at that place (leaves the inventory); otherwise you keep it
 ##   use:      can be used anywhere with the use key (U), the word shown in the inventory
+##   always:   curiosity only, true = never left out by the curiosity raffle (see draw_curiosities())
 const ITEM_KINDS := ["curiosity", "part", "tool", "food", "heal"]
 const ITEMS := {
 	"test_item": {"title": "Test Item", "text": "Proves that pockets work.", "kind": "curiosity"},
@@ -148,7 +149,8 @@ const ITEMS := {
 	"pewter_mug": {"title": "Pewter Mug", "text": "Smells faintly of last century.", "kind": "curiosity"},
 	# Castle ruin, archive: a hint at the secret wall in the cave.
 	"crumpled_note": {"title": "Crumpled Note",
-			"text": "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders.", "kind": "curiosity"},
+			"text": "Day 7. The east wall of the cave sounds hollow. Didn't check. Spiders.", "kind": "curiosity",
+			"always": true},
 	# Castle ruin, guardroom: a German pun (Wachs-Tube / Wachstube).
 	"wax_tube": {"title": "Moustache Wax", "text": "Wax. For the guard's moustache, presumably.", "kind": "curiosity"},
 	"stone_pig": {"title": "Stone Pig", "text": "Heavy for its size. Smug, too.", "kind": "curiosity"},
@@ -158,7 +160,7 @@ const ITEMS := {
 			"text": "Season 14. Good thing I don't need a doctor right now.", "kind": "curiosity"},
 	# Exactly one in the whole game, lying somewhere it makes no sense. Gets an effect later.
 	"posthorn": {"title": "Posthorn", "text": "Somebody left a horn here. Naturally, you take it.", "kind": "curiosity",
-			"use": "Blow"},
+			"use": "Blow", "always": true},
 }
 
 var building: String = DEFAULT_BUILDING
@@ -201,6 +203,18 @@ var defeated_enemies: Dictionary = {}
 var play_time: float = 0.0
 ## Own random generator for the enemy rolls, so tests can seed it.
 var rng := RandomNumberGenerator.new()
+## Curiosity raffle: every new game leaves out some curiosities (only kind curiosity without
+## "always"). Of the N raffled ones in a building, between N * MIN and N * MAX lie in this game.
+const CURIOSITY_MIN_FACTOR := 0.5
+const CURIOSITY_MAX_FACTOR := 1.0
+## Buildings without a raffle (everything always lies there).
+const NO_RAFFLE_BUILDINGS := ["test"]
+## Pickup ids ("<room_id>/<node name>") of the raffled curiosities that lie in this game.
+var active_curiosities: Array[String] = []
+## false = no raffle in this game (old saves, test rooms): every curiosity lies.
+var curiosities_drawn: bool = false
+## Own random generator for the raffle, so tests can seed it (randomized at start).
+var curiosity_rng := _random_rng()
 ## Not saved: while true nothing is saved at all (otherwise the way back via
 ## the last autosave would be destroyed).
 var game_over: bool = false
@@ -227,6 +241,8 @@ func reset(new_mode: String = DEFAULT_MODE, new_building: String = DEFAULT_BUILD
 	unlocked_doors = []
 	fitted = []
 	collected_items = []
+	active_curiosities = []
+	curiosities_drawn = false
 	discovered_secrets = []
 	switches = {}
 	visited_rooms = []
@@ -591,6 +607,50 @@ func item_fit_text(id: String) -> String:
 	return tr("You use the %s.") % item_in_sentence(id)
 
 
+static func _random_rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return r
+
+
+## True for curiosities the raffle may leave out (kind curiosity without "always").
+static func is_raffled(id: String) -> bool:
+	var data: Dictionary = ITEMS.get(id, {})
+	return data.get("kind") == "curiosity" and not data.get("always", false)
+
+
+## How many of n raffled curiosities lie in a game: Vector2i(min, max), at least one if n > 0.
+static func curiosity_draw_range(n: int) -> Vector2i:
+	if n <= 0:
+		return Vector2i.ZERO
+	var lo := clampi(ceili(n * CURIOSITY_MIN_FACTOR), 1, n)
+	var hi := clampi(floori(n * CURIOSITY_MAX_FACTOR), lo, n)
+	return Vector2i(lo, hi)
+
+
+## Raffle for a new game: pool = pickup ids of the raffled curiosities of the building
+## (map_view.curiosity_pool()). Called once by Main.new_game(), never after a reload or restart.
+func draw_curiosities(pool: Array) -> void:
+	active_curiosities = []
+	curiosities_drawn = not NO_RAFFLE_BUILDINGS.has(building)
+	if not curiosities_drawn:
+		return
+	var bag: Array = pool.duplicate()
+	for i in range(bag.size() - 1, 0, -1):  # Fisher-Yates
+		var j := curiosity_rng.randi_range(0, i)
+		var t: Variant = bag[i]
+		bag[i] = bag[j]
+		bag[j] = t
+	var r := curiosity_draw_range(bag.size())
+	for id in bag.slice(0, curiosity_rng.randi_range(r.x, r.y)):
+		active_curiosities.append(str(id))
+
+
+## Whether an item pickup lies in this game (false only for a curiosity the raffle left out).
+func curiosity_active(pickup_id: String, item_id: String) -> bool:
+	return not curiosities_drawn or not is_raffled(item_id) or active_curiosities.has(pickup_id)
+
+
 ## Curiosities found in this game (the save game belongs to one building).
 func curiosities_found() -> int:
 	var n := 0
@@ -732,7 +792,7 @@ func set_safe_position(pos: Vector2) -> void:
 # --- Serialization -----------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	return {
+	var d := {
 		"current_room": current_room,
 		"current_room_title": current_room_title,
 		"player_position": [player_position.x, player_position.y],
@@ -756,6 +816,9 @@ func to_dict() -> Dictionary:
 		"building": building,
 		"play_time": play_time,
 	}
+	if curiosities_drawn:
+		d["active_curiosities"] = active_curiosities
+	return d
 
 
 func from_dict(d: Dictionary) -> void:
@@ -796,6 +859,11 @@ func from_dict(d: Dictionary) -> void:
 	unlocked_doors = _strings(d.get("unlocked_doors", []))
 	fitted = _strings(d.get("fitted", []))
 	collected_items = _strings(d.get("collected_items", []))
+	# Old saves without a raffle: every curiosity lies.
+	var drawn: Variant = d.get("active_curiosities", null)
+	curiosities_drawn = drawn is Array
+	if curiosities_drawn:
+		active_curiosities = _strings(drawn)
 	discovered_secrets = _strings(d.get("discovered_secrets", []))
 	var sw: Variant = d.get("switches", {})
 	if sw is Dictionary:

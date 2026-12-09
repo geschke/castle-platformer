@@ -2744,9 +2744,11 @@ func test_flyer_reach() -> void:
 func test_curiosities(player: CharacterBody2D) -> void:
 	print("== Curiosities")
 	var map: CanvasLayer = main.get_node("Map")
-	var total: int = map.curiosity_total("town_palace")
+	game_state.reset("beginner")
+	var total: int = map.curiosity_candidates("town_palace")
 	check(total >= 13, "the town palace has at least 13 curiosities (%d)" % total)
-	check(map.curiosity_total("ruin") >= 17, "the castle ruin has at least 17 curiosities (%d)" % map.curiosity_total("ruin"))
+	check(map.curiosity_candidates("ruin") >= 17, "the castle ruin has at least 17 curiosities (%d)" % map.curiosity_candidates("ruin"))
+	check(map.curiosity_total("town_palace") == total, "without a raffle every curiosity counts")
 	# Stone pig (castle ruin, gatehouse), pumpkin cushion (town palace, courtyard) and DVD (castle ruin, keep roof): data, pictures, German text, placement.
 	TranslationServer.set_locale("de")
 	for entry: Array in [["stone_pig", "ruin_gatehouse", "StonePig", "Steinschwein"],
@@ -2785,6 +2787,88 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	main.menu.open_cleared()
 	check(_labels_text(main.menu._cleared_box).contains("Curiosities 1/%d" % total), "the end view shows the counter")
 	main.menu._close()
+	await frames(2)
+
+
+func test_curiosity_raffle() -> void:
+	print("== Curiosity raffle")
+	var map: CanvasLayer = main.get_node("Map")
+	for n in range(0, 31):
+		var r: Vector2i = game_state.curiosity_draw_range(n)
+		var lo := mini(ceili(n * game_state.CURIOSITY_MIN_FACTOR), n)
+		if n > 0:
+			lo = maxi(lo, 1)
+		if r.x != lo or r.y != mini(floori(n * game_state.CURIOSITY_MAX_FACTOR), n) or r.x > r.y:
+			check(false, "draw range for %d curiosities: %s" % [n, r])
+	check(game_state.curiosity_draw_range(0) == Vector2i.ZERO and game_state.curiosity_draw_range(1) == Vector2i(1, 1),
+			"draw range: none of none, one of one")
+	check(not game_state.is_raffled("posthorn") and not game_state.is_raffled("crumpled_note"),
+			"posthorn and the hint note are never raffled")
+	check(not game_state.is_raffled("crank") and not game_state.is_raffled("pie") and game_state.is_raffled("rubber_duck"),
+			"only curiosities are raffled")
+	for building: String in ["town_palace", "ruin"]:
+		var pool: Array[String] = map.curiosity_pool(building)
+		var candidates: int = map.curiosity_candidates(building)
+		var always := candidates - pool.size()
+		check(always == (1 if building == "town_palace" else 2), "%s: %d of %d curiosities always lie" % [building, always, candidates])
+		var range_k: Vector2i = game_state.curiosity_draw_range(pool.size())
+		print("   %s: %d curiosities, %d raffled, %d to %d of them lie" % [building, candidates, pool.size(), range_k.x, range_k.y])
+		var seen := {}
+		var ok := true
+		for s in range(1, 41):
+			game_state.reset("beginner", building)
+			game_state.curiosity_rng.seed = s
+			game_state.draw_curiosities(pool)
+			var active: Array[String] = game_state.active_curiosities
+			var unique := {}
+			for id in active:
+				unique[id] = true
+				if not pool.has(id):
+					ok = false
+			if not game_state.curiosities_drawn or unique.size() != active.size() 					or active.size() < range_k.x or active.size() > range_k.y 					or map.curiosity_total(building) != always + active.size():
+				ok = false
+			var sorted := active.duplicate()
+			sorted.sort()
+			seen[str(sorted)] = true
+		check(ok, "%s: every draw lies in the range, from the pool, without doubles, and is counted" % building)
+		check(seen.size() > 1, "%s: different seeds give different draws (%d)" % [building, seen.size()])
+	# Same seed, same draw.
+	var pool_p: Array[String] = map.curiosity_pool("town_palace")
+	game_state.reset("beginner", "town_palace")
+	game_state.curiosity_rng.seed = 7
+	game_state.draw_curiosities(pool_p)
+	var first: Array[String] = game_state.active_curiosities.duplicate()
+	game_state.curiosity_rng.seed = 7
+	game_state.draw_curiosities(pool_p)
+	check(first == game_state.active_curiosities, "the same seed gives the same draw")
+	check(game_state.curiosity_active("room_01/Anything", "crank") and game_state.curiosity_active("palace_wine_cellar/Posthorn", "posthorn"),
+			"tools and always-curiosities are always active")
+	# Saving and loading keeps the draw, old saves have everything.
+	var d: Dictionary = JSON.parse_string(JSON.stringify(game_state.to_dict()))
+	game_state.reset()
+	game_state.from_dict(d)
+	check(game_state.curiosities_drawn and game_state.active_curiosities == first, "the draw survives saving and loading")
+	d.erase("active_curiosities")
+	game_state.from_dict(d)
+	check(not game_state.curiosities_drawn and game_state.curiosity_active("room_02/Duck", "rubber_duck")
+			and map.curiosity_total("town_palace") == map.curiosity_candidates("town_palace"),
+			"an old save without a draw has every curiosity")
+	# Test rooms: no raffle.
+	game_state.reset("beginner", "test")
+	game_state.draw_curiosities(map.curiosity_pool("test"))
+	check(not game_state.curiosities_drawn and map.curiosity_total("test") == 1, "the test rooms keep every curiosity")
+	# In the room: a left-out curiosity is not there, a drawn one is.
+	game_state.reset("beginner", "town_palace")
+	game_state.curiosities_drawn = true
+	game_state.active_curiosities.clear()
+	await main._transition("room_02", "from_room_01", false, false)
+	check(main.room.get_node_or_null("Items/Duck") == null or main.room.get_node("Items/Duck").is_queued_for_deletion(),
+			"a curiosity left out of the draw is not in the room")
+	game_state.active_curiosities.append("room_02/Duck")
+	await main._transition("room_02", "from_room_01", false, false)
+	var duck: Node = main.room.get_node_or_null("Items/Duck")
+	check(duck != null and not duck.is_queued_for_deletion(), "a drawn curiosity lies in the room")
+	game_state.reset("beginner")
 	await frames(2)
 
 
@@ -4302,6 +4386,7 @@ func _run() -> void:
 	await test_food(player)
 	await test_flyer_reach()
 	await test_curiosities(player)
+	await test_curiosity_raffle()
 	await test_tools(player)
 	await test_recipes(player)
 	await test_darkness(player)

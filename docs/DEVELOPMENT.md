@@ -95,6 +95,24 @@ in the Godot editor.
 | Items (title, text, kind: tool, curiosity, food, ...) | `GameState.ITEMS`, sprite `assets/items/<id>_64.png` and `_32.png` |
 | Walk, jump, climb values | constants at the top of `scripts/player.gd` |
 | Enemy slots | each room has fixed slots; the number of occupied slots comes from the mode, the dice are rolled once per room and saved |
+| Curiosity raffle | see below |
+
+### Curiosity raffle
+
+Required items (kind `tool`, `part`, `food`, `heal`) always lie where the room puts them. Curiosities are raffled once per
+**new game**: of the N curiosities of a building that may be left out, between `N * CURIOSITY_MIN_FACTOR` and
+`N * CURIOSITY_MAX_FACTOR` (constants in `game_state.gd`, 0.5 and 1.0) lie in this game, at least one. A curiosity with
+`"always": true` in `ITEMS` is never left out (the posthorn, the hint note in the ruin archive). The test rooms
+(`NO_RAFFLE_BUILDINGS`) keep everything.
+
+- `Main.new_game()` calls `GameState.draw_curiosities(map.curiosity_pool(building))`; loading or restarting after a lost
+  life never draws again.
+- The result is `GameState.active_curiosities` (pickup ids `<room_id>/<node name>`) and is saved as `active_curiosities`.
+  A save without the key (older saves) has every curiosity.
+- `item_pickup.gd` removes itself when `GameState.curiosity_active()` is false. Rooms and sketches stay unchanged.
+- `map_view.curiosity_candidates()` counts all curiosities of a building, `curiosity_total()` only those of the current
+  game (inventory and end view "Curiosities x/y").
+- Tests seed `GameState.curiosity_rng`.
 
 ## Text and translations
 

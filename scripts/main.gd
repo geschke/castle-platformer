@@ -87,6 +87,7 @@ func _physics_process(delta: float) -> void:
 
 func new_game(building: String, mode: String) -> void:
 	GameState.reset(mode, building)
+	GameState.draw_curiosities(get_node("Map").curiosity_pool(GameState.building))
 	SaveManager.game_running = true
 	AudioManager.play_sfx("new_game")
 	AudioManager.play_music("castle")
