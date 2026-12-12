@@ -86,6 +86,9 @@ const KEY_PHRASES := {
 ##   missing:  tool, message at the place that needs it while you don't have it
 ##   fit:      tool, message when it is used there
 ##   consumed: tool, it stays at that place (leaves the inventory); otherwise you keep it
+##   verb:     tool, the hint at a door it opens (default "Unlock"; "Pry open" at a boarded door)
+##   sealed:   tool, the hint at a door it opens while you don't have it (default "Locked")
+##   sound:    tool, the effect when it is used (default "item_place")
 ##   use:      can be used anywhere with the use key (U), the word shown in the inventory
 ##   always:   curiosity only, true = never left out by the curiosity raffle (see draw_curiosities())
 const ITEM_KINDS := ["curiosity", "part", "tool", "food", "heal"]
@@ -127,6 +130,10 @@ const ITEMS := {
 	# Seesaw puzzle (seesaw.gd): the ball tips the plank into a slope up to a ledge, for good.
 	"medicine_ball": {"title": "Medicine Ball", "text": "Gym class flashback. Smells like it.", "kind": "tool",
 			"fit": "You heave the ball onto the plank. Physics does the rest.", "consumed": true},
+	# Box cutter (school): cuts the barrier tape off a door (door.gd: required_item, unlocked_style).
+	"cutter": {"title": "Box Cutter", "text": "Retractable. Like my enthusiasm.", "kind": "tool",
+			"missing": "Keep out. Says the tape.", "fit": "The tape started it.",
+			"verb": "Cut the tape", "sealed": "Taped off", "sound": "tape_cut"},
 	# Parts: assemble by themselves once all are found (RECIPES).
 	"crest_a": {"title": "Crest Piece (Lion)", "text": "A lion's head. The rest of the lion is elsewhere.", "kind": "part"},
 	"crest_b": {"title": "Crest Piece (Tower)", "text": "Half a tower. Very heraldic.", "kind": "part"},
@@ -583,7 +590,7 @@ func has_item(id: String) -> bool:
 func use_item(id: String, place_id: String) -> bool:
 	if not has_item(id):
 		return false
-	AudioManager.play_sfx("item_place")
+	AudioManager.play_sfx(str(ITEMS[id].get("sound", "item_place")))
 	if ITEMS[id].get("consumed", false):
 		items.erase(id)
 	if not fitted.has(place_id):
@@ -601,6 +608,16 @@ func item_missing_text(id: String) -> String:
 	if ITEMS.get(id, {}).has("missing"):
 		return tr(ITEMS[id]["missing"])
 	return tr("You need the %s.") % item_in_sentence(id)
+
+
+## Hint at a door this tool opens: what E does ("" = the door's default).
+func item_verb_text(id: String) -> String:
+	return tr(str(ITEMS[id]["verb"])) if ITEMS.get(id, {}).has("verb") else ""
+
+
+## Hint at a door this tool opens while it is missing ("" = the door's default).
+func item_sealed_text(id: String) -> String:
+	return tr(str(ITEMS[id]["sealed"])) if ITEMS.get(id, {}).has("sealed") else ""
 
 
 func item_fit_text(id: String) -> String:

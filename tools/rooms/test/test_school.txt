@@ -30,4 +30,11 @@ tone: light
 ########################################
 door ToSeesaw at=3,19 target=test_seesaw/from_school label="Seesaw" style=school_glass
 spawn from_seesaw at=3,19
+// Barrier tape (task 39): the upper door is taped off until the box cutter cuts it; its door back is
+// the lower one in the same room. Both show the tape until then, the plain board afterwards.
+door Taped at=36,10 target=test_school/below_tape label="Taped" style=school_osb_taped unlocked_style=school_osb required_item=cutter
+door TapedBack at=35,19 target=test_school/above_tape label="Taped" style=school_osb_taped unlocked_style=school_osb
+spawn above_tape at=36,10
+spawn below_tape at=35,19
+item Cutter at=19,19 id=cutter
 text Help at=2,2 text="School look: theme school, look new. Try other looks (old, shell, cellar, sanitary, gym)\nand tones in the inspector of the room, or outside/yard/site with tone outdoor."

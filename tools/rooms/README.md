@@ -67,11 +67,11 @@ items in the middle of the tile).
 
 | Type | Parameters |
 |---|---|
-| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true`, `inside_only=true` (opens only from the other side, e.g. a main entrance: locked from here until it was opened from inside, then open both ways), `style=` (a look from `assets/doors/doors.json`, default `auto` = a stable pick among the looks of the room's theme; both sides of a passage must match) |
+| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true`, `inside_only=true` (opens only from the other side, e.g. a main entrance: locked from here until it was opened from inside, then open both ways), `required_item=` (a tool, e.g. `cutter`), `unlocked_style=` (the look once it is open, e.g. `school_osb` for a door with barrier tape `school_osb_taped`; give it on both sides), `style=` (a look from `assets/doors/doors.json`, default `auto` = a stable pick among the looks of the room's theme; both sides of a passage must match) |
 | `stairs` | `kind=up`/`down`, otherwise like `door` |
 | `key` | `color=red` (colours from `GameState.KEY_COLORS`) |
 | `item` | `id=...` (from `GameState.ITEMS`) |
-| `armor`, `treasure` | only `at` (armour optionally `hits=5`) |
+| `armor`, `treasure` | only `at` (armour optionally `hits=5`, the treasure optionally `picture=res://…_2x.png`, the building's own goal picture drawn at half size) |
 | `coin` | coin like `c` in the grid, for tiles that should keep their facade (`W`) (`c` makes the tile empty) |
 | `lever` | optional `one_way=true` |
 | `fireplace` | feet = middle of the lower edge of the fireplace (fireplace gag, needs `firewood`, `lighter`, `fuel_can` in other rooms) |

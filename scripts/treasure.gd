@@ -6,6 +6,12 @@ extends Area2D
 
 const GLOW_SPEED := 2.0  # rad/s
 
+## Picture of this building's goal: a "_2x" image drawn at half size, centered on the origin
+## (e.g. "res://assets/props/school_bell_2x.png"). Empty or missing = the placeholder chest.
+@export var picture: String = ""
+
+var _texture: Texture2D = null
+
 
 func _ready() -> void:
 	collision_layer = 0
@@ -14,6 +20,10 @@ func _ready() -> void:
 		queue_free()
 		return
 	body_entered.connect(_on_body_entered)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Loaded here, not for the first time inside _draw() (see gate.gd).
+	if picture != "" and ResourceLoader.exists(picture):
+		_texture = load(picture)
 
 
 func _process(_delta: float) -> void:
@@ -36,10 +46,14 @@ func _on_body_entered(body: Node) -> void:
 	queue_free()
 
 
-## Placeholder: a small chest with a golden band and a soft glow.
+## A soft glow behind the picture; without one a small placeholder chest with a golden band.
 func _draw() -> void:
 	var glow := 0.25 + 0.15 * sin(Time.get_ticks_msec() / 1000.0 * GLOW_SPEED)
 	draw_circle(Vector2(0, -2), 30.0, Color(1.0, 0.85, 0.3, glow * 0.5))
+	if _texture != null:
+		var size := _texture.get_size() / 2.0
+		draw_texture_rect(_texture, Rect2(-size / 2.0, size), false)
+		return
 	var wood := Color(0.50, 0.30, 0.14)
 	var gold := Color(0.95, 0.78, 0.25)
 	draw_rect(Rect2(-20, -6, 40, 22), wood)                 # box

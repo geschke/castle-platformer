@@ -82,7 +82,7 @@ in the Godot editor.
 
 ### A new building
 
-1. Sketches in `tools/rooms/<building_id>/`, room ids like `<abbr>_<name>`, one `treasure` object as the goal.
+1. Sketches in `tools/rooms/<building_id>/`, room ids like `<abbr>_<name>`, one `treasure` object as the goal (optionally with its own `picture`, e.g. the school bell).
 2. An entry in `GameState.BUILDINGS`. While the building is unfinished, mark it `"dev_only": true`.
 3. English title, German title in `translations/de.po`.
 4. Mention it in the README.

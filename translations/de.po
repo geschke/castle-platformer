@@ -1069,3 +1069,21 @@ msgstr "Fahrradkeller"
 
 msgid "Locked. It only opens from the inside."
 msgstr "Verschlossen. Geht nur von innen auf."
+
+msgid "Box Cutter"
+msgstr "Cuttermesser"
+
+msgid "Retractable. Like my enthusiasm."
+msgstr "Einfahrbar. Wie meine Begeisterung."
+
+msgid "Keep out. Says the tape."
+msgstr "Betreten verboten. Sagt das Band."
+
+msgid "The tape started it."
+msgstr "Das Band hat angefangen."
+
+msgid "Cut the tape"
+msgstr "Band durchschneiden"
+
+msgid "Taped off"
+msgstr "Abgesperrt"

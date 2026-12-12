@@ -1067,3 +1067,21 @@ msgstr ""
 
 msgid "Locked. It only opens from the inside."
 msgstr ""
+
+msgid "Box Cutter"
+msgstr ""
+
+msgid "Retractable. Like my enthusiasm."
+msgstr ""
+
+msgid "Keep out. Says the tape."
+msgstr ""
+
+msgid "The tape started it."
+msgstr ""
+
+msgid "Cut the tape"
+msgstr ""
+
+msgid "Taped off"
+msgstr ""

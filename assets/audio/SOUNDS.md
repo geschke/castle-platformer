@@ -33,6 +33,7 @@ Wird aus der Tabelle in `CLAUDE.md` („Liste der Soundeffekte“) erzeugt (Stan
 - [ ] `treasure_get` ×1: Schatz genommen, Gebäude geschafft (3,0 bis 5,0 s; Nachtrag 20.11.2026: Kamin, Eichhörnchen, Schatz, Karte) – triumphierendes Synth-Motiv, kurz, mit Pomp
 - [ ] `chair_unfold` ×2: Klappstuhl aufgestellt (0,3 bis 0,6 s; Klappstuhl-Rätsel 25.11.2026) – Klacken, kurzes Scheppern von Holz und Stoff
 - [ ] `seesaw_tip` ×2: Wippe kippt, Medizinball liegt drauf (0,6 bis 1,0 s; Wippe, Auftrag 23, 06.12.2026) – Holzknarren, dann dumpfer Aufprall des Bretts
+- [ ] `tape_cut` ×2: Absperrband an einer Tür durchgeschnitten (0,3 bis 0,6 s; Schule, Auftrag 39, 12.12.2026) – Cuttermesser ratscht durchs Plastikband, kurzes Reißen
 
 ## Priorität 2 (schön)
 

@@ -3970,7 +3970,7 @@ func test_translations() -> void:
 	# Texts that only live in data (ITEMS, BUILDINGS, MODES, key phrases, room titles).
 	var keys := []
 	for id in game_state.ITEMS:
-		for field in ["title", "text", "eat", "heal", "missing", "fit", "use"]:
+		for field in ["title", "text", "eat", "heal", "missing", "fit", "use", "verb", "sealed"]:
 			if game_state.ITEMS[id].has(field):
 				keys.append(game_state.ITEMS[id][field])
 	for id in game_state.BUILDINGS:
@@ -4184,6 +4184,43 @@ func test_school_portal() -> void:
 	main.room.get_node("Doors/ToFoyer")._try_open()
 	await wait_idle()
 	check(main.room.room_id == "school_foyer", "afterwards it opens from the forecourt too")
+
+
+## Barrier tape (test_school): the taped door stays shut without the box cutter, the cutter cuts the
+## tape (kept in the inventory), the picture changes on both sides and the state survives a save.
+func test_tape_door() -> void:
+	print("== Barrier tape and box cutter")
+	game_state.reset("beginner", "test")
+	await main._transition("test_school", "above_tape", false, false)
+	var door: Node = main.room.get_node("Doors/Taped")
+	var back: Node = main.room.get_node("Doors/TapedBack")
+	check(door.picture_style() == "school_osb_taped" and back.picture_style() == "school_osb_taped",
+			"both sides show the tape while it is shut")
+	check(game_state.item_sealed_text("cutter") == "Taped off" and game_state.item_verb_text("cutter") == "Cut the tape"
+			and game_state.item_verb_text("meat_hook") == "", "the cutter brings its own door hints")
+	door._try_open()
+	await frames(5)
+	check(not main._changing and not game_state.is_door_unlocked("test_school/Taped")
+			and main.hud._toast.text == "Keep out. Says the tape.", "without the cutter the tape stays (%s)" % main.hud._toast.text)
+	game_state.add_item("cutter")
+	door._try_open()
+	check(game_state.is_door_unlocked("test_school/Taped") and game_state.has_item("cutter")
+			and main.hud._toast.text == "The tape started it.", "the cutter cuts the tape and stays in the inventory")
+	await wait_idle()
+	door = main.room.get_node("Doors/Taped")
+	back = main.room.get_node("Doors/TapedBack")
+	check(door.picture_style() == "school_osb" and back.picture_style() == "school_osb",
+			"afterwards both sides show the plain board")
+	var saved: Dictionary = game_state.to_dict()
+	game_state.reset("beginner", "test")
+	game_state.from_dict(saved)
+	check(game_state.is_door_unlocked("test_school/Taped"), "the cut tape survives saving and loading")
+	var treasure: Node = (load("res://scenes/treasure.tscn") as PackedScene).instantiate()
+	treasure.picture = "res://assets/props/school_bell_2x.png"
+	main.room.add_child(treasure)
+	check(treasure._texture != null and treasure._texture.get_size() == Vector2(128, 128),
+			"a goal can show its own picture (the school bell)")
+	treasure.free()
 
 
 func test_key_coin_looks() -> void:
@@ -4622,6 +4659,7 @@ func _run() -> void:
 	await test_themes(player)
 	await test_school_walkway(player)
 	await test_school_portal()
+	await test_tape_door()
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_chair(player)

@@ -29,6 +29,10 @@ extends Area2D
 ## A door without a lock whose door back has one (key, tool, boards) shows that lock too and its
 ## state: it is the same door seen from the other side (see _find_mirror()).
 @export var style: String = "auto"
+## Look once it is open (doors only), e.g. "school_osb" for a door whose barrier tape was cut:
+## while locked the door shows `style` (the tape), afterwards this one. Empty = always `style`.
+## Set it on both sides of the passage: the door back follows the state of the locked one.
+@export var unlocked_style: String = ""
 
 const DOORS_JSON := "res://assets/doors/doors.json"
 const Themes := preload("res://scripts/themes.gd")
@@ -80,7 +84,8 @@ func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		# Load the pictures here, not for the first time inside _draw() (see gate.gd).
 		door_texture(_style, false)
-		door_texture(_style, true)
+		if unlocked_style != "":
+			door_texture(unlocked_style, false)
 	else:
 		_style = stairs_style_for(style, _room_id(), target_room, _theme())
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -267,10 +272,16 @@ func _on_body_entered(body: Node) -> void:
 	_player_inside = true
 	var key_name := {"door": "E", "stairs_up": tr("Up"), "stairs_down": tr("Down")}[kind] as String
 	if _is_locked():
+		var verb := GameState.item_verb_text(required_item)
+		var sealed := GameState.item_sealed_text(required_item)
 		if _missing_text() == "":
-			GameState.hint_changed.emit("%s: %s" % [key_name, tr("Pry open") if boarded else tr("Unlock")])
+			if verb == "":
+				verb = tr("Pry open") if boarded else tr("Unlock")
+			GameState.hint_changed.emit("%s: %s" % [key_name, verb])
 		elif required_key != "" and not GameState.has_key(required_key):
 			GameState.hint_changed.emit(tr("Locked – you need %s") % GameState.key_phrase(required_key))
+		elif sealed != "":
+			GameState.hint_changed.emit(sealed)
 		else:
 			GameState.hint_changed.emit(tr("Nailed shut") if boarded else tr("Locked"))
 	else:
@@ -310,7 +321,7 @@ func _draw() -> void:
 func _draw_door(look: Dictionary) -> void:
 	var key: String = look["key"]
 	var locked: bool = look["locked"]
-	var tex := door_texture(_style, false)
+	var tex := door_texture(picture_style(), false)
 	if tex == null:
 		_draw_plain_door(locked)
 		return
@@ -318,8 +329,8 @@ func _draw_door(look: Dictionary) -> void:
 	if key != "":
 		tint = Color.WHITE.lerp(GameState.key_color(key), KEY_TINT)
 	draw_texture_rect(tex, DOOR_RECT, false, tint)
-	if not locked:
-		return
+	if not locked or unlocked_style != "":
+		return   # the picture of a door with an unlocked look shows its own lock (the tape)
 	var lock: Array = door_styles().get(_style, {}).get("lock", [36, 42])
 	var at := DOOR_RECT.position + Vector2(lock[0], lock[1])
 	if key != "":
@@ -327,6 +338,11 @@ func _draw_door(look: Dictionary) -> void:
 	elif look["item"] != "" and not look["boarded"]:
 		draw_circle(at, 5.0, Color(0.85, 0.75, 0.35))   # medallion: needs a tool
 		draw_circle(at, 3.0, Color(0.10, 0.08, 0.12))
+
+
+## The look the door shows right now: unlocked_style once it (or its door back) is open, else the style.
+func picture_style() -> String:
+	return unlocked_style if unlocked_style != "" and not _look()["locked"] else _style
 
 
 ## Small rounded plate in the key color: dark rim, light edge top left.

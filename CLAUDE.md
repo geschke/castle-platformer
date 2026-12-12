@@ -56,6 +56,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   hat, zeigt dasselbe Schild, Medaillon bzw. Bretter und deren Zustand (`_find_mirror()`, liest die Zielraum-Szene einmal,
   pro Tür zwischengespeichert; `_look()`). Sie schließt nie ab; wer sie öffnet, schließt die Gegentür mit auf. Treppen siehe „Treppen“. Bilder nie zum ersten Mal in `_draw()` laden (beim Raumaufbau
   wurde das Gitter sonst weiß), sondern in `_ready()`/Setter.
+  **Band-Tür** (Auftrag 39): `unlocked_style` = Aussehen nach dem Öffnen (`school_osb_taped` → `school_osb`), auf beiden Seiten setzen;
+  `picture_style()` sagt, welches Bild gerade gilt. Solange zu, zeigt das Bild selbst das Schloss (kein Medaillon).
 - **Spielstand** liegt komplett als Daten in `scripts/autoload/game_state.gd`. Wer neuen Zustand
   einführt, muss ihn in `to_dict()` UND `from_dict()` eintragen.
 - Dinge im Raum (Türen, Schlüssel, Geheimgänge) identifizieren sich über `<room_id>/<Knotenname>`.
@@ -163,6 +165,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Stadtschloss: Haken in der Küche (Nische hinter einem Gitter zum Aufhebeln, vernagelte Tür in der Galerie zur
   Abstellkammer `palace_storeroom` #11), Kurbel im Weinkeller, der Hebel im Ballsaal braucht sie (Pflicht).
   Die Erreichbarkeitsprüfung kennt Gegenstände: jedes Werkzeug ist auffindbar, ohne die Stelle zu passieren, die es braucht.
+  Optionale Felder `verb` (Hinweis an der Tür mit Werkzeug, „E: Cut the tape“), `sealed` (Hinweis ohne Werkzeug, „Taped off“) und
+  `sound` (statt `item_place`). **Cuttermesser** `cutter` (Schule, bleibt im Inventar, Ton `tape_cut`) schneidet das Absperrband einer
+  Tür mit `required_item = "cutter"` durch. Testraum `test_school`: Tür `Taped` oben, Gegentür `TapedBack` unten, Messer am Boden.
 - **Zusammenbauen** (`kind = part`): `GameState.RECIPES` (Ergebnis → Teile). `add_item()` ruft `_assemble()`: sind alle
   Teile da, verschwinden sie und das Ergebnis kommt ins Inventar („You assembled the family crest!“), nie doppelt.
   Stadtschloss: Wappenteile in Bibliothek, Ballsaal und Turm, das Wappen öffnet die Tresortür in der Bibliothek zum
@@ -410,6 +415,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Neues Spiel: Gebäude-Wahl (Titel, Raumzahl, „✓“ wenn geschafft) → Modus → `main.new_game(building, mode)`.
   **Schatz** (`treasure.gd`, `scenes/treasure.tscn`, Ursprung Mitte, wie Schlüssel über `collected_items`): trägt das
   Gebäude in `SaveManager.buildings_done` ein (`progress.json` im Spielerordner, über alle Spiele dieses Spielers, ein neues Spiel löscht es nicht),
+  `picture` = eigenes Ziel-Bild (`_2x`, halbe Größe, z. B. `assets/props/school_bell_2x.png`), sonst die Platzhalter-Truhe; das Leuchten bleibt.
   Signal `GameState.building_cleared` → Main speichert und öffnet nach `CLEARED_VIEW_DELAY` die Endansicht
   (dieselben Zahlen wie Game Over über `stat_lines()`, dazu Kuriositäten; `Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
   (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
@@ -2476,13 +2482,13 @@ der Haupteingang gilt nur von innen nach außen; **kein Geheimgang** in dieser S
 
 Details zur Idee stehen in „Ideen für weitere Gebäude“ (Sondertür „Baustelle gesperrt“, jetzt freigegeben). **Zuerst Ralf den Vorschlag machen, dann bauen.** Kurz: Die Tür `school_osb_taped` lässt sich nicht öffnen; mit dem Gegenstand **Cuttermesser** (`cutter`, `kind: tool`, wird verbraucht oder bleibt, Bro schlägt vor) und **E** an der Tür wechselt das Bild zu `school_osb`, die Tür geht auf, der Zustand wird gespeichert (Stelle wie `chair_spot`/`required_item`).
 Sprüche (Entwurf, Englisch im Code, Deutsch in `de.po`): ohne Messer „Keep out. Says the tape.“ / „Betreten verboten. Sagt das Band.“, mit Messer „The tape started it.“ / „Das Band hat angefangen.“
-**Bild fürs Cuttermesser (64/32 px) liefert Claude** (bis dahin Platzhalter), Sound `tape_cut` in `SOUNDS.md`. Tests: ohne Messer bleibt die Tür zu, mit Messer geht sie auf, Speichern und Laden stellt den Zustand wieder her, Smoke-Test. Ein eigener Commit auf Englisch.
+**Bild fürs Cuttermesser liegt vor** (`assets/items/cutter_64.png` und `cutter_32.png`, gelbes Abbrechmesser nach Ralfs Foto, ohne Aufschrift, Skript `tools/art/draw_cutter.py`; Lizenzzeile steht), Item-Id `cutter`, Sound `tape_cut` in `SOUNDS.md`. Tests: ohne Messer bleibt die Tür zu, mit Messer geht sie auf, Speichern und Laden stellt den Zustand wieder her, Smoke-Test. Ein eigener Commit auf Englisch.
 
 ### Auftrag 40: Obergeschoss und Dach (8 Räume)
 
 1. **Skizzen** für die acht Räume (Nummern 16 bis 23). Die Klassenzimmer sind **drei verschiedene Stile** (alt, renoviert, Rohbau), die Physik mit Pendel als Hindernis, das WC mit Kabinen als Plattformen.
 2. **Sondertür** im Klassenzimmer im Bau (aus Auftrag 39) zum Dachboden, Dachboden → Dach über eine Leiter/Dachluke (`L`). Der Dachboden ist **hell** (Licht-Regel), staubig, mit Dachfenstern.
-3. **Dach:** Schulglocke als **Ziel** (`treasure`, Endansicht „You cleared Old School“, Arnold sagt „Ferien.“, wie im Stadtschloss und der Burgruine). Das Glocken-Bild kommt von Claude (bis dahin das vorhandene Schatz-Bild).
+3. **Dach:** Schulglocke als **Ziel** (`treasure`, Endansicht „You cleared Old School“, Arnold sagt „Ferien.“, wie im Stadtschloss und der Burgruine). Das Glocken-Bild liegt vor: `assets/props/school_bell.png` (64×64) und `school_bell_2x.png` (128×128, Anzeige mit Skalierung 0,5), Ursprung = Mitte, Messing-Glocke in Kirchenglocken-Form (Krone, Zierringe, Medaillon ohne Schrift) mit einem Rest Absperrband an der Krone; `treasure.gd` zeichnet bisher eine Platzhalter-Truhe, Bro schlägt vor, wie ein Gebäude sein eigenes Ziel-Bild bekommt (z. B. `@export var sprite`), das Leuchten im Hintergrund darf bleiben.
 4. Die Tür zu den Klassenzimmern von Flur OG; das Cuttermesser liegt erst mit Auftrag 41 in der Werkstatt, der Test warnt bis dahin nur. Screenshots (Altes, Renoviertes, Rohbau-Klassenzimmer, Dach) und Commit.
 
 ### Auftrag 41: Keller und Abschluss (6 Räume)
@@ -2748,9 +2754,9 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 38. **Schule, Teil 2: Erdgeschoss (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 37, „Auftrag 38“). Foyer (Haupteingang nur von innen), Flur EG, Bücherei, Mensa, Aula, Turnhalle mit Medizinball, Geräteraum mit Laterne, Fahrradkeller; Wippe im Schulhof; roter Schlüssel.
 
-39. **Schule: Sondertür und Cuttermesser** (nach 38, „Auftrag 39“). Neuer Baustein (Band durchschneiden), **zuerst Ralf den Vorschlag machen**. Cuttermesser-Bild liefert Claude (Platzhalter bis dahin).
+39. **Schule: Sondertür und Cuttermesser** (gebaut 12.12.2026, siehe Architektur „Türen“ und „Werkzeuge“; dazu `treasure.picture` für die Glocke; Ralf spielt `test_school` an) (nach 38, „Auftrag 39“). Neuer Baustein (Band durchschneiden), **zuerst Ralf den Vorschlag machen**. Cuttermesser-Bild liegt vor (`assets/items/cutter_*.png`).
 
-40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild von Claude, Platzhalter bis dahin).
+40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild liegt vor, `assets/props/school_bell*.png`).
 
 41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
 
