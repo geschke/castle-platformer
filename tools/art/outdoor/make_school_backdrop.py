@@ -15,10 +15,9 @@ W, H = 1280, 720
 
 
 def sky_gradient():
-    top = np.array([222, 148, 92], np.float32)      # BGR, tiefer am Zenit
-    bot = np.array([240, 208, 170], np.float32)     # heller zum Horizont
-    t = np.linspace(0, 1, H, dtype=np.float32)[:, None, None] ** 0.9
-    return np.broadcast_to(top * (1 - t) + bot * t, (H, W, 3)).copy()
+    """Ein einziges flaches Blau (kein Verlauf)."""
+    col = np.array([228, 160, 104], np.float32)     # BGR = RGB(104,160,228)
+    return np.broadcast_to(col, (H, W, 3)).copy()
 
 
 def clouds(photo):
@@ -31,6 +30,16 @@ def clouds(photo):
     chroma = s[..., 0] - s[..., 2]                      # Himmel: hoch, Wolken: niedrig
     amount = np.clip((38.0 - chroma) / 16.0, 0, 1)      # 0 = Himmel, 1 = Wolke
     amount = cv2.GaussianBlur(amount, (0, 0), 2.0)
+    # Ruhezone oben links (HUD mit weisser Schrift): Wolken schrumpfen zur Ecke hin und verschwinden (scharfe Kante, kein Ausblenden)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    rng = np.random.RandomState(9)
+    noise = cv2.resize(rng.rand(6, 10).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    noise += 0.5 * cv2.resize(rng.rand(14, 24).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    noise = (noise - noise.mean()) / noise.std()
+    d = np.sqrt((xx / 600.0) ** 2 + (yy / 230.0) ** 2) * (1 + 0.22 * noise)
+    keep = np.clip((d - 0.7) / 1.0, 0, 1)
+    eff = amount * keep
+    amount = np.clip((eff - 0.45) / 0.12, 0, 1)
     lum = s.mean(2)
     inside = amount > 0.5
     qs = np.percentile(lum[inside], [22, 55, 82])
@@ -79,9 +88,6 @@ def main(out, photo):
     for mask, col in ((far, (150, 160, 120)), (near, (118, 128, 86))):      # BGR: ferne Baeume blaugruen und diesig, nahe dunkler
         m = (cv2.GaussianBlur(mask, (0, 0), 0.8).astype(np.float32) / 255.0)[..., None]
         img = img * (1 - m) + np.array(col, np.float32) * m
-    # leichter Dunst nach unten wie beim Berg-Hintergrund
-    g = (np.linspace(0, 0.35, H) ** 1.5)[:, None, None] * 0.35
-    img = img * (1 - g) + np.array([226, 222, 214], np.float32) * g
     cv2.imwrite(out, np.clip(img, 0, 255).astype(np.uint8))
 
 
