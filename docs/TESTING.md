@@ -16,6 +16,10 @@ What it covers:
   enemy slots keep their distance from the entrance, keys and items keep their distance from spawns.
 - **Reachability:** for each building a search over rooms, keys, levers, gates, drawbridges and items proves that the treasure
   can be reached and that no key lies behind its own door.
+- **On foot inside a room:** every room becomes a grid of 32-px cells (tiles, ramps, ladders, hazards; bridges down,
+  seesaws tipped, chairs unfolded). From every spawn Arnold must reach every other spawn by walking, falling, climbing
+  and jumping (3 cells up, 5 across, a little less than the real jump). This finds a block too high to jump between two
+  doors, or stairs that can only be climbed from one side (`walk_blocked()` in the smoke test).
 - **Puzzles:** levers and drawbridge, secret walls, the folding chair, the seesaw, the fireplace gag, the cow.
 - **Game rules:** lives and modes, armour, boost food, items and the inventory, translations (every text has a German entry).
 - **Save games:** manual save and load, autosave rotation, the last safe position, broken files, profiles, per-building saves.

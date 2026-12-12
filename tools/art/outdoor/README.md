@@ -20,3 +20,4 @@ Abendstimmung = gleiches Backdrop, Szene abdunkeln (×0.78, leicht warm) und Him
 die `_2x`-Bilder mit 1/3, und die Kacheln nutzen die `_game`-Texturen. Nach einer Änderung an `stone_out.png` oder
 `cobble.png` also `scale_for_game.py` laufen lassen, dann `godot --headless --path . --import` und
 `godot --headless --path . -s tools/build_tiles.gd -- --tileset`.
+| `make_school_backdrop.py OUT.png SKY_PHOTO` | `backdrop_school.png`: flach gemalter Wolkenhimmel mit Baumstreifen für die Schule (1280×720) |

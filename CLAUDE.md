@@ -511,7 +511,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Erreichbarkeitsprüfung (nur Raum zu Raum) nicht sieht: der Wippen-Absatz im Schulhof war ein Block bis zum Boden (vom Vorplatz kein
   Weg zum Baustellenhof, die Wippe steht jetzt im Fahrradkeller an der rechten Wand), im Treppenhaus kam man vom Foyer nicht auf die
   Treppe (Fuß in der Ecke beim Sekretariat; jetzt Leiter an der rechten Wand zum oberen Absatz), im Lehrerzimmer vom Sekretariat
-  nicht zurück auf den Schrank (Brett rechts). Gefunden mit einem Rasterskript (Laufen, Fallen, Sprung 3 Reihen hoch, 5 weit).
+  nicht zurück auf den Schrank (Brett rechts). Seitdem prüft der Smoke-Test das für jeden Raum (`walk_blocked()`: Raster aus
+  32-px-Zellen, Mechanik als gelöst, von jedem Spawn zu jedem anderen laufen, fallen, klettern, springen 3 Zellen hoch und 5 weit;
+  Holzplattformen sind fest, keine Einweg-Plattformen).
   Auftrag 41 (12.12.2026): rote Treppe im Flur EG hinunter in den Kellerflur `school_cellar_hall` (Rohre als Plattformen, links Archiv,
   rechts Heizungskeller, grüne Treppe hinunter in die Werkstatt), Heizungskeller `school_boiler_room` (Kessel in der Mitte, Stufen
   beidseitig), Hinterm Kessel `school_boiler_dark` (`dark: true`, Rohre hinauf zum grünen Schlüssel, Spinnen), Archiv `school_archive`
@@ -2464,6 +2466,8 @@ der Haupteingang gilt nur von innen nach außen; **kein Geheimgang** in dieser S
 
 **Regel für Stürze und Optik:** Fallgruben führen nie in einen Keller (wie bei allen Gebäuden). **Keine Kürbislaterne.** Neue Kuriositäten-Bilder und Schulgegner kommen später, nicht in diesen Aufträgen.
 
+**Hintergrund (Ralf 12.12.2026):** Der Berg von Arnoldstein (`backdrop_day.png`) passt nicht zur Schule. Für die Außenräume der Schule (Vorplatz, Schulhof, Baustellenhof, Schulgarten, Gerüst, Dach) gibt es `assets/outdoor/backdrop_school.png` (1280×720, flach gemalter Wolkenhimmel aus Ralfs Hallenfotos, unten ein flacher Streifen ferner Bäume; Skript `tools/art/outdoor/make_school_backdrop.py`). Die Außenräume setzen `backdrop: school` (der Raum lädt `backdrop_<id>.png`, siehe Architektur „Außenräume“), **nie** `day`. Details siehe Auftrag 42.
+
 ### Stufen (sechs Aufträge, damit Ralf dazwischen spielen und umplanen kann)
 
 - **Auftrag 36: Schul-Look** (Texturen-Mechanismus, ein Testraum, Gebäude-Eintrag leer).
@@ -2472,6 +2476,12 @@ der Haupteingang gilt nur von innen nach außen; **kein Geheimgang** in dieser S
 - **Auftrag 39: Sondertür und Cuttermesser** (neuer Baustein, wie Wippe und Klappstuhl).
 - **Auftrag 40: Obergeschoss und Dach (8 Räume):** `school_hall_upper`, `school_classroom_old`, `school_classroom_new`, `school_classroom_shell`, `school_physics`, `school_toilets`, `school_attic`, `school_roof`.
 - **Auftrag 41: Keller und Abschluss (6 Räume):** `school_cellar_hall`, `school_boiler_room`, `school_boiler_dark`, `school_archive`, `school_archive_dark`, `school_workshop`.
+
+### Auftrag 42: Schul-Hintergrund (klein, kann sofort und unabhängig von 37 bis 41 erledigt werden)
+
+1. Alle bereits gebauten Außenräume der Schule (`tone: outdoor`) bekommen `backdrop: school` statt `day`; in der Skizzen-Syntax und im Generator ist `school` als Wert erlaubt (Datei `assets/outdoor/backdrop_school.png` existiert, sonst keine Änderung am Code nötig, `room.gd` lädt `backdrop_<id>.png`). Räume neu bauen (`--replace`), Smoke-Test grün.
+2. **Innenräume:** Die Hintergrundebene (`Background`) der Schul-Räume soll nicht die Burg-Putzfläche `background_<tone>` zeigen, sondern eine ruhige Schul-Variante. **Zuerst Ralf den Vorschlag machen**: Vorschlag ist `school_plaster_<tone>` (hat schon den Schul-Putz), mit demselben abgedunkelten `BG_TINT` wie bisher und ohne Kontrast-Muster, damit Plattformen lesbar bleiben; falls das zu unruhig ist, baut Claude eigene `school_background_<tone>`-Texturen.
+3. Screenshot von Vorplatz und Schulhof (Wolkenhimmel) und einem Innenraum für Ralf. Ein eigener Commit auf Englisch.
 
 ### Prüfung für alle Aufträge der Schule
 
@@ -2783,6 +2793,8 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild liegt vor, `assets/props/school_bell*.png`).
 
 41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; `school` im Menü freigegeben, Ralf spielt das Gebäude durch) (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
+
+42. **Schule: Hintergrund** (Ralf 12.12.2026, klein, unabhängig von 37 bis 41, Abschnitt „Gebäude 3: Schule“, „Auftrag 42“). Außenräume der Schule bekommen `backdrop: school` (Wolkenhimmel, Bild liegt vor), Innenräume einen ruhigen Schul-Hintergrund statt der Burg-Putzfläche (**zuerst Ralf den Vorschlag machen**).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

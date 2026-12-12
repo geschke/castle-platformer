@@ -1971,6 +1971,161 @@ func on_ladder(room: Node, point: Vector2) -> bool:
 	return false
 
 
+## Walk check inside a room (the reachability above only goes from room to room). The room becomes
+## a grid of 32-px cells: solid (tiles, greybox blocks, ramps, the tipped seesaws, lowered drawbridges),
+## one-way support (ladder heads, placed folding chairs), climb (ladders, ropes) and hazard. Every
+## mechanism counts as solved: bridges down, seesaws tipped, chairs unfolded, gates open, secret walls
+## open. Arnold needs two free cells, walks, falls, climbs and jumps at most WALK_JUMP_UP cells up and
+## WALK_JUMP_WIDE cells sideways (straight up, across, straight down: a little less than the real jump).
+const WALK_EMPTY := 0
+const WALK_SOLID := 1
+const WALK_CLIMB := 2
+const WALK_HAZARD := 3
+const WALK_SUPPORT := 4
+const WALK_JUMP_UP := 3
+const WALK_JUMP_WIDE := 5
+const WALK_COLS := 40
+const WALK_ROWS := 23
+
+
+func walk_grid(room: Node) -> PackedByteArray:
+	var g := PackedByteArray()
+	g.resize(WALK_COLS * WALK_ROWS)
+	var polygons := []   # [origin, PackedVector2Array]
+	for r in nodes_with_script(room, "ramp.gd"):
+		polygons.append([room_pos(r, room), r.polygon()])
+	for s in nodes_with_script(room, "seesaw.gd"):
+		polygons.append([room_pos(s, room), s.polygon(1.0 if s.direction == "right" else -1.0)])
+	for b in nodes_with_script(room, "drawbridge.gd"):
+		var d := -1.0 if b.side == "left" else 1.0
+		polygons.append([room_pos(b, room), PackedVector2Array([Vector2(0, 0), Vector2(d * b.length, 0),
+				Vector2(d * b.length, b.THICKNESS), Vector2(0, b.THICKNESS)])])
+	var tiles := room.get_node_or_null("Tiles") as TileMapLayer
+	var blocks := nodes_with_script(room, "block.gd")
+	for row in WALK_ROWS:
+		for col in WALK_COLS:
+			var cell := WALK_EMPTY
+			if tiles != null and tiles.get_cell_source_id(Vector2i(col, row)) != -1:
+				cell = WALK_SOLID
+			for block in blocks:
+				if Rect2(room_pos(block, room), block.size).has_point(Vector2(col * 32 + 16, row * 32 + 16)):
+					cell = WALK_SOLID
+			for p in polygons:
+				for dy in [8, 16, 24]:
+					if Geometry2D.is_point_in_polygon(Vector2(col * 32 + 16, row * 32 + dy) - p[0], p[1]):
+						cell = WALK_SOLID
+			g[row * WALK_COLS + col] = cell
+	for h in nodes_with_script(room, "hazard.gd"):
+		var rect := Rect2(room_pos(h, room), h.size)
+		for row in WALK_ROWS:
+			for col in WALK_COLS:
+				if rect.has_point(Vector2(col * 32 + 16, row * 32 + 16)):
+					g[row * WALK_COLS + col] = WALK_HAZARD
+	for c in nodes_with_script(room, "climbable.gd"):
+		var top := room_pos(c, room)
+		var col := int(top.x / 32.0)
+		for row in range(int(top.y / 32.0), int(ceilf((top.y + c.height) / 32.0))):
+			if col >= 0 and col < WALK_COLS and row >= 0 and row < WALK_ROWS and g[row * WALK_COLS + col] != WALK_SOLID:
+				g[row * WALK_COLS + col] = WALK_CLIMB
+	for chair in nodes_with_script(room, "chair_spot.gd"):
+		var seat := room_pos(chair, room) - Vector2(0, chair.SEAT_HEIGHT)
+		var i := int(seat.y / 32.0) * WALK_COLS + int(seat.x / 32.0)
+		if i >= 0 and i < g.size() and g[i] == WALK_EMPTY:
+			g[i] = WALK_SUPPORT
+	return g
+
+
+func _walk_cell(g: PackedByteArray, col: int, row: int) -> int:
+	if col < 0 or col >= WALK_COLS:
+		return WALK_SOLID
+	if row < 0 or row >= WALK_ROWS:
+		return WALK_EMPTY
+	return g[row * WALK_COLS + col]
+
+
+func _walk_body(g: PackedByteArray, col: int, row: int) -> bool:
+	return _walk_cell(g, col, row) != WALK_SOLID and _walk_cell(g, col, row - 1) != WALK_SOLID
+
+
+func _walk_supported(g: PackedByteArray, col: int, row: int) -> bool:
+	return _walk_cell(g, col, row) == WALK_CLIMB or _walk_cell(g, col, row + 1) in [WALK_SOLID, WALK_SUPPORT, WALK_CLIMB]
+
+
+## Where Arnold lands when he drops from a cell, Vector2i(-1, -1) for a hazard or the bottom edge.
+func _walk_fall(g: PackedByteArray, col: int, row: int) -> Vector2i:
+	while row < WALK_ROWS:
+		if _walk_cell(g, col, row) == WALK_HAZARD:
+			return Vector2i(-1, -1)
+		if _walk_supported(g, col, row):
+			return Vector2i(col, row)
+		if not _walk_body(g, col, row + 1):
+			return Vector2i(-1, -1)
+		row += 1
+	return Vector2i(-1, -1)
+
+
+## Every cell Arnold can stand on (or hang in) from start.
+func walk_reach(g: PackedByteArray, start: Vector2i) -> Dictionary:
+	var first := _walk_fall(g, start.x, start.y) if _walk_body(g, start.x, start.y) else Vector2i(-1, -1)
+	var seen := {}
+	if first.x < 0:
+		return seen
+	seen[first] = true
+	var queue: Array[Vector2i] = [first]
+	while not queue.is_empty():
+		var p: Vector2i = queue.pop_front()
+		var next: Array[Vector2i] = []
+		if _walk_cell(g, p.x, p.y) == WALK_CLIMB:
+			for dr in [-1, 1]:
+				if _walk_body(g, p.x, p.y + dr) and (_walk_cell(g, p.x, p.y + dr) == WALK_CLIMB or dr == -1):
+					next.append(Vector2i(p.x, p.y + dr))
+		if _walk_cell(g, p.x, p.y + 1) == WALK_CLIMB:
+			next.append(Vector2i(p.x, p.y + 1))
+		for apex in range(p.y, p.y - WALK_JUMP_UP - 1, -1):
+			if not _walk_body(g, p.x, apex):
+				break
+			for dc in range(-WALK_JUMP_WIDE, WALK_JUMP_WIDE + 1):
+				var step := 1 if dc >= 0 else -1
+				var clear := true
+				for x in range(p.x, p.x + dc + step, step):
+					if not _walk_body(g, x, apex):
+						clear = false
+						break
+				if not clear:
+					continue
+				var land := _walk_fall(g, p.x + dc, apex)
+				if land.x >= 0:
+					next.append(land)
+				if _walk_cell(g, p.x + dc, apex) == WALK_CLIMB:
+					next.append(Vector2i(p.x + dc, apex))
+		for n in next:
+			if not seen.has(n):
+				seen[n] = true
+				queue.append(n)
+	return seen
+
+
+## Pairs of spawns of a room that cannot reach each other on foot ("a -> b").
+func walk_blocked(room: Node) -> Array:
+	var g := walk_grid(room)
+	var spawns := {}
+	var holder := room.get_node_or_null("Spawns")
+	if holder != null:
+		for sp in holder.get_children():
+			var at := room_pos(sp, room)
+			spawns[sp.name] = Vector2i(int(at.x / 32.0), int((at.y - 1.0) / 32.0))
+	var bad := []
+	for a in spawns:
+		var seen := walk_reach(g, spawns[a])
+		for b in spawns:
+			if a == b:
+				continue
+			var land: Vector2i = _walk_fall(g, spawns[b].x, spawns[b].y) if _walk_body(g, spawns[b].x, spawns[b].y) else spawns[b]
+			if not seen.has(spawns[b]) and not seen.has(land):
+				bad.append("%s -> %s" % [a, b])
+	return bad
+
+
 ## Exits of a room: [{"target", "spawn", "key", "item", "lever"}] from doors, stairs and ladders.
 ## "lever": an exit on the hinge side of a drawbridge (opposite its tip) needs the bridge down,
 ## so the lever ("<room_id>/<name>") of the bridge. A door that opens only from the inside
@@ -2531,6 +2686,27 @@ func test_palace() -> void:
 	test_ruin(rooms)
 	test_school_building(rooms)
 	check_seesaws(rooms, ["test_seesaw"], ["test_seesaw"], "seesaw test room")
+	print("== Rooms: on foot every entrance reaches every other (mechanisms solved)")
+	var blocked := []
+	for id in rooms:
+		if rooms[id].building != "test":
+			for pair in walk_blocked(rooms[id]):
+				blocked.append("%s: %s" % [id, pair])
+	check(blocked.is_empty(), "no room blocks the way between its entrances %s" % [blocked])
+	# The check itself: the schoolyard with the old seesaw ledge, a block down to the floor in the middle.
+	var probe: Node = rooms["school_playground"].duplicate()
+	var probe_tiles := probe.get_node("Tiles") as TileMapLayer
+	for row in range(16, 20):
+		for col in range(20, 26):
+			probe_tiles.set_cell(Vector2i(col, row), 0, Vector2i(0, 0))
+	check(not walk_blocked(probe).is_empty(), "a block too high to jump between two doors is found")
+	probe.free()
+	# And the stairwell without its ladder: from the foyer side nobody gets onto the stairs.
+	probe = rooms["school_stairwell"].duplicate()
+	for c in nodes_with_script(probe, "climbable.gd"):
+		c.free()
+	check(walk_blocked(probe).has("from_foyer -> from_hall_upper"), "stairs that can only be climbed from one side are found")
+	probe.free()
 	free_rooms(rooms)
 
 	print("== Room builder")
