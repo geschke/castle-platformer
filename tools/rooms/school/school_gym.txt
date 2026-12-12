@@ -33,6 +33,7 @@ door ToEquipment at=37,19 target=school_equipment_room/from_gym label="Equipment
 spawn from_aula at=2,19
 spawn from_equipment at=37,19
 item MedicineBall at=36,9 id=medicine_ball
+item Sock at=23,16 id=single_sock
 enemy GymWalker1 walker at=19,19 direction=1
 enemy GymFlyer1 flyer at=27,14 travel=4,0 speed=55 tier=advanced
 enemy GymWalker2 walker at=29,19 direction=-1 tier=expert

@@ -13,7 +13,7 @@ how to *test* is in [TESTING.md](TESTING.md).
 ## Run it
 
 1. Start Godot, choose *Import*, select `project.godot`.
-2. Press **F5**. The editor build is a *debug build*: it also offers the test building (*New Game → Test Rooms*), the *Old School* while it is being built, and
+2. Press **F5**. The editor build is a *debug build*: it also offers the test building (*New Game → Test Rooms*) and
    shows the debug overlay all the time (see [TESTING.md](TESTING.md)).
 
 On the command line: `godot --path .`

@@ -30,6 +30,7 @@ tone: light
 ########################################
 door ToPhysics at=3,19 target=school_physics/from_toilets label="Physics Room" style=school_white
 spawn from_physics at=3,19
+item RubberDuck at=36,13 id=rubber_duck
 enemy ToiletWalker1 walker at=17,19 direction=1
 enemy ToiletWalker2 walker at=24,19 direction=-1
 enemy ToiletFlyer1 flyer at=20,14 travel=6,0 speed=50 tier=advanced

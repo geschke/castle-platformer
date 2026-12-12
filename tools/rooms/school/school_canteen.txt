@@ -34,6 +34,7 @@ spawn from_library at=2,19
 spawn from_aula at=37,19
 item Crisps at=8,16 id=chips_bag
 item Lemonade at=24,16 id=herb_lemonade
+item SaltShaker at=11,16 id=salt_shaker
 enemy CanteenWalker1 walker at=20,19 direction=1
 enemy CanteenWalker2 walker at=28,19 direction=-1
 enemy CanteenFlyer1 flyer at=24,12 travel=6,0 speed=60 tier=advanced

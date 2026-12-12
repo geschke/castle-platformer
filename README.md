@@ -10,9 +10,10 @@ Made with [Godot](https://godotengine.org) 4.7 (GDScript). Code under the MIT li
 
 ## What is in the game
 
-- **Two buildings, each a game of its own:** the *Town Palace* (13 rooms: cellar to tower, plus a courtyard) and the
-  *Castle Ruin* (25 rooms: a moat with a drawbridge, a roofless hall, a chapel, a dungeon, a dark cave). Find the
-  treasure to clear a building, then keep exploring if you like.
+- **Three buildings, each a game of its own:** the *Town Palace* (13 rooms: cellar to tower, plus a courtyard), the
+  *Castle Ruin* (25 rooms: a moat with a drawbridge, a roofless hall, a chapel, a dungeon, a dark cave) and the
+  *Old School* (30 rooms, half renovated, half building site: scaffolding, a gym, a boiler room, a bell on the roof).
+  Find the treasure to clear a building, then keep exploring if you like.
 - Keys in four colours, tool doors, levers and gates, secret walls, a folding chair, a seesaw
   and a medicine ball.
 - Four modes: **Relaxed** (infinite lives, friendly enemies: bumping into one only pushes Arnold back, he apologises), **Beginner** (5 lives, a few enemies you can stomp), **Advanced** (3 lives, more enemies) and **Expert** (3 lives, many enemies). In all of them you can stomp walkers and flyers.

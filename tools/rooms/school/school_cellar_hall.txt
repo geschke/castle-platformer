@@ -1,0 +1,42 @@
+title: Cellar Corridor
+building: school
+map_cell: 3,1
+number: 24
+theme: school
+look: cellar
+tone: dark
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#....................ccc...............#
+#...................=====..............#
+#......................................#
+#..............cc...............c......#
+#.............====.............===.....#
+#......................................#
+#......................................#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+stairs ToHallGround at=9,19 kind=up target=school_hall_ground/from_cellar label="Ground Floor Corridor"
+door ToArchive at=3,19 target=school_archive/from_cellar_hall label="Archive" style=school_white
+door ToBoilerRoom at=36,19 target=school_boiler_room/from_cellar_hall label="Boiler Room" style=school_tech
+// Green stairs down: the box cutter lies in the workshop.
+stairs ToWorkshop at=27,19 kind=down target=school_workshop/from_cellar_hall key=green label="Caretaker's Workshop"
+spawn from_hall at=9,19
+spawn from_archive at=3,19
+spawn from_boiler_room at=36,19
+spawn from_workshop at=27,19
+enemy CellarWalker1 walker at=18,19 direction=1
+enemy CellarFlyer1 flyer at=22,17 travel=4,0 speed=55 tier=advanced
+enemy CellarSpider1 spider at=30,1 drop=380 tier=expert

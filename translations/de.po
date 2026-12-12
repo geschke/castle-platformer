@@ -1114,3 +1114,18 @@ msgstr "Dach"
 
 msgid "Holidays."
 msgstr "Ferien."
+
+msgid "Cellar Corridor"
+msgstr "Kellerflur"
+
+msgid "Boiler Room"
+msgstr "Heizungskeller"
+
+msgid "Behind the Boiler"
+msgstr "Hinterm Kessel"
+
+msgid "Deep Archive"
+msgstr "Tiefes Archiv"
+
+msgid "Caretaker's Workshop"
+msgstr "Hausmeisterwerkstatt"

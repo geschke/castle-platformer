@@ -185,7 +185,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   jedem Gegner der Gruppe `enemy`: Läufer drehen um und laufen `SCARED_SPEED_FACTOR` schneller, Flieger fliegen ihre Bahn
   rückwärts (Uhr läuft zurück, `fposmod`), die Spinne zieht sich um `SCARE_LIFT` ihres Weges hoch. Kein Schaden, kein
   Besiegen. `POSTHORN_SCARE_TIME` 2 s, danach `POSTHORN_COOLDOWN` 6 s („Out of breath.“). Liegt einmal pro Gebäude (jedes Gebäude ist ein eigenes Spiel, prüft der Smoke-Test):
-  Stadtschloss in der dunklen Ecke des Weinkellers, Burgruine in der dunklen Ecke der Höhle unter dem Absatz (Kuriosität, zählt mit).
+  Stadtschloss in der dunklen Ecke des Weinkellers, Burgruine in der dunklen Ecke der Höhle unter dem Absatz (Kuriosität, zählt mit), Schule in der Ecke des Tiefen Archivs.
 - **Kamin** (Gag, `fireplace.gd`, `scenes/fireplace.tscn`, Area2D ohne Kollision, Ursprung Mitte unten, E): Zustände
   `empty`/`wood`/`lit` in `GameState.fitted` (`<room_id>/<Knotenname>#wood`, `#lit`). Holz (`firewood`, verbraucht)
   legt man ein, das Feuerzeug (`lighter`, bleibt) klickt nur, mit Benzin (`fuel_can`, verbraucht) Stichflamme
@@ -483,7 +483,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren; nur das Holz für den Kamin-Gag und das Kürbiskissen (Kuriosität, 08.12.2026). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
-- **Schule** (`school`, „Old School“/„Alte Schule“, Plan im Abschnitt „Gebäude 3: Schule“; im Bau, nur Debug-Build, `dev_only`).
+- **Schule** (`school`, „Old School“/„Alte Schule“, Plan im Abschnitt „Gebäude 3: Schule“; fertig mit 30 Räumen, #01 bis #30, seit 12.12.2026 auch im Release im Menü).
   Gebaut (Auftrag 37): Vorplatz `school_forecourt` (Start, Fassade rechts mit dem Glasportal `ToFoyer`, `inside_only`),
   Schulhof `school_playground` (`yard`, Wippe vor einem Absatz mit Chips und Münzen, Treppe hinunter in den Fahrradkeller), Baustellenhof `school_building_yard`
   (`site`, Gerüstdeck 320 px hoch an der Fassade, Leiter hinauf ins Gerüst, Laufsteg `Walkway` = Zugbrücke am Hebel
@@ -506,7 +506,17 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (`sanitary`, Kabinen als Blöcke, Sackgasse), Dachboden `school_attic` (`shell`, Bänke als Stufen zur Empore, Hähnchenkeule, Spinne,
   Leiter durch die Dachluke), Dach `school_roof` (`site`, `outdoor`, Glocke auf dem Dachreiter = Schatz mit `picture` und `say`
   „Holidays.“/„Ferien.“). **Abweichung:** Dach auf `map_cell` (6, -3) über dem Dachboden statt (7, -2), damit die Dachluke eine
-  echte Leiter nach oben ist. Bis das Messer liegt (Auftrag 41), rechnet die Erreichbarkeit es als vorhanden (WARN im Smoke-Test).
+  echte Leiter nach oben ist.
+  Auftrag 41 (12.12.2026): rote Treppe im Flur EG hinunter in den Kellerflur `school_cellar_hall` (Rohre als Plattformen, links Archiv,
+  rechts Heizungskeller, grüne Treppe hinunter in die Werkstatt), Heizungskeller `school_boiler_room` (Kessel in der Mitte, Stufen
+  beidseitig), Hinterm Kessel `school_boiler_dark` (`dark: true`, Rohre hinauf zum grünen Schlüssel, Spinnen), Archiv `school_archive`
+  (Aktenregale), Tiefes Archiv `school_archive_dark` (`dark: true`, Bonus, **Posthorn** in der dunklen Ecke), Werkstatt `school_workshop`
+  (Werkbank mit dem **Cuttermesser**, Arbeitshandschuh, Cola). **Abweichungen:** Kellerflur ↔ Flur EG und Werkstatt sind Treppen (Bild
+  `auto`, Stein/Holz/Schiefer) statt der Türbilder `school_firesteel`/`school_greenpanel`. Die Hinweis-Kuriosität (Zeugnis von 1974)
+  fehlt, sie braucht ein eigenes Bild. Kuriositäten aus vorhandenen Bildern (wie in der Burgruine, 11 auslosbare): Kaffeebecher
+  (Lehrerzimmer), Besucherausweis (Sekretariat), Salzstreuer (Mensa), Socke (Turnhalle), schimmliges Sandwich (Altes Klassenzimmer),
+  USB-Kabel (Physik), Gummiente (Toiletten), Krone (Dachboden), Energydrink-Dose (Heizungskeller), Porträt (Archiv), linker
+  Panzerhandschuh als Arbeitshandschuh (Werkstatt). Kein Kamin-Gag in der Schule.
   Randtüren der langen Räume auf Spalte 3/36, Türschilder 260 px breit (sonst schnitt der Rand „Renoviertes Klassenzimmer“ ab).
   Zauntüren `school_perforated`, alle Türstile fest auf beiden Seiten. Fassaden ohne Zinnen.
   Erreichbarkeit: Ausgänge auf der Scharnier-Seite einer Zugbrücke brauchen den Hebel nur, wenn sie auf Brückenhöhe oder höher liegen
@@ -2767,7 +2777,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild liegt vor, `assets/props/school_bell*.png`).
 
-41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
+41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; `school` im Menü freigegeben, Ralf spielt das Gebäude durch) (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

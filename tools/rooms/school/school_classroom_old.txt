@@ -33,6 +33,7 @@ door ToClassroomNew at=36,19 target=school_classroom_new/from_old label="Renovat
 spawn from_hall at=3,19
 spawn from_new at=36,19
 item Pie at=10,17 id=pie
+item Sandwich at=30,16 id=moldy_sandwich
 enemy OldWalker1 walker at=20,19 direction=1
 enemy OldWalker2 walker at=32,19 direction=-1
 enemy OldFlyer1 flyer at=25,13 travel=4,0 speed=50 tier=advanced

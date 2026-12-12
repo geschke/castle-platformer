@@ -1112,3 +1112,18 @@ msgstr ""
 
 msgid "Holidays."
 msgstr ""
+
+msgid "Cellar Corridor"
+msgstr ""
+
+msgid "Boiler Room"
+msgstr ""
+
+msgid "Behind the Boiler"
+msgstr ""
+
+msgid "Deep Archive"
+msgstr ""
+
+msgid "Caretaker's Workshop"
+msgstr ""

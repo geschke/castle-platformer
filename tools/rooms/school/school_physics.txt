@@ -32,6 +32,7 @@ door ToClassroomShell at=3,19 target=school_classroom_shell/from_physics label="
 door ToToilets at=36,19 target=school_toilets/from_physics label="Toilets" style=school_white
 spawn from_shell at=3,19
 spawn from_toilets at=36,19
+item UsbCable at=10,17 id=usb_cable
 enemy PhysicsWalker1 walker at=15,19 direction=1
 enemy PhysicsWalker2 walker at=26,19 direction=-1
 enemy PhysicsFlyer1 flyer at=21,15 travel=0,2 speed=40 tier=advanced

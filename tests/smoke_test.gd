@@ -2231,7 +2231,7 @@ func test_ruin(rooms: Dictionary) -> void:
 	game_state.fake_release = false
 
 
-## Old school (30 rooms, tasks 37 to 41, under construction): what is built so far.
+## Old school (30 rooms): rooms, keys, the box cutter and reachability.
 func test_school_building(rooms: Dictionary) -> void:
 	print("== Old school: rooms and reachability")
 	var school := []
@@ -2240,25 +2240,21 @@ func test_school_building(rooms: Dictionary) -> void:
 			school.append(id)
 	check(game_state.BUILDINGS.has("school") and rooms.has(game_state.BUILDINGS["school"]["start_room"])
 			and rooms["school_forecourt"].get_node_or_null("Spawns/start") != null, "the old school starts on the forecourt")
-	check(school.size() >= 24, "the old school has its first 24 rooms (%d)" % school.size())
+	check(school.size() == 30, "the old school has 30 rooms (%d)" % school.size())
 	var named := true
 	for id in school:
 		named = named and id.begins_with("school_") and rooms[id].theme == "school"
 	check(named, "every school room is named school_<name> and has theme school")
-	# The box cutter comes with the caretaker's workshop (task 41): until then it counts as found.
 	var found := {}
 	for id in school:
 		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
 			found[pickup.item_id] = id
-	var assume := [] if found.has("cutter") else ["cutter"]
-	if not found.has("cutter"):
-		print("  WARN  the old school has no box cutter yet: reachability assumes it")
-	var reach := reachable(rooms, "school", "", assume)
+	var reach := reachable(rooms, "school", "")
 	check(reach.size() == school.size(), "every school room can be reached %s" % [
 			school.filter(func(id: String) -> bool: return not reach.has(id))])
 	# The scaffolding (and everything behind it) needs the walkway, i.e. the garden lever,
 	# and that lever is reachable without it.
-	var no_lever := reachable(rooms, "school", "lever:school_garden/Lever", assume)
+	var no_lever := reachable(rooms, "school", "lever:school_garden/Lever")
 	check(no_lever.has("school_garden") and not no_lever.has("school_scaffolding") and not no_lever.has("school_staff_room"),
 			"the scaffolding needs the walkway, the garden lever is reachable without it")
 	var walkway: Node = rooms["school_building_yard"].get_node_or_null("Mechanics/Walkway")
@@ -2266,23 +2262,35 @@ func test_school_building(rooms: Dictionary) -> void:
 			"the walkway in the building site yard hangs on the garden lever and is too long to jump")
 	var lever: Node = rooms["school_garden"].get_node_or_null("Mechanics/Lever")
 	check(lever != null and not lever.one_way, "the garden lever can be pulled both ways")
-	check(not reachable(rooms, "school", "key:yellow", assume).has("school_office"), "the office needs the yellow key")
+	check(not reachable(rooms, "school", "key:yellow").has("school_office"), "the office needs the yellow key")
 	var keys := {}
 	for id in school:
 		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
 			keys[key.key_color] = id
-			check(reachable(rooms, "school", "key:" + key.key_color, assume).has(id),
+			check(reachable(rooms, "school", "key:" + key.key_color).has(id),
 					"the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
 	check(keys.get("yellow") == "school_staff_room" and keys.get("blue") == "school_office"
-			and keys.get("red") == "school_library", "yellow key in the staff room, blue in the office, red in the library")
-	var no_blue := reachable(rooms, "school", "key:blue", assume)
+			and keys.get("red") == "school_library" and keys.get("green") == "school_boiler_dark",
+			"yellow key in the staff room, blue in the office, red in the library, green behind the boiler")
+	# The cellar: red stairs down from the ground floor corridor, green stairs down to the workshop
+	# with the box cutter, two pitch dark rooms.
+	var no_red := reachable(rooms, "school", "key:red")
+	check(no_red.has("school_hall_ground") and not no_red.has("school_cellar_hall") and not no_red.has("school_workshop"),
+			"the cellar needs the red key")
+	var no_green := reachable(rooms, "school", "key:green")
+	check(no_green.has("school_boiler_dark") and not no_green.has("school_workshop") and not no_green.has("school_attic"),
+			"the workshop (and with the box cutter the attic) needs the green key")
+	check(found.get("cutter") == "school_workshop", "the box cutter lies in the caretaker's workshop")
+	check(rooms["school_boiler_dark"].dark and rooms["school_archive_dark"].dark and not rooms["school_archive"].dark,
+			"behind the boiler and the deep archive are pitch dark")
+	var no_blue := reachable(rooms, "school", "key:blue")
 	check(no_blue.has("school_hall_ground") and not no_blue.has("school_library") and not no_blue.has("school_gym"),
 			"the library (and everything behind it) needs the blue key")
 	# The main portal opens only from the foyer: from the forecourt the way in is the scaffolding.
 	var portal: Node = rooms["school_forecourt"].get_node_or_null("Doors/ToFoyer")
 	check(portal != null and portal.inside_only and portal.target_room == "school_foyer",
 			"the main portal on the forecourt opens only from the inside")
-	check(not reachable(rooms, "school", "key:yellow", assume).has("school_foyer"),
+	check(not reachable(rooms, "school", "key:yellow").has("school_foyer"),
 			"the foyer is not reachable through the portal from outside")
 	check(found.get("medicine_ball") == "school_gym" and found.get("lantern") == "school_equipment_room",
 			"medicine ball in the gym, lantern in the equipment room")
@@ -2303,7 +2311,8 @@ func test_school_building(rooms: Dictionary) -> void:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()
 	check(cows <= 1, "the old school has at most one cow (%d)" % cows)
 	game_state.fake_release = true
-	check(not game_state.menu_buildings().has("school"), "the school is not finished: not in the menu of release builds")
+	check(not game_state.BUILDINGS["school"].get("dev_only", false) and game_state.menu_buildings().has("school"),
+			"the old school is finished: in the menu of release builds too")
 	game_state.fake_release = false
 
 
@@ -2830,6 +2839,7 @@ func test_curiosities(player: CharacterBody2D) -> void:
 	var total: int = map.curiosity_candidates("town_palace")
 	check(total >= 13, "the town palace has at least 13 curiosities (%d)" % total)
 	check(map.curiosity_candidates("ruin") >= 17, "the castle ruin has at least 17 curiosities (%d)" % map.curiosity_candidates("ruin"))
+	check(map.curiosity_candidates("school") >= 11, "the old school has at least 11 curiosities (%d)" % map.curiosity_candidates("school"))
 	check(map.curiosity_total("town_palace") == total, "without a raffle every curiosity counts")
 	# Stone pig (castle ruin, gatehouse), pumpkin cushion (town palace, courtyard) and DVD (castle ruin, keep roof): data, pictures, German text, placement.
 	TranslationServer.set_locale("de")
@@ -3277,7 +3287,7 @@ func test_posthorn(player: CharacterBody2D) -> void:
 			if item.item_id == "posthorn":
 				horns[rooms[id].building] = horns.get(rooms[id].building, 0) + 1
 	free_rooms(rooms)
-	check(horns == {"town_palace": 1, "ruin": 1}, "exactly one posthorn in the palace and one in the ruin %s" % [horns])
+	check(horns == {"town_palace": 1, "ruin": 1, "school": 1}, "exactly one posthorn in each building %s" % [horns])
 	main.menu.open_inventory()
 	check(_labels_text(main.menu._inventory_box).contains("Posthorn   (U: Blow)"), "the inventory shows how to use it")
 	main.menu._close()

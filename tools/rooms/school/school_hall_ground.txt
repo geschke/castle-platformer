@@ -32,6 +32,9 @@ door ToFoyer at=2,19 target=school_foyer/from_hall label="Foyer" style=school_gr
 door ToLibrary at=37,19 target=school_library/from_hall key=blue label="Library" style=school_veneer
 spawn from_foyer at=2,19
 spawn from_library at=37,19
+// Red stairs down to the cellar corridor.
+stairs ToCellar at=24,19 kind=down target=school_cellar_hall/from_hall key=red label="Cellar Corridor"
+spawn from_cellar at=24,19
 enemy HallWalker1 walker at=22,19 direction=1
 enemy HallWalker2 walker at=13,19 direction=-1
 enemy HallFlyer1 flyer at=24,12 travel=5,0 speed=60 tier=advanced
