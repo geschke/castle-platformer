@@ -13,7 +13,8 @@ What it covers:
 
 - **Player:** walking, jumping, climbing (ladders, ropes), stairs, ramps, falling damage.
 - **Rooms:** every room loads and fits the screen, every door, stairs and ladder leads to an existing room and spawn, spawns stand on solid ground,
-  enemy slots keep their distance from the entrance, keys and items keep their distance from spawns.
+  enemy slots keep their distance from the entrance, keys and items keep their distance from spawns,
+  a ladder through a floor ends flush with it (otherwise the hole next to its top stays open).
 - **Reachability:** for each building a search over rooms, keys, levers, gates, drawbridges and items proves that the treasure
   can be reached and that no key lies behind its own door.
 - **On foot inside a room:** every room becomes a grid of 32-px cells (tiles, ramps, ladders, hazards; bridges down,

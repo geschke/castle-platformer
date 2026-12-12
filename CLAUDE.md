@@ -104,7 +104,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leiter am Raumrand: `exit_up_room/_spawn` bzw. `exit_down_room/_spawn`. Der Ziel-Spawn muss im
   Leiterbereich des Zielraums liegen, dann hängt die Figur bei Ankunft an der Leiter.
   Leitern brauchen einen offenen Schacht. Der Leiterkopf ist eine Einweg-Plattform (von oben trittfest),
-  beim Klettern ignoriert die Figur ihn.
+  beim Klettern ignoriert die Figur ihn. Eine Leiter durch einen Boden endet bündig mit ihm (sonst bleibt das Loch offen und
+  Arnold fällt seitlich hinein, so war es auf dem Schuldach; prüft der Smoke-Test).
 - **Gefahren** (`hazard.gd`, `scenes/hazard.tscn`, Ursprung oben links, `kind` = `pit`/`water`/`grate`,
   `size`): melden `GameState.player_hurt(reset = true, "hazard")`. Der Trefferbereich beginnt `TOP_MARGIN` (8 px)
   unter der gezeichneten Oberkante, sonst streift man Gruben auf Bodenhöhe beim Laufen an der Kante oder über eine Zugbrücke. **Fallschaden** meldet `player_hurt(false, "fall")`

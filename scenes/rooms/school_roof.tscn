@@ -57,11 +57,11 @@ tile_set = ExtResource("2_eb5gd")
 [node name="Climbables" type="Node2D" parent="." unique_id=1792550907]
 
 [node name="HatchLadder" type="Area2D" parent="Climbables" unique_id=35213429 instance=ExtResource("5_gwkwb")]
-position = Vector2(1104, 576)
+position = Vector2(1104, 640)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("6_i4w2n")
-height = 144.0
+height = 80.0
 exit_down_room = "school_attic"
 exit_down_spawn = "from_roof"
 

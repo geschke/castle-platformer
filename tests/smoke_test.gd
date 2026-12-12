@@ -2505,6 +2505,26 @@ func test_palace() -> void:
 				floating.append("%s/%s %s" % [id, m.name, feet])
 	check(floating.is_empty(), "no spawn hangs in the air %s" % [floating])
 
+	print("== Rooms: a ladder through a floor ends flush with it")
+	# Only the top end of a ladder is solid (one-way). A ladder sticking up above a floor leaves
+	# the hole in that floor open: walking sideways, Arnold drops into the shaft.
+	var open_holes := []
+	for id in rooms:
+		for c in nodes_with_script(rooms[id], "climbable.gd"):
+			if c.kind != "ladder":
+				continue
+			var top: Vector2 = room_pos(c, rooms[id])
+			var y: float = top.y + 32.0
+			while y < top.y + c.height:
+				var floor_here: bool = solid_at(rooms[id], Vector2(top.x - 32, y + 16)) \
+						and solid_at(rooms[id], Vector2(top.x + 32, y + 16)) \
+						and not solid_at(rooms[id], Vector2(top.x - 32, y - 16)) \
+						and not solid_at(rooms[id], Vector2(top.x, y + 16))
+				if floor_here:
+					open_holes.append("%s/%s at y %d" % [id, c.name, y])
+				y += 32.0
+	check(open_holes.is_empty(), "no ladder leaves an open hole in a floor %s" % [open_holes])
+
 	print("== Rooms: ladders are short (rule, only a warning)")
 	var long_ladders := 0
 	for id in rooms:
