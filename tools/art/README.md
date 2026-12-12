@@ -18,6 +18,7 @@ the results are checked in (`assets/tiles/src/stone_*.png`).
 - `draw_keys_coins.py` draws the four key sprites and the 8-frame spinning coin into `assets/items/` (needs `draw_doors.py` next to it); `python draw_keys_coins.py <out_dir>`
 - `make_background_texture.py` photos -> three calm, dark background textures (same tones)
 - `make_school_textures.py` photos of the school and its building site -> seamless school textures (`assets/tiles/src/school_<name>_<light|mid|dark>.png`: brick, exposed aggregate concrete, white tiles, hexagonal pavers, yard concrete, asphalt, wood chips, tarp); `python make_school_textures.py PHOTO_DIR OUT_DIR [name ...]`
+- `clean_school_brick.py` cleans up `school_brick` after `make_school_textures.py brick`: paints out dark spots and twigs, brightens, derives mid/dark from light (0.78 / 0.58); `python clean_school_brick.py IN_DIR OUT_DIR`
 - `make_interior_textures.py` invented, plain school interior textures (plaster, linoleum, toilet tiles, ceiling, blackboard, wood floor), no photos needed; `python make_interior_textures.py OUT_DIR`
 - `make_gym_textures.py` photos of the gym facade -> `school_gym_fascia_*` (brown band), `school_gym_panel_*` (white panels), `school_gym_glow_*` (glowing ribbed wall); `python make_gym_textures.py PHOTO_DIR OUT_DIR [name ...]`
 - `draw_school_doors.py` draws the 15 school doors; run it with `--merge-json assets/doors/doors.json`, because `draw_doors.py` alone rewrites `doors.json` without the school entries

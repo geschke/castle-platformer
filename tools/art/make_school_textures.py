@@ -19,7 +19,7 @@ OUT_W, OUT_H = 640, 448
 
 # name: (photo id, [crop rects x,y,w,h in photo pixels], scale, block, overlap, flatten, saturation, (lo, hi, gamma), tint BGR)
 MATERIALS = {
-    'brick':     ('a4976e8b', [(340, 1420, 350, 380)], 1.4, 40, 12, 0.30, 0.92, (0.03, 0.97, 1.0), (1.0, 1.0, 1.0)),
+    'brick':     ('a4976e8b', [(290, 1500, 520, 330)], 0.62, 32, 10, 0.30, 0.95, (0.03, 0.97, 1.0), (1.0, 1.0, 1.0)),  # feine Ziegel; danach clean_school_brick.py (Flecken weg, heller, mid/dark aus light)
     'waschbeton': ('14651ac1', [(765, 1370, 70, 80), (850, 1335, 110, 75)], 1.6, 24, 8, 0.30, 0.55, (0.04, 0.96, 1.0), (0.96, 1.0, 1.04)),
     'white_tiles': ('b0d27bf5', [(190, 1015, 210, 130), (190, 1235, 210, 120)], 1.6, 32, 10, 0.30, 0.25, (0.02, 0.98, 1.0), (1.0, 1.0, 1.0)),
     'hex_pavers': ('d359cd5e', [(0, 2150, 1932, 420)], 0.55, 32, 10, 0.30, 0.55, (0.03, 0.97, 1.0), (1.0, 1.0, 1.0)),
