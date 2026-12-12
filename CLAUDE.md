@@ -465,7 +465,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (ohne Terrain, der Generator tauscht sie nach dem Kachelsetzen ein, deshalb ohne Kante zwischen Mauer und Boden).
   Texturen im Spielmaßstab `assets/outdoor/*_game.png` (`tools/art/outdoor/scale_for_game.py`): die Außengrafik ist für
   Arnold = 96 px gemalt, im Spiel ist er 64 px, also alles mit 2/3 (Entscheidung Ralf 21.11.2026). `room.backdrop`
-  (`day`) legt `assets/outdoor/backdrop_<id>.png` zur Laufzeit als unterste Ebene `Backdrop`; Außenräume haben keine
+  (`day` Burgberg, `school` Wolkenhimmel für alle Außenräume der Schule) legt `assets/outdoor/backdrop_<id>.png` zur Laufzeit als unterste Ebene `Backdrop`; Außenräume haben keine
   Hintergrundkacheln. **Fassade** (`W` in der Skizze): Steinkacheln auf eigener Ebene `Facade` ohne Kollision (Kanten wie bei
   der Geheimwand zusammen mit dem Stein gewählt), Arnold läuft davor, z. B. zur Tür in der Gebäudewand. **Deko**
   (`prop.gd`, `scenes/prop.tscn`, Ursprung Füße, `kind` aus `KINDS`, `width` wiederholt das Bild, `flip`): zeichnet
@@ -2794,7 +2794,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; `school` im Menü freigegeben, Ralf spielt das Gebäude durch) (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
 
-42. **Schule: Hintergrund** (Ralf 12.12.2026, klein, unabhängig von 37 bis 41, Abschnitt „Gebäude 3: Schule“, „Auftrag 42“). Außenräume der Schule bekommen `backdrop: school` (Wolkenhimmel, Bild liegt vor), Innenräume einen ruhigen Schul-Hintergrund statt der Burg-Putzfläche (**zuerst Ralf den Vorschlag machen**).
+42. **Schule: Hintergrund** (erledigt 12.12.2026: sechs Außenräume `backdrop: school`, der Smoke-Test prüft es; die Innenräume zeigen schon seit Auftrag 36 Schul-Texturen statt der Burg-Putzfläche, kein weiterer Umbau) (Ralf 12.12.2026, klein, unabhängig von 37 bis 41, Abschnitt „Gebäude 3: Schule“, „Auftrag 42“). Außenräume der Schule bekommen `backdrop: school` (Wolkenhimmel, Bild liegt vor), Innenräume einen ruhigen Schul-Hintergrund statt der Burg-Putzfläche (**zuerst Ralf den Vorschlag machen**).
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

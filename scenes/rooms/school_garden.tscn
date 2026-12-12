@@ -27,7 +27,7 @@ building = "school"
 theme = "school"
 look = "outside"
 tone = "outdoor"
-backdrop = "day"
+backdrop = "school"
 
 [node name="Background" type="TileMapLayer" parent="." unique_id=6052633]
 texture_filter = 1

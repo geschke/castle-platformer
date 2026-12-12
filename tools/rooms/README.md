@@ -35,7 +35,8 @@ door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
 Header lines: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (test rooms) and
 `dark: true` (dark room, a circle of light around Arnold, larger with the lantern) and `tone: light|mid|dark|outdoor`
 (tone of the wall; default `light`: light above ground, medium on the ground floor, dark in cellars; `outdoor` = outdoor room with
-rubble stone wall and paving, no background wall) and `backdrop: day` (a picture behind everything, for outdoor rooms),
+rubble stone wall and paving, no background wall) and `backdrop: day` or `backdrop: school` (a picture behind everything for outdoor rooms, `assets/outdoor/backdrop_<id>.png`:
+`day` the castle mountain, `school` a cloudy sky over trees, for every outdoor room of the school),
 and `theme:` and `look:` (default `castle` and `default`; the school uses `theme: school` with `look: new`, `old`, `shell`,
 `cellar`, `sanitary`, `gym` or, with `tone: outdoor`, `outside`, `yard`, `site`; the list is `assets/tiles/themes.json`).
 Comment lines start with `//`.

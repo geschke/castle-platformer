@@ -2465,6 +2465,11 @@ func test_school_building(rooms: Dictionary) -> void:
 	for id in school:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()
 	check(cows <= 1, "the old school has at most one cow (%d)" % cows)
+	# The castle mountain does not fit the school: every outdoor room shows the cloudy sky.
+	var skies := school.filter(func(id: String) -> bool: return rooms[id].tone == "outdoor")
+	check(skies.size() == 6 and skies.all(func(id: String) -> bool: return rooms[id].backdrop == "school")
+			and ResourceLoader.exists("res://assets/outdoor/backdrop_school.png"),
+			"the six outdoor rooms of the school show the school sky %s" % [skies.map(func(id: String) -> String: return rooms[id].backdrop)])
 	game_state.fake_release = true
 	check(not game_state.BUILDINGS["school"].get("dev_only", false) and game_state.menu_buildings().has("school"),
 			"the old school is finished: in the menu of release builds too")

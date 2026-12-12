@@ -5,7 +5,7 @@ number: 5
 theme: school
 look: site
 tone: outdoor
-backdrop: day
+backdrop: school
 #......................................#
 #......................................#
 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
