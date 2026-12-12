@@ -1012,3 +1012,34 @@ msgstr ""
 msgid "Expert – 3 lives, many enemies"
 msgstr ""
 
+
+# Old school (building 3)
+msgid "Old School"
+msgstr ""
+
+msgid "Forecourt"
+msgstr ""
+
+msgid "Schoolyard"
+msgstr ""
+
+msgid "Building Site Yard"
+msgstr ""
+
+msgid "School Garden"
+msgstr ""
+
+msgid "Scaffolding"
+msgstr ""
+
+msgid "Staff Room"
+msgstr ""
+
+msgid "Secretary's Office"
+msgstr ""
+
+msgid "Stairwell"
+msgstr ""
+
+msgid "Walkway"
+msgstr ""

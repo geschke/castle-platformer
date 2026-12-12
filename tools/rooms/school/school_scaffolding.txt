@@ -1,0 +1,48 @@
+title: Scaffolding
+building: school
+map_cell: -1,-1
+number: 5
+theme: school
+look: site
+tone: outdoor
+backdrop: day
+#......................................#
+#......................................#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWW====H==========#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWHWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWHWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWHWWWWWWWWWW#
+#WWWWWWWWWWWWWWWWWWWWWWWWWWWHWWWWWWWWWW#
+#WWWWWWWWWWW==H==================WWWWWW#
+#WWWWWWWWWWWWWHWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWHWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWHWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWWWWWWWWWWWWHWWWWWWWWWWWWWWWWWWWWWWWW#
+#==H===================WWWWWWWWWWWWWWWW#
+#WWHWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWHWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWHWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#WWHWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#
+#%%%%%H%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+######H#################################
+######H#################################
+ladder FromSite at=6,21 down=school_building_yard/from_scaffolding
+door ToStaffRoom at=37,4 target=school_staff_room/from_scaffolding label="Staff Room" style=school_frenchwindow
+spawn from_building_yard at=6,21
+spawn from_staff_room at=37,4
+// Coins in front of the facade: object lines (a "c" in the grid would punch a hole into it).
+coin Coin1 at=8,14
+coin Coin2 at=9,14
+coin Coin3 at=10,14
+coin Coin4 at=18,14
+coin Coin5 at=19,14
+coin Coin6 at=20,9
+coin Coin7 at=22,9
+coin Coin8 at=24,9
+enemy ScaffoldWalker1 walker at=24,9 direction=-1
+enemy ScaffoldWalker2 walker at=17,19 direction=1
+enemy ScaffoldFlyer1 flyer at=8,12 travel=6,0 speed=60 tier=advanced
+enemy ScaffoldFlyer2 flyer at=31,2 travel=0,2 speed=50 tier=expert

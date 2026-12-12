@@ -27,8 +27,9 @@ never touched (the test checks this at the end).
 ## Test rooms
 
 The editor build (a debug build) has an extra building, **Test Rooms**, with greybox rooms for single mechanics: climbing,
-hazards, enemies, ramps, a courtyard, the hearth, the seesaw and more. Choose *New Game → Test Rooms*. Release builds
-do not contain it. To see the game as a player sees it, export a build (see [DEVELOPMENT.md](DEVELOPMENT.md)).
+hazards, enemies, ramps, a courtyard, the hearth, the seesaw, the school look and more. Choose *New Game → Test Rooms*.
+Release builds do not contain it. The third building, the **Old School**, is still being built and is listed in debug builds
+only (`dev_only` in `GameState.BUILDINGS`). To see the game as a player sees it, export a build (see [DEVELOPMENT.md](DEVELOPMENT.md)).
 
 ## Debug overlay
 

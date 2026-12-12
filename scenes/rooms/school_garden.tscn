@@ -1,0 +1,160 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/room.gd" id="1_ttidy"]
+[ext_resource type="TileSet" path="res://assets/tiles/tilesets/school_outside_outdoor.tres" id="2_n7r6k"]
+[ext_resource type="PackedScene" path="res://scenes/prop.tscn" id="3_x1hm8"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="4_ildux"]
+[ext_resource type="PackedScene" path="res://scenes/lever.tscn" id="5_pbqqr"]
+[ext_resource type="Script" path="res://scripts/lever.gd" id="6_ln28i"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="7_yg1xb"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="8_h5xnd"]
+[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="9_oiynk"]
+[ext_resource type="Script" path="res://scripts/coin.gd" id="10_hk5ht"]
+[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="11_yshtn"]
+[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="12_3r050"]
+[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="13_ne0vp"]
+[ext_resource type="Script" path="res://scripts/walker.gd" id="14_g3o7n"]
+[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="15_asypr"]
+[ext_resource type="Script" path="res://scripts/flyer.gd" id="16_dvhyf"]
+
+[node name="SchoolGarden" type="Node2D" unique_id=767100327]
+script = ExtResource("1_ttidy")
+room_id = "school_garden"
+room_title = "School Garden"
+room_number = 4
+map_cell = Vector2i(-2, 0)
+building = "school"
+theme = "school"
+look = "outside"
+tone = "outdoor"
+backdrop = "day"
+
+[node name="Background" type="TileMapLayer" parent="." unique_id=6052633]
+texture_filter = 1
+tile_set = ExtResource("2_n7r6k")
+
+[node name="Props" type="Node2D" parent="." unique_id=1260519233]
+
+[node name="Grass" type="Node2D" parent="Props" unique_id=260730991 instance=ExtResource("3_x1hm8")]
+position = Vector2(656, 640)
+script = ExtResource("4_ildux")
+kind = "grass_top"
+width = 1152.0
+
+[node name="Tree" type="Node2D" parent="Props" unique_id=984907941 instance=ExtResource("3_x1hm8")]
+position = Vector2(400, 640)
+script = ExtResource("4_ildux")
+kind = "spruce"
+
+[node name="Thuja" type="Node2D" parent="Props" unique_id=645378479 instance=ExtResource("3_x1hm8")]
+position = Vector2(1104, 640)
+script = ExtResource("4_ildux")
+kind = "thuja"
+
+[node name="Bush" type="Node2D" parent="Props" unique_id=946463005 instance=ExtResource("3_x1hm8")]
+position = Vector2(848, 640)
+script = ExtResource("4_ildux")
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=784299315]
+texture_filter = 1
+tile_map_data = PackedByteArray("AAAnABYAAAAJAAIAAQAmABYAAAALAAEAAQAlABYAAAALAAIAAQAkABYAAAALAAMAAQAjABYAAAALAAIAAQAiABYAAAALAAMAAQAhABYAAAALAAEAAQAgABYAAAALAAMAAQAfABYAAAALAAMAAQAeABYAAAALAAIAAQAdABYAAAALAAIAAQAcABYAAAALAAAAAQAbABYAAAALAAEAAQAaABYAAAALAAEAAQAZABYAAAALAAMAAQAYABYAAAALAAAAAQAXABYAAAALAAEAAQAWABYAAAALAAMAAQAVABYAAAALAAEAAQAUABYAAAALAAAAAQATABYAAAALAAEAAQASABYAAAALAAIAAQARABYAAAALAAEAAQAQABYAAAALAAIAAQAPABYAAAALAAAAAQAOABYAAAALAAIAAQANABYAAAALAAAAAQAMABYAAAALAAIAAQALABYAAAALAAIAAQAKABYAAAALAAMAAQAJABYAAAALAAIAAQAIABYAAAALAAAAAQAHABYAAAALAAIAAQAGABYAAAALAAAAAQAFABYAAAALAAAAAQAEABYAAAALAAAAAQADABYAAAALAAIAAQACABYAAAALAAAAAQABABYAAAALAAMAAQAAABYAAAADAAMAAQAnABUAAAANAAAAAQAmABUAAAAPAAAAAQAlABUAAAAPAAAAAQAkABUAAAAPAAEAAQAjABUAAAAPAAMAAQAiABUAAAAPAAIAAQAhABUAAAAPAAIAAQAgABUAAAAPAAMAAQAfABUAAAAPAAAAAQAeABUAAAAPAAMAAQAdABUAAAAPAAEAAQAcABUAAAAPAAEAAQAbABUAAAAPAAAAAQAaABUAAAAPAAEAAQAZABUAAAAPAAIAAQAYABUAAAAPAAEAAQAXABUAAAAPAAMAAQAWABUAAAAPAAMAAQAVABUAAAAPAAMAAQAUABUAAAAPAAEAAQATABUAAAAPAAAAAQASABUAAAAPAAIAAQARABUAAAAPAAEAAQAQABUAAAAPAAAAAQAPABUAAAAPAAAAAQAOABUAAAAPAAAAAQANABUAAAAPAAAAAQAMABUAAAAPAAMAAQALABUAAAAPAAEAAQAKABUAAAAPAAEAAQAJABUAAAAPAAMAAQAIABUAAAAPAAMAAQAHABUAAAAPAAEAAQAGABUAAAAPAAAAAQAFABUAAAAPAAIAAQAEABUAAAAPAAIAAQADABUAAAAPAAMAAQACABUAAAAPAAEAAQABABUAAAAPAAIAAQAAABUAAAAHAAIAAQAnABQAAAANAAIAAQAmABQAAAAOAAEAAQAlABQAAAAOAAIAAQAkABQAAAAOAAMAAQAjABQAAAAOAAIAAQAiABQAAAAOAAAAAQAhABQAAAAOAAMAAQAgABQAAAAOAAMAAQAfABQAAAAPAAIAAQAeABQAAAAPAAMAAQAdABQAAAAPAAMAAQAcABQAAAAPAAEAAQAbABQAAAAOAAAAAQAaABQAAAAOAAAAAQAZABQAAAAOAAAAAQAYABQAAAAOAAAAAQAXABQAAAAOAAAAAQAWABQAAAAOAAAAAQAVABQAAAAOAAAAAQAUABQAAAAOAAAAAQATABQAAAAOAAMAAQASABQAAAAOAAIAAQARABQAAAAPAAAAAQAQABQAAAAPAAEAAQAPABQAAAAPAAAAAQAOABQAAAAPAAAAAQANABQAAAAOAAIAAQAMABQAAAAOAAAAAQALABQAAAAOAAAAAQAKABQAAAAOAAEAAQAJABQAAAAPAAEAAQAIABQAAAAPAAIAAQAHABQAAAAPAAIAAQAGABQAAAAPAAAAAQAFABQAAAAPAAAAAQAEABQAAAAPAAAAAQADABQAAAAPAAEAAQACABQAAAAOAAIAAQABABQAAAAOAAMAAQAAABQAAAAHAAAAAQAfABIAAAAMAAEAAQAeABIAAAAOAAIAAQAdABIAAAAOAAMAAQAcABIAAAAGAAAAAQARABIAAAAMAAAAAQAQABIAAAAOAAEAAQAPABIAAAAOAAAAAQAOABIAAAAGAAEAAQAJABEAAAAMAAEAAQAIABEAAAAOAAAAAQAHABEAAAAOAAEAAQAGABEAAAAOAAIAAQAFABEAAAAOAAAAAQAEABEAAAAOAAMAAQADABEAAAAGAAEAAQAnABMAAAAFAAIAAAAfABMAAAANAAAAAAAeABMAAAAPAAMAAAAdABMAAAAPAAAAAAAcABMAAAAHAAIAAAARABMAAAANAAAAAAAQABMAAAAPAAAAAAAPABMAAAAPAAIAAAAOABMAAAAHAAEAAAAJABMAAAANAAIAAAAIABMAAAAPAAMAAAAHABMAAAAPAAAAAAAGABMAAAAPAAMAAAAFABMAAAAPAAIAAAAEABMAAAAPAAEAAAADABMAAAAHAAAAAAAAABMAAAAFAAMAAAAnABIAAAAFAAMAAAAJABIAAAANAAAAAAAIABIAAAAPAAMAAAAHABIAAAAPAAAAAAAGABIAAAAPAAIAAAAFABIAAAAPAAEAAAAEABIAAAAPAAEAAAADABIAAAAHAAAAAAAAABIAAAAFAAAAAAAnABEAAAAFAAMAAAAAABEAAAAFAAEAAAAnABAAAAAFAAAAAAAAABAAAAAFAAIAAAAnAA8AAAAFAAAAAAAAAA8AAAAFAAIAAAAnAA4AAAAFAAEAAAAAAA4AAAAFAAAAAAAnAA0AAAAFAAAAAAAAAA0AAAAFAAEAAAAnAAwAAAAFAAAAAAAAAAwAAAAFAAEAAAAnAAsAAAAFAAIAAAAAAAsAAAAFAAMAAAAnAAoAAAAFAAEAAAAAAAoAAAAFAAIAAAAnAAkAAAAFAAMAAAAAAAkAAAAFAAAAAAAnAAgAAAAEAAEAAAAAAAgAAAAFAAAAAAAAAAcAAAAFAAEAAAAAAAYAAAAFAAEAAAAAAAUAAAAFAAIAAAAAAAQAAAAFAAEAAAAAAAMAAAAFAAMAAAAAAAIAAAAFAAEAAAAAAAEAAAAFAAAAAAAAAAAAAAAEAAEAAAAZAA8AAAAOAAQAAAAYAA8AAAAJAAQAAAAXAA8AAAAIAAQAAAAWAA8AAAALAAQAAAAVAA8AAAAFAAQAAAA=")
+tile_set = ExtResource("2_n7r6k")
+
+[node name="Secrets" type="Node2D" parent="." unique_id=1628916746]
+
+[node name="Ramps" type="Node2D" parent="." unique_id=811422996]
+
+[node name="Hazards" type="Node2D" parent="." unique_id=1752937917]
+
+[node name="Climbables" type="Node2D" parent="." unique_id=161409115]
+
+[node name="Mechanics" type="Node2D" parent="." unique_id=77603020]
+
+[node name="Lever" type="Area2D" parent="Mechanics" unique_id=906474982 instance=ExtResource("5_pbqqr")]
+position = Vector2(208, 544)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("6_ln28i")
+
+[node name="Doors" type="Node2D" parent="." unique_id=504545533]
+
+[node name="ToBuildingYard" type="Area2D" parent="Doors" unique_id=1513057896 instance=ExtResource("7_yg1xb")]
+position = Vector2(1200, 640)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("8_h5xnd")
+target_room = "school_building_yard"
+target_spawn = "from_garden"
+label = "Building Site Yard"
+style = "school_bluewood"
+
+[node name="Items" type="Node2D" parent="." unique_id=1694644270]
+
+[node name="Coin1" type="Area2D" parent="Items" unique_id=1586911827 instance=ExtResource("9_oiynk")]
+position = Vector2(720, 464)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_hk5ht")
+
+[node name="Coin2" type="Area2D" parent="Items" unique_id=1791507677 instance=ExtResource("9_oiynk")]
+position = Vector2(752, 464)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_hk5ht")
+
+[node name="Coin3" type="Area2D" parent="Items" unique_id=1536901823 instance=ExtResource("9_oiynk")]
+position = Vector2(784, 464)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_hk5ht")
+
+[node name="Coin4" type="Area2D" parent="Items" unique_id=389491527 instance=ExtResource("9_oiynk")]
+position = Vector2(496, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_hk5ht")
+
+[node name="Coin5" type="Area2D" parent="Items" unique_id=527989367 instance=ExtResource("9_oiynk")]
+position = Vector2(528, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_hk5ht")
+
+[node name="Gummies" type="Area2D" parent="Items" unique_id=1387089251 instance=ExtResource("11_yshtn")]
+position = Vector2(752, 464)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_3r050")
+item_id = "gummy_bears"
+
+[node name="Enemies" type="Node2D" parent="." unique_id=256612142]
+
+[node name="GardenWalker1" type="CharacterBody2D" parent="Enemies" unique_id=582107101 instance=ExtResource("13_ne0vp")]
+position = Vector2(624, 640)
+script = ExtResource("14_g3o7n")
+
+[node name="GardenFlyer1" type="Node2D" parent="Enemies" unique_id=490912696 instance=ExtResource("15_asypr")]
+position = Vector2(400, 432)
+script = ExtResource("16_dvhyf")
+travel = Vector2(192, 0)
+speed = 55.0
+tier = "advanced"
+
+[node name="GardenWalker2" type="CharacterBody2D" parent="Enemies" unique_id=196074288 instance=ExtResource("13_ne0vp")]
+position = Vector2(752, 480)
+script = ExtResource("14_g3o7n")
+direction = 1
+tier = "expert"
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1746929544]
+
+[node name="from_building_yard" type="Marker2D" parent="Spawns" unique_id=906259303]
+position = Vector2(1200, 640)
+
+[node name="LeverSign" type="Label" parent="." unique_id=648808352]
+offset_left = 96.0
+offset_top = 416.0
+offset_right = 96.0
+offset_bottom = 416.0
+theme_override_font_sizes/font_size = 16
+text = "Walkway"

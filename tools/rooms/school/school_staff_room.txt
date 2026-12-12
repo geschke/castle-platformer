@@ -1,0 +1,39 @@
+title: Staff Room
+building: school
+map_cell: 0,-1
+number: 14
+theme: school
+look: new
+tone: light
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#....................======............#
+#......................................#
+#.............................ccc......#
+#..............====..........%%%%%.....#
+#............................#####.....#
+#.......cccc.................#####.....#
+#......======................#####.....#
+#............................#####.....#
+#............................#####.....#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+door ToScaffolding at=2,19 target=school_scaffolding/from_staff_room label="Scaffolding" style=school_frenchwindow
+door ToOffice at=37,19 target=school_office/from_staff_room key=yellow label="Secretary's Office" style=school_posthorn
+spawn from_scaffolding at=2,19
+spawn from_office at=37,19
+key YellowKey at=24,10 color=yellow
+item Cola at=16,13 id=cola_bottle
+enemy StaffWalker1 walker at=20,19 direction=-1
+enemy StaffFlyer1 flyer at=17,8 travel=5,0 speed=55 tier=advanced
+enemy StaffSpider1 spider at=27,1 drop=380 tier=expert

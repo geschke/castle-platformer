@@ -1014,3 +1014,34 @@ msgstr "Fortgeschritten – 3 Leben, mehr Gegner"
 msgid "Expert – 3 lives, many enemies"
 msgstr "Experte – 3 Leben, viele Gegner"
 
+
+# Old school (building 3)
+msgid "Old School"
+msgstr "Alte Schule"
+
+msgid "Forecourt"
+msgstr "Vorplatz"
+
+msgid "Schoolyard"
+msgstr "Schulhof"
+
+msgid "Building Site Yard"
+msgstr "Baustellenhof"
+
+msgid "School Garden"
+msgstr "Schulgarten"
+
+msgid "Scaffolding"
+msgstr "Gerüst"
+
+msgid "Staff Room"
+msgstr "Lehrerzimmer"
+
+msgid "Secretary's Office"
+msgstr "Sekretariat"
+
+msgid "Stairwell"
+msgstr "Treppenhaus"
+
+msgid "Walkway"
+msgstr "Laufsteg"

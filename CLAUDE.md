@@ -477,6 +477,17 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Bäume nie hinter Plattformen): Holzstapel, Brunnen, Herbst-Platane, Busch. Kein Pflichtweg, keine Gefahren; nur das Holz für den Kamin-Gag und das Kürbiskissen (Kuriosität, 08.12.2026). Die
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
+- **Schule** (`school`, „Old School“/„Alte Schule“, Plan im Abschnitt „Gebäude 3: Schule“; im Bau, nur Debug-Build, `dev_only`).
+  Gebaut (Auftrag 37): Vorplatz `school_forecourt` (Start, Fassade rechts mit dem geschlossenen Portal, die Tür kommt mit 38),
+  Schulhof `school_playground` (`yard`, Terrasse, Platz für Wippe und Fahrradkeller), Baustellenhof `school_building_yard`
+  (`site`, Gerüstdeck 320 px hoch an der Fassade, Leiter hinauf ins Gerüst, Laufsteg `Walkway` = Zugbrücke am Hebel
+  `school_garden/Lever` vom Absatz rechts), Schulgarten `school_garden` (Hebel auf dem Hochbeet, Schild „Walkway“, Gummibärchen),
+  Gerüst `school_scaffolding` (Decks und kurze Leitern, Balkontür `school_frenchwindow`), Lehrerzimmer `school_staff_room`
+  (gelber Schlüssel auf dem hohen Regal, Cola, gelbe Tür `school_posthorn`), Sekretariat `school_office` (blauer Schlüssel oben
+  auf den Aktenregalen), Treppenhaus `school_stairwell` (zwei Treppenläufe, unten rechts Platz für die Treppe ins Foyer, oben rechts
+  für die Tür zum Flur OG). Zauntüren `school_perforated`, alle Türstile fest auf beiden Seiten. Fassaden ohne Zinnen.
+  Erreichbarkeit: Ausgänge auf der Scharnier-Seite einer Zugbrücke brauchen den Hebel nur, wenn sie auf Brückenhöhe oder höher liegen
+  (`bridge_lever()`), die Gartentür unter dem Deck nicht; `test_school_walkway()` läuft mit und ohne Laufsteg wirklich hinüber.
 - **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; fertig mit 25 Räumen, #01 bis #25, Skizzen in
   `tools/rooms/ruin/`, seit 06.12.2026 auch im Release im Menü).
   Bresche `ruin_breach` (Start, Mauer als Fassade mit V-Ausbruch, Schutthaufen davor), Vorplatz `ruin_forecourt` (Graben 8 Kacheln
@@ -2725,7 +2736,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 36. ~~**Schule: Schul-Look (Texturen-Mechanismus)**~~ Erledigt 12.12.2026 (siehe Architektur „Raumthemen“). Abweichungen nach Rücksprache mit Ralf: statt einer Zeile `style:` mit Leerwert = Burg zwei echte Felder `theme` und `look` (englische Ids `new`, `old`, `shell`, `cellar`, `sanitary`, `gym`, `outside`, `yard`, `site` statt neu/alt/roh …; außen drei Varianten für verschiedene Böden), Testraum `test_school` statt `school_look` (ein Raum hat ein TileSet; die anderen Varianten im Inspector umstellen, Screenshots aller neun für Ralf), gerade Kanten für die Schule. Zuordnung der Texturen in `themes.json`, Ralf entscheidet nach dem Anspielen. (nach 35, Plan von Ralf 11.12.2026, Abschnitt „Gebäude 3: Schule“, „Auftrag 36“). **Zuerst Ralf den Vorschlag machen, dann bauen.** Zweites Texturset (`school_*`) für das neue Gebäude, Raum-Zeile `style:`, Testraum `school_look`. Gebäude-Eintrag erst mit Auftrag 37.
 
-37. **Schule, Teil 1: Außen und Einstieg (8 Räume)** (nach 36, Abschnitt „Gebäude 3: Schule“, „Auftrag 37“). Vorplatz, Schulhof, Baustellenhof, Schulgarten, Gerüst, Lehrerzimmer, Sekretariat, Treppenhaus; Hebel mit Laufsteg, gelber und blauer Schlüssel; Gebäude-Eintrag `school` (Menü nur in Debug-Builds, bis Auftrag 41 fertig ist).
+37. **Schule, Teil 1: Außen und Einstieg (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 36, Abschnitt „Gebäude 3: Schule“, „Auftrag 37“). Vorplatz, Schulhof, Baustellenhof, Schulgarten, Gerüst, Lehrerzimmer, Sekretariat, Treppenhaus; Hebel mit Laufsteg, gelber und blauer Schlüssel; Gebäude-Eintrag `school` (Menü nur in Debug-Builds, bis Auftrag 41 fertig ist).
 
 38. **Schule, Teil 2: Erdgeschoss (8 Räume)** (nach 37, „Auftrag 38“). Foyer (Haupteingang nur von innen), Flur EG, Bücherei, Mensa, Aula, Turnhalle mit Medizinball, Geräteraum mit Laterne, Fahrradkeller; Wippe im Schulhof; roter Schlüssel.
 

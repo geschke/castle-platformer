@@ -1979,12 +1979,12 @@ func room_exits(room: Node) -> Array:
 	for d in nodes_with_script(room, "door.gd"):
 		var item: String = d.required_item if d.required_item != "" else seesaw_item(room, room_pos(d, room))
 		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": item,
-				"lever": bridge_lever(room, room_pos(d, room).x)})
+				"lever": bridge_lever(room, room_pos(d, room))})
 	for c in nodes_with_script(room, "climbable.gd"):
 		for dir in ["up", "down"]:
 			if c.get("exit_%s_room" % dir) != "":
 				out.append({"target": c.get("exit_%s_room" % dir), "spawn": c.get("exit_%s_spawn" % dir),
-						"key": "", "item": "", "lever": bridge_lever(room, room_pos(c, room).x)})
+						"key": "", "item": "", "lever": bridge_lever(room, room_pos(c, room))})
 	return out
 
 
@@ -1999,11 +1999,13 @@ func seesaw_item(room: Node, pos: Vector2) -> String:
 	return ""
 
 
-## The lever an exit at x needs because it lies behind a drawbridge, or "".
-func bridge_lever(room: Node, x: float) -> String:
+## The lever an exit at pos needs because it lies behind a drawbridge, or "": on the hinge side
+## (opposite the tip) and not below the walking surface of the bridge (an exit on the ground under
+## a raised walkway is reached on foot).
+func bridge_lever(room: Node, pos: Vector2) -> String:
 	for b in nodes_with_script(room, "drawbridge.gd"):
-		var hinge := room_pos(b, room).x
-		if (x < hinge) if b.side == "right" else (x > hinge):
+		var hinge := room_pos(b, room)
+		if ((pos.x < hinge.x) if b.side == "right" else (pos.x > hinge.x)) and pos.y <= hinge.y + 8.0:
 			return b.lever if b.lever.contains("/") else "%s/%s" % [room.room_id, b.lever]
 	return ""
 
@@ -2226,6 +2228,51 @@ func test_ruin(rooms: Dictionary) -> void:
 	game_state.fake_release = false
 
 
+## Old school (30 rooms, tasks 37 to 41, under construction): what is built so far.
+func test_school_building(rooms: Dictionary) -> void:
+	print("== Old school: rooms and reachability")
+	var school := []
+	for id in rooms:
+		if rooms[id].building == "school":
+			school.append(id)
+	check(game_state.BUILDINGS.has("school") and rooms.has(game_state.BUILDINGS["school"]["start_room"])
+			and rooms["school_forecourt"].get_node_or_null("Spawns/start") != null, "the old school starts on the forecourt")
+	check(school.size() >= 8, "the old school has its first 8 rooms (%d)" % school.size())
+	var named := true
+	for id in school:
+		named = named and id.begins_with("school_") and rooms[id].theme == "school"
+	check(named, "every school room is named school_<name> and has theme school")
+	var reach := reachable(rooms, "school")
+	check(reach.size() == school.size(), "every school room can be reached %s" % [
+			school.filter(func(id: String) -> bool: return not reach.has(id))])
+	# The scaffolding (and everything behind it) needs the walkway, i.e. the garden lever,
+	# and that lever is reachable without it.
+	var no_lever := reachable(rooms, "school", "lever:school_garden/Lever")
+	check(no_lever.has("school_garden") and not no_lever.has("school_scaffolding") and not no_lever.has("school_staff_room"),
+			"the scaffolding needs the walkway, the garden lever is reachable without it")
+	var walkway: Node = rooms["school_building_yard"].get_node_or_null("Mechanics/Walkway")
+	check(walkway != null and walkway.lever == "school_garden/Lever" and walkway.length > 5 * 32,
+			"the walkway in the building site yard hangs on the garden lever and is too long to jump")
+	var lever: Node = rooms["school_garden"].get_node_or_null("Mechanics/Lever")
+	check(lever != null and not lever.one_way, "the garden lever can be pulled both ways")
+	check(not reachable(rooms, "school", "key:yellow").has("school_office"), "the office needs the yellow key")
+	var keys := {}
+	for id in school:
+		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
+			keys[key.key_color] = id
+			check(reachable(rooms, "school", "key:" + key.key_color).has(id),
+					"the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
+	check(keys.get("yellow") == "school_staff_room" and keys.get("blue") == "school_office",
+			"yellow key in the staff room, blue key in the office")
+	var cows := 0
+	for id in school:
+		cows += nodes_with_script(rooms[id], "cow.gd").size()
+	check(cows <= 1, "the old school has at most one cow (%d)" % cows)
+	game_state.fake_release = true
+	check(not game_state.menu_buildings().has("school"), "the school is not finished: not in the menu of release builds")
+	game_state.fake_release = false
+
+
 func test_palace() -> void:
 	var rooms := load_rooms()
 
@@ -2353,10 +2400,10 @@ func test_palace() -> void:
 				off_door.append("%s/%s" % [d.target_room, d.target_spawn])
 	check(off_door.is_empty(), "every door spawn stands on the door back %s" % [off_door])
 
-	print("== Town palace and castle ruin: wall tones by floor")
+	print("== Town palace, castle ruin, school: wall tones by floor")
 	var tones_ok := true
 	for id in rooms:
-		if rooms[id].building in ["town_palace", "ruin"] and rooms[id].tone != "outdoor":
+		if rooms[id].building in ["town_palace", "ruin", "school"] and rooms[id].tone != "outdoor":
 			var y: int = rooms[id].map_cell.y
 			var want := "light" if y < 0 else ("mid" if y == 0 else "dark")
 			if rooms[id].tone != want:
@@ -2439,6 +2486,7 @@ func test_palace() -> void:
 			and counts.get("ladder", 0) >= 2 and counts.get("rope", 0) >= 1,
 			"secret wall, spider, walkers, ladders and a rope are in it %s" % [counts])
 	test_ruin(rooms)
+	test_school_building(rooms)
 	check_seesaws(rooms, ["test_seesaw"], ["test_seesaw"], "seesaw test room")
 	free_rooms(rooms)
 
@@ -4075,6 +4123,28 @@ func test_themes(player: CharacterBody2D) -> void:
 			and builder.last_error.contains("no look"), "a look without that tone is an error")
 
 
+## The walkway in the building site yard really carries Arnold from the landing to the scaffold
+## deck when it is down, and without it he drops to the ground.
+func test_school_walkway(player: CharacterBody2D) -> void:
+	print("== Old school: walkway to the scaffolding")
+	for down in [true, false]:
+		game_state.reset("relaxed", "school")
+		game_state.set_switch("school_garden/Lever", down)
+		await main._transition("school_building_yard", "from_schoolyard", false, false)
+		player.global_position = Vector2(21 * 32, 320)
+		player.velocity = Vector2.ZERO
+		await frames(10)
+		Input.action_press("move_left")
+		await frames(150)
+		Input.action_release("move_left")
+		await frames(10)
+		if down:
+			check(player.is_on_floor() and player.global_position.x < 11 * 32 and absf(player.global_position.y - 320) < 2.0,
+					"with the walkway down Arnold walks onto the scaffold deck (%s)" % player.global_position)
+		else:
+			check(player.global_position.y > 600, "without the walkway Arnold drops to the ground (%s)" % player.global_position)
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -4509,6 +4579,7 @@ func _run() -> void:
 	await test_posthorn(player)
 	await test_door_looks()
 	await test_themes(player)
+	await test_school_walkway(player)
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_chair(player)

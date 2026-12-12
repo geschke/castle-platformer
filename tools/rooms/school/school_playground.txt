@@ -1,0 +1,42 @@
+title: Schoolyard
+building: school
+map_cell: 0,0
+number: 2
+theme: school
+look: yard
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#.........cc.......cc..................#
+#........====.....====.................#
+#......................................#
+#...........................ccc........#
+#...............%%%%%%%%...=====.......#
+#...............########...............#
+#...............########...............#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+door ToForecourt at=37,19 target=school_forecourt/from_schoolyard label="Forecourt" style=school_perforated
+door ToBuildingYard at=2,19 target=school_building_yard/from_schoolyard label="Building Site Yard" style=school_perforated
+spawn from_forecourt at=37,19
+spawn from_building_yard at=2,19
+prop Tree at=34,19 kind=plane_autumn
+prop Bush1 at=6,19 kind=bush
+prop Bush2 at=25,19 kind=bush
+enemy YardWalker1 walker at=12,19 direction=1
+enemy YardWalker2 walker at=27,19 direction=-1
+enemy YardFlyer1 flyer at=10,12 travel=5,0 speed=60 tier=advanced
+enemy YardWalker3 walker at=19,16 direction=1 tier=expert

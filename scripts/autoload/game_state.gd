@@ -28,6 +28,8 @@ const DEFAULT_BUILDING := "town_palace"
 const BUILDINGS := {
 	"town_palace": {"title": "Town Palace", "start_room": "room_01", "start_spawn": "start"},
 	"ruin": {"title": "Castle Ruin", "start_room": "ruin_breach", "start_spawn": "start"},
+	# Under construction (tasks 37 to 41): only in debug builds until the school is finished.
+	"school": {"title": "Old School", "start_room": "school_forecourt", "start_spawn": "start", "dev_only": true},
 	"test": {"title": "Test Rooms", "start_room": "test_climb_upper", "start_spawn": "start", "dev_only": true},
 }
 

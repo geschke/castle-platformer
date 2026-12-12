@@ -83,7 +83,7 @@ items in the middle of the tile).
 | `prop` | decoration without effect, feet = middle of the lower edge, `kind=spruce` (kinds in `prop.gd` `KINDS`), optional `width=960` (picture repeated side by side, e.g. `grass_top`, `fence_iron`), `flip=true` |
 | `ramp` | flatter stairs: `at` = tile where it starts at the bottom, `steps=4`, `step_width=64` (64 = about 27 degrees), `step_height=32`, `direction=right`/`left` |
 | `gate` | `at` = upper left tile, `size=1,5` in tiles, `lever=Name` or `lever=room/Name` |
-| `drawbridge` | drawbridge: `at` = tile in which the hinge stands (hinge = its lower left corner, i.e. the top edge of the floor below), `length=256` (px), `side=right`/`left` (where it reaches when lowered), `lever=Name` or `lever=room/Name`. Raised, it stands vertically at the hinge, without collision. The reachability check assumes that everything on the hinge side (opposite the tip) can only be reached with the lever |
+| `drawbridge` | drawbridge: `at` = tile in which the hinge stands (hinge = its lower left corner, i.e. the top edge of the floor below), `length=256` (px), `side=right`/`left` (where it reaches when lowered), `lever=Name` or `lever=room/Name`. Raised, it stands vertically at the hinge, without collision. The reachability check assumes that everything on the hinge side (opposite the tip) at the height of the bridge or above can only be reached with the lever; exits on the ground below a raised walkway count as reachable on foot |
 | `enemy Name walker` | feet, `direction=-1`, `speed_min`, `speed_max` |
 | `enemy Name flyer` | middle of the tile, `travel=8,0` in tiles, `speed`, `wait`, `phase` |
 | `enemy Name spider` | anchor point = top edge of the tile, `drop` in px, `wait_top`, `wait_bottom` |

@@ -1,0 +1,42 @@
+title: Forecourt
+building: school
+map_cell: 1,0
+number: 1
+theme: school
+look: outside
+tone: outdoor
+backdrop: day
+........................................
+........................................
+........................................
+........................................
+.............................WWWWWWWWWW#
+.............................WWWWWWWWWW#
+.............................WWWWWWWWWW#
+.............................WWWWWWWWWW#
+.............................WWWWWWWWWW#
+.............................WWWWWWWWWW#
+#............................WWWWWWWWWW#
+#............................WWWWWWWWWW#
+#............................WWWWWWWWWW#
+#...............ccc..........WWWWWWWWWW#
+#..............=====.........WWWWWWWWWW#
+#............................WWWWWWWWWW#
+#........ccc.................WWWWWWWWWW#
+#.......=====................WWWWWWWWWW#
+#............................WWWWWWWWWW#
+#............................WWWWWWWWWW#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+// Start. The portal of the main building (right) is closed; the way in is the fence gap on the left.
+door ToSchoolyard at=2,19 target=school_playground/from_forecourt label="Schoolyard" style=school_perforated
+spawn start at=33,19
+spawn from_schoolyard at=2,19
+prop Grass at=14,19 kind=grass_top width=832
+prop Tree at=22,19 kind=plane
+prop Bush at=6,19 kind=bush
+prop Fence at=5,19 kind=fence_iron width=192
+enemy ForecourtWalker1 walker at=19,19 direction=-1
+enemy ForecourtFlyer1 flyer at=12,13 travel=6,0 speed=55 tier=advanced
+enemy ForecourtWalker2 walker at=17,13 direction=1 tier=expert
