@@ -485,7 +485,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Schule** (`school`, „Old School“/„Alte Schule“, Plan im Abschnitt „Gebäude 3: Schule“; fertig mit 30 Räumen, #01 bis #30, seit 12.12.2026 auch im Release im Menü).
   Gebaut (Auftrag 37): Vorplatz `school_forecourt` (Start, Fassade rechts mit dem Glasportal `ToFoyer`, `inside_only`),
-  Schulhof `school_playground` (`yard`, Wippe vor einem Absatz mit Chips und Münzen, Treppe hinunter in den Fahrradkeller), Baustellenhof `school_building_yard`
+  Schulhof `school_playground` (`yard`, Bänke, Treppe hinunter in den Fahrradkeller), Baustellenhof `school_building_yard`
   (`site`, Gerüstdeck 320 px hoch an der Fassade, Leiter hinauf ins Gerüst, Laufsteg `Walkway` = Zugbrücke am Hebel
   `school_garden/Lever` vom Absatz rechts), Schulgarten `school_garden` (Hebel auf dem Hochbeet, Schild „Walkway“, Gummibärchen),
   Gerüst `school_scaffolding` (Decks und kurze Leitern, Balkontür `school_frenchwindow`), Lehrerzimmer `school_staff_room`
@@ -496,7 +496,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (Leiter zur Galerie, roter Schlüssel auf dem obersten Brett, Spinne), Mensa `school_canteen` (Tresen, Tische, Chips, Kräuterlimonade),
   Aula `school_aula` (Bühne über eine Rampe mit der Tür zur Turnhalle, Empore mit Leiter), Turnhalle `school_gym` (`gym`, Kletterseil,
   Sprossenwand zum hohen Balken mit dem Medizinball), Geräteraum `school_equipment_room` (Laterne oben, Sackgasse), Fahrradkeller
-  `school_bike_cellar` (`cellar`, Bonus). **Einbahntür** (`door.inside_only`): von hier zu („Locked. It only opens from the inside.“), bis
+  `school_bike_cellar` (`cellar`, Bonus, Wippe vor dem Absatz an der rechten Wand mit Chips und Münzen). **Einbahntür** (`door.inside_only`): von hier zu („Locked. It only opens from the inside.“), bis
   man sie von der anderen Seite öffnet; die Gegentür hat kein Schloss und schließt sie über `_find_mirror()` mit auf; die
   Erreichbarkeitsprüfung lässt sie von außen nie zu (`room_exits()`, Gegenstand „(inside only)“), `test_school_portal()` spielt es nach.
   Auftrag 40 (12.12.2026): Treppenhaus oben rechts Tür zum Flur OG `school_hall_upper` (alt, Garderobe, Spinde, Regale), Altes
@@ -507,6 +507,11 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Leiter durch die Dachluke), Dach `school_roof` (`site`, `outdoor`, Glocke auf dem Dachreiter = Schatz mit `picture` und `say`
   „Holidays.“/„Ferien.“). **Abweichung:** Dach auf `map_cell` (6, -3) über dem Dachboden statt (7, -2), damit die Dachluke eine
   echte Leiter nach oben ist.
+  **Nachbesserung nach Ralfs erstem Anspielen (12.12.2026):** Drei Räume sperrten den Weg innerhalb des Raums, was die
+  Erreichbarkeitsprüfung (nur Raum zu Raum) nicht sieht: der Wippen-Absatz im Schulhof war ein Block bis zum Boden (vom Vorplatz kein
+  Weg zum Baustellenhof, die Wippe steht jetzt im Fahrradkeller an der rechten Wand), im Treppenhaus kam man vom Foyer nicht auf die
+  Treppe (Fuß in der Ecke beim Sekretariat; jetzt Leiter an der rechten Wand zum oberen Absatz), im Lehrerzimmer vom Sekretariat
+  nicht zurück auf den Schrank (Brett rechts). Gefunden mit einem Rasterskript (Laufen, Fallen, Sprung 3 Reihen hoch, 5 weit).
   Auftrag 41 (12.12.2026): rote Treppe im Flur EG hinunter in den Kellerflur `school_cellar_hall` (Rohre als Plattformen, links Archiv,
   rechts Heizungskeller, grüne Treppe hinunter in die Werkstatt), Heizungskeller `school_boiler_room` (Kessel in der Mitte, Stufen
   beidseitig), Hinterm Kessel `school_boiler_dark` (`dark: true`, Rohre hinauf zum grünen Schlüssel, Spinnen), Archiv `school_archive`
@@ -2430,7 +2435,7 @@ Das Fahrradkeller ist keine Verbindung ins Haus. Der Erreichbarkeitstest muss da
 5. **Grün** öffnet die Werkstatt: das **Cuttermesser** (neues Werkzeug, Auftrag 39).
 6. Zurück ins Obergeschoss (Treppenhaus, Flur OG, Altes und Renoviertes Klassenzimmer) → **Klassenzimmer im Bau**: das Band an der Sondertür mit dem Messer durchschneiden → Dachboden → Dach: **Schulglocke** (Ziel). Arnold: „Ferien.“
 
-**Bonus (kein Pflichtweg):** Archiv und Tiefes Archiv (`dark: true`), Fahrradkeller, Physiksaal, WC, Mensa, **Wippe im Schulhof** (Medizinball aus der Turnhalle, hinter der Wippe ein Absatz mit Belohnung, nie ein Schlüssel).
+**Bonus (kein Pflichtweg):** Archiv und Tiefes Archiv (`dark: true`), Fahrradkeller, Physiksaal, WC, Mensa, **Wippe im Fahrradkeller** (anfangs im Schulhof geplant, dort sperrte der Absatz den Weg; Medizinball aus der Turnhalle, hinter der Wippe ein Absatz mit Belohnung, nie ein Schlüssel).
 
 Weichen für Sackgassen-Sicherheit (alle im Test prüfen): kein Schlüssel hinter seiner eigenen Tür; der Hebel ist ohne Laufsteg erreichbar; das **Cuttermesser liegt nicht hinter der Sondertür**; der Medizinball liegt nicht hinter der Wippe; die Laterne ist keine Pflicht;
 der Haupteingang gilt nur von innen nach außen; **kein Geheimgang** in dieser Schule (spart Aufwand).
