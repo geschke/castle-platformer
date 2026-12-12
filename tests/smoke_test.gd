@@ -2240,17 +2240,25 @@ func test_school_building(rooms: Dictionary) -> void:
 			school.append(id)
 	check(game_state.BUILDINGS.has("school") and rooms.has(game_state.BUILDINGS["school"]["start_room"])
 			and rooms["school_forecourt"].get_node_or_null("Spawns/start") != null, "the old school starts on the forecourt")
-	check(school.size() >= 16, "the old school has its first 16 rooms (%d)" % school.size())
+	check(school.size() >= 24, "the old school has its first 24 rooms (%d)" % school.size())
 	var named := true
 	for id in school:
 		named = named and id.begins_with("school_") and rooms[id].theme == "school"
 	check(named, "every school room is named school_<name> and has theme school")
-	var reach := reachable(rooms, "school")
+	# The box cutter comes with the caretaker's workshop (task 41): until then it counts as found.
+	var found := {}
+	for id in school:
+		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+			found[pickup.item_id] = id
+	var assume := [] if found.has("cutter") else ["cutter"]
+	if not found.has("cutter"):
+		print("  WARN  the old school has no box cutter yet: reachability assumes it")
+	var reach := reachable(rooms, "school", "", assume)
 	check(reach.size() == school.size(), "every school room can be reached %s" % [
 			school.filter(func(id: String) -> bool: return not reach.has(id))])
 	# The scaffolding (and everything behind it) needs the walkway, i.e. the garden lever,
 	# and that lever is reachable without it.
-	var no_lever := reachable(rooms, "school", "lever:school_garden/Lever")
+	var no_lever := reachable(rooms, "school", "lever:school_garden/Lever", assume)
 	check(no_lever.has("school_garden") and not no_lever.has("school_scaffolding") and not no_lever.has("school_staff_room"),
 			"the scaffolding needs the walkway, the garden lever is reachable without it")
 	var walkway: Node = rooms["school_building_yard"].get_node_or_null("Mechanics/Walkway")
@@ -2258,31 +2266,38 @@ func test_school_building(rooms: Dictionary) -> void:
 			"the walkway in the building site yard hangs on the garden lever and is too long to jump")
 	var lever: Node = rooms["school_garden"].get_node_or_null("Mechanics/Lever")
 	check(lever != null and not lever.one_way, "the garden lever can be pulled both ways")
-	check(not reachable(rooms, "school", "key:yellow").has("school_office"), "the office needs the yellow key")
+	check(not reachable(rooms, "school", "key:yellow", assume).has("school_office"), "the office needs the yellow key")
 	var keys := {}
 	for id in school:
 		for key in nodes_with_script(rooms[id], "key_pickup.gd"):
 			keys[key.key_color] = id
-			check(reachable(rooms, "school", "key:" + key.key_color).has(id),
+			check(reachable(rooms, "school", "key:" + key.key_color, assume).has(id),
 					"the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
 	check(keys.get("yellow") == "school_staff_room" and keys.get("blue") == "school_office"
 			and keys.get("red") == "school_library", "yellow key in the staff room, blue in the office, red in the library")
-	var no_blue := reachable(rooms, "school", "key:blue")
+	var no_blue := reachable(rooms, "school", "key:blue", assume)
 	check(no_blue.has("school_hall_ground") and not no_blue.has("school_library") and not no_blue.has("school_gym"),
 			"the library (and everything behind it) needs the blue key")
 	# The main portal opens only from the foyer: from the forecourt the way in is the scaffolding.
 	var portal: Node = rooms["school_forecourt"].get_node_or_null("Doors/ToFoyer")
 	check(portal != null and portal.inside_only and portal.target_room == "school_foyer",
 			"the main portal on the forecourt opens only from the inside")
-	check(not reachable(rooms, "school", "key:yellow").has("school_foyer"),
+	check(not reachable(rooms, "school", "key:yellow", assume).has("school_foyer"),
 			"the foyer is not reachable through the portal from outside")
-	var found := {}
-	for id in school:
-		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
-			found[pickup.item_id] = id
 	check(found.get("medicine_ball") == "school_gym" and found.get("lantern") == "school_equipment_room",
 			"medicine ball in the gym, lantern in the equipment room")
 	check_seesaws(rooms, school, reach, "old school")
+	# Barrier tape: the attic (and the roof with the bell) needs the box cutter.
+	var no_cutter := reachable(rooms, "school", "cutter")
+	check(no_cutter.has("school_classroom_shell") and not no_cutter.has("school_attic") and not no_cutter.has("school_roof"),
+			"the attic and the roof need the box cutter")
+	var tape: Node = rooms["school_classroom_shell"].get_node_or_null("Doors/ToAttic")
+	check(tape != null and tape.required_item == "cutter" and tape.style == "school_osb_taped" and tape.unlocked_style == "school_osb",
+			"the door to the attic is taped off")
+	var goals := school.filter(func(id: String) -> bool: return not nodes_with_script(rooms[id], "treasure.gd").is_empty())
+	var bell: Node = nodes_with_script(rooms["school_roof"], "treasure.gd")[0] if goals == ["school_roof"] else null
+	check(bell != null and reach.has("school_roof") and bell.picture == "res://assets/props/school_bell_2x.png"
+			and bell.say == "Holidays.", "the school bell on the roof is the goal %s" % [goals])
 	var cows := 0
 	for id in school:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()

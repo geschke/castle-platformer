@@ -415,7 +415,7 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Neues Spiel: Gebäude-Wahl (Titel, Raumzahl, „✓“ wenn geschafft) → Modus → `main.new_game(building, mode)`.
   **Schatz** (`treasure.gd`, `scenes/treasure.tscn`, Ursprung Mitte, wie Schlüssel über `collected_items`): trägt das
   Gebäude in `SaveManager.buildings_done` ein (`progress.json` im Spielerordner, über alle Spiele dieses Spielers, ein neues Spiel löscht es nicht),
-  `picture` = eigenes Ziel-Bild (`_2x`, halbe Größe, z. B. `assets/props/school_bell_2x.png`), sonst die Platzhalter-Truhe; das Leuchten bleibt.
+  `picture` = eigenes Ziel-Bild (`_2x`, halbe Größe, z. B. `assets/props/school_bell_2x.png`), sonst die Platzhalter-Truhe; das Leuchten bleibt. `say` = Satz, den Arnold beim Nehmen sagt (englisch, übersetzt).
   Signal `GameState.building_cleared` → Main speichert und öffnet nach `CLEARED_VIEW_DELAY` die Endansicht
   (dieselben Zahlen wie Game Over über `stat_lines()`, dazu Kuriositäten; `Keep exploring`, `Main menu`). **Hauptmenü** (Pausenmenü „Main menu“): speichert, dann `game_running = false`
   (kein Speichern, auch nicht beim Beenden), bis ein Spiel startet oder geladen wird.
@@ -499,6 +499,15 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `school_bike_cellar` (`cellar`, Bonus). **Einbahntür** (`door.inside_only`): von hier zu („Locked. It only opens from the inside.“), bis
   man sie von der anderen Seite öffnet; die Gegentür hat kein Schloss und schließt sie über `_find_mirror()` mit auf; die
   Erreichbarkeitsprüfung lässt sie von außen nie zu (`room_exits()`, Gegenstand „(inside only)“), `test_school_portal()` spielt es nach.
+  Auftrag 40 (12.12.2026): Treppenhaus oben rechts Tür zum Flur OG `school_hall_upper` (alt, Garderobe, Spinde, Regale), Altes
+  Klassenzimmer `school_classroom_old` (Lehrerpult mit Pastete, Bänke), Renoviertes Klassenzimmer `school_classroom_new` (fast leer),
+  Klassenzimmer im Bau `school_classroom_shell` (`shell`, Gerüstbretter zum Deck mit der **Band-Tür** `ToAttic`, `required_item = cutter`),
+  Physiksaal `school_physics` (Labortische, Regale; **kein Pendel**: das wäre eine neue Gefahr, nicht gebaut), Toiletten `school_toilets`
+  (`sanitary`, Kabinen als Blöcke, Sackgasse), Dachboden `school_attic` (`shell`, Bänke als Stufen zur Empore, Hähnchenkeule, Spinne,
+  Leiter durch die Dachluke), Dach `school_roof` (`site`, `outdoor`, Glocke auf dem Dachreiter = Schatz mit `picture` und `say`
+  „Holidays.“/„Ferien.“). **Abweichung:** Dach auf `map_cell` (6, -3) über dem Dachboden statt (7, -2), damit die Dachluke eine
+  echte Leiter nach oben ist. Bis das Messer liegt (Auftrag 41), rechnet die Erreichbarkeit es als vorhanden (WARN im Smoke-Test).
+  Randtüren der langen Räume auf Spalte 3/36, Türschilder 260 px breit (sonst schnitt der Rand „Renoviertes Klassenzimmer“ ab).
   Zauntüren `school_perforated`, alle Türstile fest auf beiden Seiten. Fassaden ohne Zinnen.
   Erreichbarkeit: Ausgänge auf der Scharnier-Seite einer Zugbrücke brauchen den Hebel nur, wenn sie auf Brückenhöhe oder höher liegen
   (`bridge_lever()`), die Gartentür unter dem Deck nicht; `test_school_walkway()` läuft mit und ohne Laufsteg wirklich hinüber.
@@ -2756,7 +2765,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 39. **Schule: Sondertür und Cuttermesser** (gebaut 12.12.2026, siehe Architektur „Türen“ und „Werkzeuge“; dazu `treasure.picture` für die Glocke; Ralf spielt `test_school` an) (nach 38, „Auftrag 39“). Neuer Baustein (Band durchschneiden), **zuerst Ralf den Vorschlag machen**. Cuttermesser-Bild liegt vor (`assets/items/cutter_*.png`).
 
-40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild liegt vor, `assets/props/school_bell*.png`).
+40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild liegt vor, `assets/props/school_bell*.png`).
 
 41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
 

@@ -1087,3 +1087,30 @@ msgstr "Band durchschneiden"
 
 msgid "Taped off"
 msgstr "Abgesperrt"
+
+msgid "Upper Corridor"
+msgstr "Flur Obergeschoss"
+
+msgid "Old Classroom"
+msgstr "Altes Klassenzimmer"
+
+msgid "Renovated Classroom"
+msgstr "Renoviertes Klassenzimmer"
+
+msgid "Classroom Under Construction"
+msgstr "Klassenzimmer im Bau"
+
+msgid "Physics Room"
+msgstr "Physiksaal"
+
+msgid "Toilets"
+msgstr "Toiletten"
+
+msgid "Attic"
+msgstr "Dachboden"
+
+msgid "Roof"
+msgstr "Dach"
+
+msgid "Holidays."
+msgstr "Ferien."

@@ -1085,3 +1085,30 @@ msgstr ""
 
 msgid "Taped off"
 msgstr ""
+
+msgid "Upper Corridor"
+msgstr ""
+
+msgid "Old Classroom"
+msgstr ""
+
+msgid "Renovated Classroom"
+msgstr ""
+
+msgid "Classroom Under Construction"
+msgstr ""
+
+msgid "Physics Room"
+msgstr ""
+
+msgid "Toilets"
+msgstr ""
+
+msgid "Attic"
+msgstr ""
+
+msgid "Roof"
+msgstr ""
+
+msgid "Holidays."
+msgstr ""

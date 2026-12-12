@@ -1,0 +1,39 @@
+title: Attic
+building: school
+map_cell: 6,-2
+number: 22
+theme: school
+look: shell
+tone: light
+##################################H#####
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.................................H....#
+#.............................cc..H..c.#
+#............................==========#
+#.....................=====............#
+#......................................#
+#................c.c...................#
+#...............=====..................#
+#......................................#
+#..........ccc.........................#
+#.........=====........................#
+#......................................#
+#......................................#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+door ToClassroomShell at=3,19 target=school_classroom_shell/from_attic label="Classroom Under Construction" style=school_osb_taped unlocked_style=school_osb
+ladder HatchLadder at=34,5 up=school_roof/from_attic
+spawn from_shell at=3,19
+spawn from_roof at=34,0
+item ChickenLeg at=24,10 id=chicken_leg
+enemy AtticWalker1 walker at=20,19 direction=1
+enemy AtticWalker2 walker at=28,19 direction=-1
+enemy AtticFlyer1 flyer at=12,14 travel=4,0 speed=50 tier=advanced
+enemy AtticSpider1 spider at=18,1 drop=300 tier=expert

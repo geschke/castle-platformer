@@ -9,6 +9,8 @@ const GLOW_SPEED := 2.0  # rad/s
 ## Picture of this building's goal: a "_2x" image drawn at half size, centered on the origin
 ## (e.g. "res://assets/props/school_bell_2x.png"). Empty or missing = the placeholder chest.
 @export var picture: String = ""
+## What Arnold says when he takes it (English, translated when said; empty = nothing).
+@export var say: String = ""
 
 var _texture: Texture2D = null
 
@@ -42,6 +44,8 @@ func _on_body_entered(body: Node) -> void:
 	SaveManager.mark_building_done(GameState.building)
 	AudioManager.play_sfx("treasure_get")
 	GameState.toast.emit(tr("%s cleared!") % GameState.building_title())
+	if say != "" and body.has_method("say"):
+		body.say(tr(say))
 	GameState.building_cleared.emit()
 	queue_free()
 

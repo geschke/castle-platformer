@@ -1,0 +1,41 @@
+title: Classroom Under Construction
+building: school
+map_cell: 6,-1
+number: 19
+theme: school
+look: shell
+tone: light
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#..................cc.....c............#
+#.................==========...........#
+#......................................#
+#.............ccc......................#
+#............=====.....................#
+#......................................#
+#........ccc...........................#
+#.......=====..........................#
+#......................................#
+#......................................#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+door ToClassroomNew at=3,19 target=school_classroom_new/from_shell label="Renovated Classroom" style=school_white
+door ToPhysics at=36,19 target=school_physics/from_shell label="Physics Room" style=school_white
+// Barrier tape: only the box cutter (caretaker's workshop) opens the way to the attic.
+door ToAttic at=23,10 target=school_attic/from_shell label="Attic" style=school_osb_taped unlocked_style=school_osb required_item=cutter
+spawn from_new at=3,19
+spawn from_physics at=36,19
+spawn from_attic at=23,10
+enemy ShellWalker1 walker at=20,19 direction=1
+enemy ShellWalker2 walker at=31,19 direction=-1
+enemy ShellFlyer1 flyer at=30,16 travel=4,0 speed=55 tier=advanced
+enemy ShellWalker3 walker at=19,10 direction=1 tier=expert

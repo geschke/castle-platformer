@@ -310,8 +310,8 @@ func _draw() -> void:
 			draw_circle(Vector2(-22, y - 5), 1.5, Color(0.2, 0.2, 0.2))
 			draw_circle(Vector2(22, y + 5), 1.5, Color(0.2, 0.2, 0.2))
 	if label != "":
-		draw_string(ThemeDB.fallback_font, Vector2(-100, -90), tr(label),
-				HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(0.9, 0.9, 0.9))
+		draw_string(ThemeDB.fallback_font, Vector2(-130, -90), tr(label),
+				HORIZONTAL_ALIGNMENT_CENTER, 260, 16, Color(0.9, 0.9, 0.9))
 
 
 ## The door picture, always closed: Arnold shuts every door behind him, an unlocked one too

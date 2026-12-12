@@ -71,7 +71,7 @@ items in the middle of the tile).
 | `stairs` | `kind=up`/`down`, otherwise like `door` |
 | `key` | `color=red` (colours from `GameState.KEY_COLORS`) |
 | `item` | `id=...` (from `GameState.ITEMS`) |
-| `armor`, `treasure` | only `at` (armour optionally `hits=5`, the treasure optionally `picture=res://…_2x.png`, the building's own goal picture drawn at half size) |
+| `armor`, `treasure` | only `at` (armour optionally `hits=5`, the treasure optionally `picture=res://…_2x.png`, the building's own goal picture drawn at half size, and `say="..."`, what Arnold says when he takes it) |
 | `coin` | coin like `c` in the grid, for tiles that should keep their facade (`W`) (`c` makes the tile empty) |
 | `lever` | optional `one_way=true` |
 | `fireplace` | feet = middle of the lower edge of the fireplace (fireplace gag, needs `firewood`, `lighter`, `fuel_can` in other rooms) |
