@@ -35,7 +35,9 @@ door   ToHall   at=37,19 target=room_01/from_kitchen label="Entrance Hall"
 Header lines: `title`, `building`, `map_cell`, `number`, optional `all_enemies: true` (test rooms) and
 `dark: true` (dark room, a circle of light around Arnold, larger with the lantern) and `tone: light|mid|dark|outdoor`
 (tone of the wall; default `light`: light above ground, medium on the ground floor, dark in cellars; `outdoor` = outdoor room with
-rubble stone wall and paving, no background wall) and `backdrop: day` (a picture behind everything, for outdoor rooms).
+rubble stone wall and paving, no background wall) and `backdrop: day` (a picture behind everything, for outdoor rooms),
+and `theme:` and `look:` (default `castle` and `default`; the school uses `theme: school` with `look: new`, `old`, `shell`,
+`cellar`, `sanitary`, `gym` or, with `tone: outdoor`, `outside`, `yard`, `site`; the list is `assets/tiles/themes.json`).
 Comment lines start with `//`.
 
 ## Grid (one character = one tile, 32 px)
@@ -50,7 +52,7 @@ Comment lines start with `//`.
 | `~` `_` `x` | water, pit, grate (hazards; connected areas become one rectangle, cut off at the bottom edge of the room) |
 | `S` | secret wall (looks like stone, you walk through it) |
 | `c` | coin |
-| `%` | paving (collision, only with `tone: outdoor`), joins stone without a visible edge |
+| `%` | floor surface of the look (collision): paving outdoors in the castle, linoleum, wood, concrete ... in the school; only for looks with a floor (not the castle indoors); joins stone without a visible edge |
 | `W` | facade: looks like stone, no collision (Arnold walks in front of it, e.g. a building wall with a door) |
 | `/` `\` | ramp (stairs in the room), 45 degrees: a diagonal chain becomes **one** ramp, `/` rises to the right, `\` to the left. The cells below the slope stay `.` |
 
@@ -65,7 +67,7 @@ items in the middle of the tile).
 
 | Type | Parameters |
 |---|---|
-| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true` |
+| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true`, `style=` (a look from `assets/doors/doors.json`, default `auto` = a stable pick among the looks of the room's theme; both sides of a passage must match) |
 | `stairs` | `kind=up`/`down`, otherwise like `door` |
 | `key` | `color=red` (colours from `GameState.KEY_COLORS`) |
 | `item` | `id=...` (from `GameState.ITEMS`) |

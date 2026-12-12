@@ -28,6 +28,7 @@ extends Area2D
 @export var style: String = "auto"
 
 const DOORS_JSON := "res://assets/doors/doors.json"
+const Themes := preload("res://scripts/themes.gd")
 const DOOR_PATH := "res://assets/doors/door_%s%s_2x.png"   # 96 x 160, drawn at half size
 const DOOR_RECT := Rect2(-24, -80, 48, 80)                 # the picture relative to the origin (feet)
 const KEY_TINT := 0.15                                     # pull a key door this much toward its color
@@ -70,7 +71,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if kind == "door":
-		_style = style_for(style, _room_id(), target_room)
+		_style = style_for(style, _room_id(), target_room, _theme())
 		if required_key == "" and required_item == "":
 			_mirror = _find_mirror()
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -78,7 +79,7 @@ func _ready() -> void:
 		door_texture(_style, false)
 		door_texture(_style, true)
 	else:
-		_style = stairs_style_for(style, _room_id(), target_room)
+		_style = stairs_style_for(style, _room_id(), target_room, _theme())
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		stairs_texture(_style, kind == "stairs_up")
 
@@ -97,13 +98,20 @@ static func door_styles() -> Dictionary:
 
 ## The look of a door (pure): an explicit id, or a stable pick from the two rooms it connects.
 ## The rooms are sorted, so both sides of a passage look the same (the door back is the same door).
-static func style_for(wanted: String, room_id: String, target: String) -> String:
-	return pick_style(door_styles().keys(), wanted, room_id, target)
+## "auto" picks only from the looks of the room's theme (scripts/themes.gd): a school room gets
+## school doors, a castle room castle doors. So new looks of one theme never change another's.
+## An explicit look is kept, whatever its theme.
+static func style_for(wanted: String, room_id: String, target: String, theme := Themes.DEFAULT_THEME) -> String:
+	if door_styles().has(wanted):
+		return wanted
+	return pick_style(Themes.ids_of_theme(door_styles().keys(), theme), wanted, room_id, target)
 
 
 ## The material of stairs (pure), same rule as style_for(); an unknown id counts as "auto".
-static func stairs_style_for(wanted: String, room_id: String, target: String) -> String:
-	return pick_style(STAIRS_STYLES.duplicate(), wanted, room_id, target)
+static func stairs_style_for(wanted: String, room_id: String, target: String, theme := Themes.DEFAULT_THEME) -> String:
+	if wanted in STAIRS_STYLES:
+		return wanted
+	return pick_style(Themes.ids_of_theme(STAIRS_STYLES, theme), wanted, room_id, target)
 
 
 static func pick_style(ids: Array, wanted: String, room_id: String, target: String) -> String:
@@ -134,6 +142,12 @@ static func stairs_texture(id: String, up: bool) -> Texture2D:
 func _room_id() -> String:
 	var room := _room_node()
 	return room.room_id if room != null else ""
+
+
+## Theme of the room this door is in (castle outside a room).
+func _theme() -> String:
+	var room := _room_node()
+	return str(room.theme) if room != null and "theme" in room else Themes.DEFAULT_THEME
 
 
 func _room_node() -> Node:

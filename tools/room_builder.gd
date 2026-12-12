@@ -10,10 +10,9 @@ const COLS := 40
 const ROWS := 23
 const TILE := 32
 const ROOM_SIZE := Vector2(1280, 720)
-const TILESET := "res://assets/tiles/castle_tileset_%s.tres"   # per tone
+## Theme, look and tone pick the TileSet (scripts/themes.gd, assets/tiles/themes.json).
+const Themes := preload("res://scripts/themes.gd")
 const TONES := ["light", "mid", "dark", "outdoor"]
-## Cobblestones (outdoor TileSet): alternative tile of the stone tiles (tools/build_tiles.gd).
-const COBBLE_ALT := 1
 const BG_TILE := Vector2i(0, 5)      # background in the atlas (tools/build_tiles.gd BG_POS)
 const TERRAIN_STONE := 0
 const TERRAIN_WOOD := 1
@@ -25,11 +24,11 @@ const MAX_JUMP_ROWS := 3
 const LEGEND := {
 	".": "empty", "#": "stone", "=": "wood", "H": "ladder", "|": "rope",
 	"~": "water", "_": "pit", "x": "grate", "S": "secret", "c": "coin",
-	"/": "ramp up to the right", "\\": "ramp up to the left", "%": "cobblestones (tone outdoor)",
+	"/": "ramp up to the right", "\\": "ramp up to the left", "%": "floor surface of the look (cobblestones, linoleum ...)",
 	"W": "wall look without collision (facade, Arnold walks in front of it)",
 }
 const HAZARDS := {"~": "water", "_": "pit", "x": "grate"}
-const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "tone", "backdrop"]
+const HEADERS := ["title", "building", "map_cell", "number", "all_enemies", "dark", "theme", "look", "tone", "backdrop"]
 
 const SCENES := {
 	"door": "res://scenes/door.tscn",
@@ -248,11 +247,23 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 		last_error = "tone must be light, mid, dark or outdoor (not '%s')" % tone
 		room.free()
 		return null
+	var theme: String = h.get("theme", Themes.DEFAULT_THEME)
+	var look_id: String = h.get("look", Themes.DEFAULT_LOOK)
+	if not Themes.has_theme(theme):
+		last_error = "unknown theme '%s' (themes: %s)" % [theme, ", ".join(Themes.theme_ids())]
+		room.free()
+		return null
+	if not Themes.is_valid(theme, look_id, tone):
+		last_error = "theme %s has no look '%s' with tone %s (looks: %s)" % [theme, look_id, tone, ", ".join(Themes.looks(theme))]
+		room.free()
+		return null
+	room.theme = theme
+	room.look = look_id
 	room.tone = tone
 	room.backdrop = h.get("backdrop", "")
 	var outdoor := tone == "outdoor"
 
-	var tile_set: TileSet = load(TILESET % tone)
+	var tile_set: TileSet = load(Themes.tileset_path(theme, look_id, tone))
 	var bg := TileMapLayer.new()
 	bg.name = "Background"
 	bg.tile_set = tile_set
@@ -266,7 +277,7 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 	var stone: Array[Vector2i] = []
 	var wood: Array[Vector2i] = []
 	var secret: Array[Vector2i] = []
-	var cobble: Array[Vector2i] = []
+	var floor_cells: Array[Vector2i] = []
 	var facade: Array[Vector2i] = []
 	for r in ROWS:
 		for c in COLS:
@@ -276,7 +287,7 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 				"#":
 					stone.append(Vector2i(c, r))
 				"%":
-					cobble.append(Vector2i(c, r))
+					floor_cells.append(Vector2i(c, r))
 				"W":
 					facade.append(Vector2i(c, r))
 				"=":
@@ -285,19 +296,19 @@ func build(sketch: Dictionary, room_id: String) -> Node2D:
 					secret.append(Vector2i(c, r))
 	# Secret walls count as stone while the tiles pick their edges (so nothing gives the
 	# secret away). Their tiles then move from "Tiles" (collision) into the wall's own layer.
-	if not cobble.is_empty() and not outdoor:
-		last_error = "cobblestones (%) need tone: outdoor"
+	if not floor_cells.is_empty() and not Themes.has_floor(theme, look_id, tone):
+		last_error = "the floor surface (%%) needs a look with a floor layer (%s/%s/%s has none)" % [theme, look_id, tone]
 		room.free()
 		return null
 	var stone_and_secret := stone.duplicate()
 	stone_and_secret.append_array(secret)
-	stone_and_secret.append_array(cobble)
+	stone_and_secret.append_array(floor_cells)
 	stone_and_secret.append_array(facade)
 	tiles.set_cells_terrain_connect(stone_and_secret, 0, TERRAIN_STONE)
-	# Cobblestones: same shape as the stone tile there (so wall and ground join without an
-	# edge), but the alternative tile with the cobblestone surface.
-	for cc in cobble:
-		tiles.set_cell(cc, 0, tiles.get_cell_atlas_coords(cc), COBBLE_ALT)
+	# Floor surface: same shape as the stone tile there (so wall and ground join without an
+	# edge), but the alternative tile with the floor texture of the look.
+	for cc in floor_cells:
+		tiles.set_cell(cc, 0, tiles.get_cell_atlas_coords(cc), Themes.FLOOR_ALT)
 	# Facade: picked its edges together with the stone (it joins the ground and walls without an
 	# edge, like a secret wall), then its tiles move to their own layer without collision.
 	if not facade.is_empty():

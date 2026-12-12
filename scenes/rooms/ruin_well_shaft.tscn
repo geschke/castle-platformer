@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_5sfq5"]
-[ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_dark.tres" id="2_45rh6"]
+[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_dark.tres" id="2_45rh6"]
 [ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="3_afiba"]
 [ext_resource type="Script" path="res://scripts/hazard.gd" id="4_tbwnp"]
 [ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="5_tb7x8"]

@@ -1,0 +1,88 @@
+{
+	"_doc": "Room themes (see scripts/themes.gd). theme -> edges (atlas_<edges>.png) and looks; look -> tones and layer textures. Paths are relative to res://assets/, %s = tone. Layers: stone (solid tiles), floor (optional alternative stone tile for walking surfaces, '%' in a sketch), wood (platforms), background. A tone entry inside a look overrides its layers for that tone.",
+	"castle": {
+		"edges": "rough",
+		"looks": {
+			"default": {
+				"tones": ["light", "mid", "dark", "outdoor"],
+				"stone": "tiles/src/stone_%s.png",
+				"wood": "tiles/src/wood_%s.png",
+				"background": "tiles/src/background_%s.png",
+				"outdoor": {
+					"stone": "outdoor/stone_out_game.png",
+					"floor": "outdoor/cobble_game.png",
+					"wood": "tiles/src/wood_mid.png",
+					"background": "tiles/src/background_mid.png"
+				}
+			}
+		}
+	},
+	"school": {
+		"edges": "straight",
+		"looks": {
+			"new": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_ceiling_%s.png",
+				"floor": "tiles/src/school_linoleum_%s.png",
+				"wood": "tiles/src/school_wood_%s.png",
+				"background": "tiles/src/school_plaster_%s.png"
+			},
+			"old": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_brick_%s.png",
+				"floor": "tiles/src/school_wood_%s.png",
+				"wood": "tiles/src/wood_%s.png",
+				"background": "tiles/src/school_linoleum_%s.png"
+			},
+			"shell": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_waschbeton_%s.png",
+				"floor": "tiles/src/school_yardconcrete_%s.png",
+				"wood": "tiles/src/wood_%s.png",
+				"background": "tiles/src/school_tarp_%s.png"
+			},
+			"cellar": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_waschbeton_%s.png",
+				"floor": "tiles/src/school_yardconcrete_%s.png",
+				"wood": "tiles/src/wood_%s.png",
+				"background": "tiles/src/school_brick_%s.png"
+			},
+			"sanitary": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_white_tiles_%s.png",
+				"floor": "tiles/src/school_wc_tiles_%s.png",
+				"wood": "tiles/src/school_wood_%s.png",
+				"background": "tiles/src/school_wc_tiles_%s.png"
+			},
+			"gym": {
+				"tones": ["light", "mid", "dark"],
+				"stone": "tiles/src/school_gym_panel_%s.png",
+				"floor": "tiles/src/school_wood_%s.png",
+				"wood": "tiles/src/school_wood_%s.png",
+				"background": "tiles/src/school_plaster_%s.png"
+			},
+			"outside": {
+				"tones": ["outdoor"],
+				"stone": "tiles/src/school_brick_mid.png",
+				"floor": "tiles/src/school_hex_pavers_mid.png",
+				"wood": "tiles/src/school_wood_mid.png",
+				"background": "tiles/src/school_plaster_mid.png"
+			},
+			"yard": {
+				"tones": ["outdoor"],
+				"stone": "tiles/src/school_waschbeton_mid.png",
+				"floor": "tiles/src/school_asphalt_mid.png",
+				"wood": "tiles/src/school_wood_mid.png",
+				"background": "tiles/src/school_plaster_mid.png"
+			},
+			"site": {
+				"tones": ["outdoor"],
+				"stone": "tiles/src/school_waschbeton_mid.png",
+				"floor": "tiles/src/school_yardconcrete_mid.png",
+				"wood": "tiles/src/wood_mid.png",
+				"background": "tiles/src/school_plaster_mid.png"
+			}
+		}
+	}
+}

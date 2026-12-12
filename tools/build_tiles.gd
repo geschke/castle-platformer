@@ -1,16 +1,18 @@
 @warning_ignore_start("integer_division")
 extends SceneTree
-## Builds the tile edge atlas and the TileSets: one per tone (light, mid, dark) and one for
-## outdoor rooms (tone "outdoor": rubble wall, cobblestones as an alternative stone tile, wood).
+## Builds the tile edge atlases and the TileSets of every room theme (assets/tiles/themes.json,
+## read through scripts/themes.gd): one atlas per edge style, one TileSet per theme, look and tone.
 ##
-##   godot --headless --path . -s tools/build_tiles.gd               -> assets/tiles/atlas.png
-##   godot --headless --path . --import                              -> Godot imports the new PNG
-##   godot --headless --path . -s tools/build_tiles.gd -- --tileset  -> castle_tileset_<tone>.tres
+##   godot --headless --path . -s tools/build_tiles.gd               -> assets/tiles/atlas_<edges>.png
+##   godot --headless --path . --import                              -> Godot imports the new PNGs
+##   godot --headless --path . -s tools/build_tiles.gd -- --tileset  -> tilesets/<theme>_<look>_<tone>.tres
 ##
-## The atlas holds only the SHAPE of every tile: its irregular outline, rim light, dark joint
-## and inner shading band. The surface itself (stone, wood, background) is NOT baked in:
-## assets/tiles/tile_fill.gdshader lays the large seamless texture assets/tiles/src/<kind>_<tone>.png
-## over the tiles in world coordinates. That way neighbouring tiles always fit together and
+## An atlas holds only the SHAPE of every tile: its outline, rim light, dark joint and inner
+## shading band. Edge styles: "rough" (castle stone, irregular) and "straight" (school, almost
+## straight cuts); both atlases have the same layout and the same wood tiles, so a room keeps its
+## tiles when its theme changes. The surface itself (stone, wood, background, floor) is NOT baked
+## in: assets/tiles/tile_fill.gdshader lays the large seamless texture of the look over the tiles
+## in world coordinates. That way neighbouring tiles always fit together and
 ## the texture only repeats every 20 x 14 tiles. The look follows tools/art/preview_edges.py.
 ##
 ## Atlas layout (32 px tiles):
@@ -25,9 +27,7 @@ extends SceneTree
 
 const TILE := 32
 const DIR := "res://assets/tiles/"
-const SRC_DIR := "res://assets/tiles/src/"
 const SHADER := "res://assets/tiles/tile_fill.gdshader"
-const TONES := ["light", "mid", "dark"]
 const VARIANTS := 4
 const ATLAS_SIZE := Vector2i(16, 6)
 const WOOD_ROW := 4
@@ -35,9 +35,9 @@ const BG_POS := Vector2i(0, 5)
 const SEED := 5
 
 ## Outline: depth = BASE + AMP * profile^1.3 px into the tile (profile 0..1).
+## Stone per edge style: [AMP_TOP (walking surfaces stay calm), AMP (sides and bottom)].
 const STONE_BASE := 1.0
-const STONE_AMP_TOP := 3.0   # walking surfaces stay calm
-const STONE_AMP := 5.5       # sides and bottom
+const STONE_AMPS := {"rough": [3.0, 5.5], "straight": [0.4, 0.8]}
 const WOOD_BASE := 1.0
 const WOOD_AMP_TOP := 1.0    # planks are straighter
 const WOOD_AMP := 2.0
@@ -53,24 +53,20 @@ const PROFILES := 6          # outline profiles per side kind
 ## Background surface: about 25 % darker and a touch cooler than the texture, so Arnold's
 ## dark trousers stand out (the texture files stay as they are). Color.WHITE = unchanged.
 const BG_TINT := Color(0.70, 0.74, 0.84)
-## Outdoor: the textures at game scale (tools/art/outdoor/scale_for_game.py). Cobblestones are
-## alternative tile COBBLE_ALT of every stone tile (same shape, other surface, no terrain, so
-## the terrain painter never picks them; tools/room_builder.gd swaps them in afterwards).
-const OUTDOOR := {
-	"stone": "res://assets/outdoor/stone_out_game.png",
-	"cobble": "res://assets/outdoor/cobble_game.png",
-	"wood": SRC_DIR + "wood_mid.png",
-	"background": SRC_DIR + "background_mid.png",
-}
-const COBBLE_ALT := 1
+## The floor surface (cobblestones, linoleum ...) is alternative tile Themes.FLOOR_ALT of every
+## stone tile (same shape, other surface, no terrain, so the terrain painter never picks it;
+## tools/room_builder.gd swaps it in afterwards).
+const Themes := preload("res://scripts/themes.gd")
 
 
 func _initialize() -> void:
 	if "--tileset" in OS.get_cmdline_user_args():
 		_build_tilesets()
 	else:
-		_build_atlas().save_png(DIR + "atlas.png")
-		print("Atlas written: atlas.png (now run `godot --headless --path . --import`, then `-- --tileset`)")
+		for edges in STONE_AMPS:
+			_build_atlas(edges).save_png(DIR + "atlas_%s.png" % edges)
+			print("Atlas written: atlas_%s.png" % edges)
+		print("Now run `godot --headless --path . --import`, then `-- --tileset`")
 	quit()
 
 
@@ -100,7 +96,9 @@ func _depths(profile: PackedFloat32Array, base: float, amp: float) -> PackedFloa
 
 # --- Atlas -------------------------------------------------------------------
 
-func _build_atlas() -> Image:
+func _build_atlas(edges: String) -> Image:
+	var amp_top: float = STONE_AMPS[edges][0]
+	var amp: float = STONE_AMPS[edges][1]
 	var atlas := Image.create_empty(ATLAS_SIZE.x * TILE, ATLAS_SIZE.y * TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -113,13 +111,13 @@ func _build_atlas() -> Image:
 		for mask in 16:
 			var sides := {}
 			if mask & 1 == 0:
-				sides["top"] = _depths(pick.call(), STONE_BASE, STONE_AMP_TOP)
+				sides["top"] = _depths(pick.call(), STONE_BASE, amp_top)
 			if mask & 2 == 0:
-				sides["right"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+				sides["right"] = _depths(pick.call(), STONE_BASE, amp)
 			if mask & 4 == 0:
-				sides["bottom"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+				sides["bottom"] = _depths(pick.call(), STONE_BASE, amp)
 			if mask & 8 == 0:
-				sides["left"] = _depths(pick.call(), STONE_BASE, STONE_AMP)
+				sides["left"] = _depths(pick.call(), STONE_BASE, amp)
 			_put(atlas, _shape_tile(sides), Vector2i(mask, variant))
 		for type in 4:
 			var sides := {
@@ -177,38 +175,36 @@ func _put(atlas: Image, tile: Image, cell: Vector2i) -> void:
 # --- TileSets ----------------------------------------------------------------
 
 func _build_tilesets() -> void:
-	var atlas: Texture2D = load(DIR + "atlas.png")
 	var shader: Shader = load(SHADER)
-	if atlas == null or shader == null:
-		push_error("atlas.png or the shader is not imported yet: run `godot --headless --path . --import` first")
+	if shader == null:
+		push_error("the shader is not imported yet: run `godot --headless --path . --import` first")
 		return
-	for tone in TONES:
-		var materials := {}
-		for kind in ["stone", "wood", "background"]:
-			var fill: Texture2D = load(SRC_DIR + "%s_%s.png" % [kind, tone])
-			if fill == null:
-				push_error("missing texture %s_%s.png (not imported?)" % [kind, tone])
-				return
-			var mat := ShaderMaterial.new()
-			mat.shader = shader
-			mat.set_shader_parameter("fill", fill)
-			if kind == "background":
-				mat.set_shader_parameter("tint", BG_TINT)
-			materials[kind] = mat
-		var err := ResourceSaver.save(_tileset(atlas, materials), DIR + "castle_tileset_%s.tres" % tone)
-		print("TileSet written: castle_tileset_%s.tres (%s)" % [tone, error_string(err)])
-	var outdoor := {}
-	for kind in OUTDOOR:
-		var fill: Texture2D = load(OUTDOOR[kind])
-		if fill == null:
-			push_error("missing texture %s (not imported?)" % OUTDOOR[kind])
+	DirAccess.make_dir_recursive_absolute(DIR + "tilesets")
+	for theme in Themes.theme_ids():
+		var atlas: Texture2D = load(DIR + "atlas_%s.png" % Themes.edges(theme))
+		if atlas == null:
+			push_error("atlas_%s.png is not imported yet: run `godot --headless --path . --import` first" % Themes.edges(theme))
 			return
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("fill", fill)
-		outdoor[kind] = mat
-	var err := ResourceSaver.save(_tileset(atlas, outdoor), DIR + "castle_tileset_outdoor.tres")
-	print("TileSet written: castle_tileset_outdoor.tres (%s)" % error_string(err))
+		for look in Themes.looks(theme):
+			for tone in Themes.tones(theme, look):
+				var materials := {}
+				for layer in Themes.LAYERS + [Themes.FLOOR]:
+					var path := Themes.texture_path(theme, look, tone, layer)
+					if path == "":
+						continue   # only the floor is optional
+					var fill: Texture2D = load(path)
+					if fill == null:
+						push_error("missing texture %s (not imported?)" % path)
+						return
+					var mat := ShaderMaterial.new()
+					mat.shader = shader
+					mat.set_shader_parameter("fill", fill)
+					if layer == "background" and tone != "outdoor":
+						mat.set_shader_parameter("tint", BG_TINT)
+					materials[layer] = mat
+				var out := Themes.tileset_path(theme, look, tone)
+				var err := ResourceSaver.save(_tileset(atlas, materials), out)
+				print("TileSet written: %s (%s)" % [out.get_file(), error_string(err)])
 
 
 func _tileset(atlas: Texture2D, materials: Dictionary) -> TileSet:
@@ -246,12 +242,12 @@ func _tileset(atlas: Texture2D, materials: Dictionary) -> TileSet:
 			for bit in 4:
 				if mask & (1 << bit):
 					td.set_terrain_peering_bit(sides[bit], 0)
-			if materials.has("cobble"):
-				var alt := src.create_alternative_tile(Vector2i(mask, variant), COBBLE_ALT)
-				var cobble := src.get_tile_data(Vector2i(mask, variant), alt)
-				cobble.material = materials["cobble"]
-				cobble.add_collision_polygon(0)
-				cobble.set_collision_polygon_points(0, 0, square)
+			if materials.has(Themes.FLOOR):
+				var alt := src.create_alternative_tile(Vector2i(mask, variant), Themes.FLOOR_ALT)
+				var floor_data := src.get_tile_data(Vector2i(mask, variant), alt)
+				floor_data.material = materials[Themes.FLOOR]
+				floor_data.add_collision_polygon(0)
+				floor_data.set_collision_polygon_points(0, 0, square)
 		for type in 4:
 			var td := _create(src, Vector2i(type * VARIANTS + variant, WOOD_ROW), square, materials["wood"])
 			td.terrain_set = 0

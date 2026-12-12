@@ -28,6 +28,8 @@ tone: light
 ########################################
 door ToMechanics at=3,19 target=test_mechanics/from_seesaw label="Mechanics"
 spawn from_mechanics at=3,19
+door ToSchool at=6,19 target=test_school/from_seesaw label="School" style=school_glass
+spawn from_school at=6,19
 item MedicineBall at=12,19 id=medicine_ball
 seesaw Seesaw at=24,19 direction=right
 coin LedgeCoin1 at=30,15

@@ -30,13 +30,13 @@ const EDGE_OVERLAP := 1.0      # px into the floor and the platform at both ends
 const THICKNESS := 20.0
 ## The drawn steps are finer than the slope steps, so the feet never seem to sink far in.
 const DRAWN_STEPS_PER_STEP := 2
-## Brightness factors on the stone texture of the room's tone (ramp_fill.gdshader).
+## Brightness factors on the stone texture of the room's look (ramp_fill.gdshader).
 const SHADE_BODY := Color(0.72, 0.72, 0.72)
 const SHADE_TREAD := Color(1.08, 1.06, 1.03)    # lit top edge of each step
 const SHADE_RISER := Color(0.42, 0.42, 0.44)    # front face of each step
 const SHADE_UNDER := Color(0.40, 0.40, 0.42)    # underside of the slab
-const FILL_PATH := "res://assets/tiles/src/stone_%s.png"
-const OUTDOOR_FILL := "res://assets/outdoor/stone_out_game.png"   # tone "outdoor"
+## Without a room (tests): the castle stone of light rooms.
+const DEFAULT_FILL := "res://assets/tiles/src/stone_light.png"
 const SHADER := preload("res://assets/tiles/ramp_fill.gdshader")
 
 var _shape: CollisionPolygon2D
@@ -47,20 +47,19 @@ func _ready() -> void:
 	collision_mask = 0
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
-	var tone := _tone()
-	mat.set_shader_parameter("fill", load(OUTDOOR_FILL if tone == "outdoor" else FILL_PATH % tone))
+	mat.set_shader_parameter("fill", load(_fill_path()))
 	material = mat
 	_rebuild()
 
 
-## The tone of the room this ramp is in (light/mid/dark), "light" outside a room.
-func _tone() -> String:
+## The stone texture of the room this ramp is in (its theme, look and tone).
+func _fill_path() -> String:
 	var n: Node = get_parent()
 	while n != null:
-		if "tone" in n:
-			return n.tone
+		if n.has_method("layer_texture"):
+			return n.layer_texture("stone")
 		n = n.get_parent()
-	return "light"
+	return DEFAULT_FILL
 
 
 ## Horizontal sign: +1 = up to the right.

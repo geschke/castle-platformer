@@ -17,6 +17,10 @@ the results are checked in (`assets/tiles/src/stone_*.png`).
 - `draw_doors.py` draws the 11 door sprites (closed and open, 1x and 2x), the two gate tiles and `doors.json` into `assets/doors/`; `python draw_doors.py <out_dir>`
 - `draw_keys_coins.py` draws the four key sprites and the 8-frame spinning coin into `assets/items/` (needs `draw_doors.py` next to it); `python draw_keys_coins.py <out_dir>`
 - `make_background_texture.py` photos -> three calm, dark background textures (same tones)
+- `make_school_textures.py` photos of the school and its building site -> seamless school textures (`assets/tiles/src/school_<name>_<light|mid|dark>.png`: brick, exposed aggregate concrete, white tiles, hexagonal pavers, yard concrete, asphalt, wood chips, tarp); `python make_school_textures.py PHOTO_DIR OUT_DIR [name ...]`
+- `make_interior_textures.py` invented, plain school interior textures (plaster, linoleum, toilet tiles, ceiling, blackboard, wood floor), no photos needed; `python make_interior_textures.py OUT_DIR`
+- `make_gym_textures.py` photos of the gym facade -> `school_gym_fascia_*` (brown band), `school_gym_panel_*` (white panels), `school_gym_glow_*` (glowing ribbed wall); `python make_gym_textures.py PHOTO_DIR OUT_DIR [name ...]`
+- `draw_school_doors.py` draws the 15 school doors; run it with `--merge-json assets/doors/doors.json`, because `draw_doors.py` alone rewrites `doors.json` without the school entries
 - `preview_edges.py` test scene of the edge look (reference for `tools/build_tiles.gd`)
 - `tilelib.py`, `quilt.py`, `edge_render.py` helpers
 

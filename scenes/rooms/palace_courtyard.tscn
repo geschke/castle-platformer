@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_aqpy8"]
-[ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_outdoor.tres" id="2_c1sfg"]
+[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_outdoor.tres" id="2_c1sfg"]
 [ext_resource type="PackedScene" path="res://scenes/prop.tscn" id="3_er70k"]
 [ext_resource type="PackedScene" path="res://scenes/squirrel.tscn" id="5_wx8jg"]
 [ext_resource type="PackedScene" path="res://scenes/cow.tscn" id="7_1kbp7"]

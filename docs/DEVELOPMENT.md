@@ -59,7 +59,7 @@ map, no paths between buildings. Buildings are listed in `GameState.BUILDINGS`:
 `"dev_only": true` hides a building in release builds (the test building uses it).
 
 A **room** is a scene `scenes/rooms/<room_id>.tscn` with a script `room.gd` on the root (`room_id`, `title`, `building`,
-`map_cell`, `tone`, ...). Rooms are not drawn by hand: write a text sketch, let the tool build the scene, then polish it
+`map_cell`, `theme`, `look`, `tone`, ...). Rooms are not drawn by hand: write a text sketch, let the tool build the scene, then polish it
 in the Godot editor.
 
 1. Write `tools/rooms/<building>/<room_id>.txt` (a character grid plus object lines, see
@@ -73,6 +73,7 @@ in the Godot editor.
 3. From then on the `.tscn` is the source of truth. Edit it in the editor.
 4. Give the room a `map_cell` (column, row on the building's map; row −1 is one floor up). Interior rooms get their
    wall tone from the row (above ground light, ground floor medium, cellars dark); outdoor rooms use `tone: outdoor`.
+   A building that does not look like a castle sets `theme:` and `look:` in every sketch (see "Room themes" below).
 5. Connect rooms with doors, stairs or ladders: `target=<room_id>/<spawn_name>`. The spawn is a node under `Spawns` in the
    target room. The spawn to a door stands on the same tile as the door back.
 6. Run the smoke test. It checks that every door, stairs and ladder leads to an existing room and spawn, that every
@@ -124,8 +125,19 @@ the languages are never translated.
 
 ## Graphics
 
-- **Wall tiles:** room scenes use a TileMap (32 px grid). The atlas is built from seamless source images in
-  `assets/tiles/src/`; after changing a source, run `godot --headless --path . -s tools/build_tiles.gd`.
+- **Wall tiles:** room scenes use a TileMap (32 px grid). An edge atlas (`assets/tiles/atlas_<edges>.png`) holds only the
+  shape of each tile; the surface comes from large seamless images in `assets/tiles/src/`, laid over the tiles by
+  `assets/tiles/tile_fill.gdshader`. After changing a source or `themes.json`, run
+  `godot --headless --path . -s tools/build_tiles.gd`, then `--import`, then `build_tiles.gd -- --tileset`.
+- **Room themes:** `assets/tiles/themes.json` (read by `scripts/themes.gd`) lists every theme (`castle`, `school`), its
+  edge style (`rough`, `straight`) and its looks; a look names the texture of each layer per tone (`stone` = solid tiles,
+  `floor` = optional surface for walking areas, `%` in a sketch, `wood` = platforms, `background`). A room has `theme`,
+  `look` and `tone`; together they pick `assets/tiles/tilesets/<theme>_<look>_<tone>.tres`. The castle has one look,
+  `default`; the school has `new`, `old`, `shell`, `cellar`, `sanitary`, `gym` (indoor tones) and `outside`, `yard`,
+  `site` (tone `outdoor`). Doors and stairs with `style = auto` pick only looks of the room's theme: a look belongs to a
+  theme when its id starts with `<theme>_` (`school_glass`), ids without such a prefix belong to the castle. A new theme
+  (say `factory`) needs an entry in `themes.json`, its textures and `factory_*` door pictures, but no code. All rooms of
+  a building share one theme (smoke test). Test room: `test_school` (#100, door "School" in `test_seesaw`).
 - **Everything else** (doors, items, enemies, props, stairs, spouts, the seesaw) is drawn by scripts in `tools/art/`
   or generated and then cut out; see [tools/art/README.md](../tools/art/README.md). Sprites come as `<name>.png` and
   `<name>_2x.png` (the 2x file is drawn at half size, so it stays sharp).

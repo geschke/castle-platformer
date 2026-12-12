@@ -46,8 +46,8 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 - **Türen** (`door.gd`) kennen nur `target_room`, `target_spawn` und optional `required_key`
   (`red`, `blue`, `green`, `yellow`). Spawns sind `Marker2D` unter `Spawns`, der Knotenname ist der Spawn-Name. Der Spawn einer Tür oder Treppe steht **genau auf der Tür zurück** (Arnold kommt in der Tür an,
   nicht daneben, Ralf 25.11.2026; prüft der Smoke-Test). Die Tür reagiert nur auf neues Drücken, er läuft also nicht zurück.
-  Aussehen: `style` = eine der 11 Ids aus `assets/doors/doors.json` (nur Einträge mit `lock`, die Datei beschreibt auch
-  die Gitterkacheln) oder `auto` (stabil aus den beiden verbundenen Räumen, sortiert: **beide Seiten einer Tür sehen
+  Aussehen: `style` = eine der 26 Ids aus `assets/doors/doors.json` (11 Burgtüren, 15 `school_*`; nur Einträge mit `lock`, die Datei beschreibt auch
+  die Gitterkacheln) oder `auto` (nur Türen des Raumthemas: Ids mit Präfix `<theme>_` gehören zu dem Thema, ohne Präfix zur Burg, siehe „Raumthemen“; stabil aus den beiden verbundenen Räumen, sortiert: **beide Seiten einer Tür sehen
   gleich aus**, Ralf 21.11.2026; der Smoke-Test prüft das für alle Räume, auch feste Stile). Gezeichnet `door_<id>_2x.png` mit halber
   Größe, **immer geschlossen**, auch aufgeschlossen (Ralf 25.11.2026: Arnold schließt jede Tür hinter sich, der Hinweis
   „E: Tür öffnen“ passt dann; die Bilder `_open` werden nicht mehr benutzt). Schlüsseltür: `KEY_TINT` 15 % Farbstich (bleibt),
@@ -426,8 +426,9 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   (dort rechts Tür „Stomp“).
 - Kachelraster 32 px. Räume bestehen aus zwei `TileMapLayer`: `Background` (Hintergrundmauer,
   ohne Kollision) und `Tiles` (Stein und Holz als Terrain „Stone“/„Wood“, Kollision Ebene 1).
-  **Tonstufen:** `room.tone` (`light`/`mid`/`dark`, Skizze `tone:`) wählt `assets/tiles/castle_tileset_<tone>.tres`;
-  `room._ready()` setzt es auf alle `TileMapLayer` des Raums (Tonstufe im Inspector ändern genügt fürs Spiel).
+  **Tonstufen:** `room.tone` (`light`/`mid`/`dark`/`outdoor`, Skizze `tone:`) wählt zusammen mit Thema und Variante
+  `assets/tiles/tilesets/<theme>_<look>_<tone>.tres` (siehe „Raumthemen“);
+  `room._ready()` setzt es auf alle `TileMapLayer` des Raums (Tonstufe, Thema, Variante im Inspector ändern genügt fürs Spiel).
   Stadtschloss nach Stockwerk: `map_cell.y < 0` hell, `0` mittel, `> 0` dunkel (prüft der Smoke-Test).
   `room._ready()` legt außerdem eine Schattenebene `Shadow` (`tile_shadow.gd`, nur zur Laufzeit) zwischen
   Hintergrund und Kacheln. Alle Räume des Stadtschlosses sind gekachelt,
@@ -442,7 +443,18 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   `.tscn` die Quelle der Wahrheit (Editor). Geheimwände sind beim Kachel-Setzen Stein (die Nachbarn bekommen keine
   verräterischen Kanten), danach wandern ihre Kacheln aus `Tiles` in eine eigene Ebene `Look` unter dem
   `SecretWall`-Knoten (ohne Kollision).
-- **Außenräume** (`tone = outdoor`, Muster: `test_courtyard`): `castle_tileset_outdoor.tres` (aus `build_tiles.gd`, gleicher
+- **Raumthemen** (Ralf 12.12.2026, Auftrag 36): `assets/tiles/themes.json`, gelesen von `scripts/themes.gd` (preload, statisch).
+  Jeder Raum hat `theme` (`castle`, `school`, später z. B. `factory`; Vorgabe `castle`), `look` (Variante im Thema; Burg nur
+  `default`, Schule `new`, `old`, `shell`, `cellar`, `sanitary`, `gym` in light/mid/dark und `outside`, `yard`, `site` mit `outdoor`)
+  und `tone`. Pro Thema eine Kantenform (`edges`: Burg `rough` = `atlas_rough.png`, Schule `straight` = `atlas_straight.png`, gleiches
+  Atlas-Layout und gleiche Holzkacheln, `STONE_AMPS` in `build_tiles.gd`), pro Variante die Texturen je Ebene und Tonstufe (`stone`,
+  optional `floor` = Alternativkachel 1, `%` in der Skizze, `wood`, `background`; Muster mit `%s` = Tonstufe, ein Tonstufen-Eintrag
+  überschreibt). Die Rampe nimmt `room.layer_texture("stone")`. Unbekannte Kombination: Warnung, Burg-TileSet (`room.tileset_path()`).
+  Türen und Treppen mit `auto` wählen nur Looks des Raumthemas (`Themes.ids_of_theme()`; hat ein Thema keine eigenen, alle).
+  Ein neues Thema = Eintrag in `themes.json`, Texturen, Türbilder `<theme>_*`, kein Code. Smoke-Test: jede Kombination hat Atlas,
+  TileSet und Texturen, jeder Raum eine gültige, alle Räume eines Gebäudes dasselbe Thema, jede Raumszene verweist auf ihr TileSet.
+  Testraum `test_school` (#100, `map_cell` (4, 1), Tür „School“ in `test_seesaw`, beide `school_glass`).
+- **Außenräume** (`tone = outdoor`, Muster: `test_courtyard`): `castle_default_outdoor.tres` (aus `build_tiles.gd`, gleicher
   Atlas) füllt Stein mit der Bruchsteinmauer, Holz mit `wood_mid`; **Pflaster** ist die Alternativkachel 1 jeder Steinkachel
   (ohne Terrain, der Generator tauscht sie nach dem Kachelsetzen ein, deshalb ohne Kante zwischen Mauer und Boden).
   Texturen im Spielmaßstab `assets/outdoor/*_game.png` (`tools/art/outdoor/scale_for_game.py`): die Außengrafik ist für
@@ -494,12 +506,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   **Zugbrücke im Generator:** Objektzeile
   `drawbridge`. Die Erreichbarkeitsprüfung (`room_exits()`/`bridge_lever()` im Smoke-Test) behandelt Ausgänge auf der
   Scharnier-Seite (gegenüber der Spitze) als „braucht den Hebel“; ein Hebel gilt als erreicht, sobald sein Raum erreicht ist.
-- **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas.png`, darin steht **nur die Form** jeder Kachel
+- **Kacheln:** `tools/build_tiles.gd` baut `assets/tiles/atlas_<edges>.png` (je Kantenform, siehe „Raumthemen“), darin steht **nur die Form** jeder Kachel
   (zerklüfteter Umriss mit periodischen Profilen, Lichtkante oben links, dunkle Fuge, Innenband; fester Seed, 4 Varianten
   pro Terrain-Fall, Holz gerader). Die Fläche kommt aus den großen nahtlosen Texturen `assets/tiles/src/<stone|wood|
   background>_<tone>.png`: `assets/tiles/tile_fill.gdshader` legt sie in Welt-Koordinaten unter die Form (keine
   Kachelfugen, Wiederholung erst nach 20 x 14 Kacheln). Abweichung von Ralfs Vorgabe (zufällige 32-px-Ausschnitte im
-  Atlas): die Ausschnitte ergaben ein sichtbares Raster. Pro Tonstufe ein TileSet mit eigenen Materialien.
+  Atlas): die Ausschnitte ergaben ein sichtbares Raster. Pro Thema, Variante und Tonstufe ein TileSet mit eigenen Materialien.
   Der Hintergrund wird im Material um `BG_TINT` (ca. 25 % dunkler, leicht kühl) abgedunkelt, damit Arnold sich abhebt;
   die Texturdateien bleiben unverändert.
   Ablauf: `godot --headless --path . -s tools/build_tiles.gd`, dann `godot --headless --path . --import`, dann
@@ -2254,6 +2266,213 @@ Alternative zur Prüfung: das Brett als One-Way-Plattform wie der Klappstuhl, di
 7. **Erreichbarkeitstest** im vollen Umfang (alle Punkte aus „Prüfung“), Warnungen aus den Aufträgen 21 und 22 verschwinden. Ralf spielt das Gebäude einmal komplett durch (Bro sagt ihm den schnellsten Weg über die Pflichtkette und welche Räume Bonus sind).
 8. Ein eigener Commit auf Englisch. Danach: **Playtest** durch Ralf, dann Feinschliff (Münzen, Gegnerdichte, Texte), erst dann denkt man an ein Gebäude 3 (`fortress`, 50+ Räume).
 
+## Gebäude 3: Schule (`school`, Plan von Ralf und Claude, 11.12.2026; Aufträge 36 bis 41)
+
+**Entscheidung Ralf (11.12.2026):** Das dritte Gebäude ist die **Schule, die gerade saniert wird** (Idee in „Ideen für weitere Gebäude“, jetzt freigegeben) mit **30 Räumen**, davon **zwei ganz dunkle** (`dark: true`). Titel vorerst
+generisch: `Old School` (Arbeitstitel, Ralf hat keinen im Sinn, nicht selbst einen erfinden). Gebäude-id `school`, Raum-ids `school_<name>`, Skizzen in `tools/rooms/school/`, Startraum `school_forecourt`,
+Spawn `start`, ein Ziel (`treasure`, hier die **Schulglocke** auf dem Dach). Wie immer: eigenes Spiel, keine Wege zu anderen Gebäuden, Spielstand pro Gebäude.
+
+**Die Idee:** Die Schule ist **dreigeteilt, und man sieht es**: **renoviert** (weißer Putz, frisches Linoleum, Glastüren, Whiteboard), **alt** (Holzboden, Kreidetafel, Garderobe, grünes Linoleum-Gefühl) und **Rohbau** (Backstein und Beton, Plastikplanen, Gerüst, Baustellenlicht).
+Dazu Außenräume (Vorplatz, Pausenhof, Baustelle, Schulgarten, Gerüst, Dach) und ein Keller mit Technik und Archiv. Der Einstieg ist trocken wie bei der Burgruine: **„Das Portal ist zu, der Bauzaun nicht.“** Man startet draußen und kommt
+über das **Gerüst** ins Haus. Die Turnhalle ist von außen ein markantes Gebäude (braunes Fassadenband, weiße Paneele, abends leuchtende Riffelwand), der **Medizinball aus der Burgruine kommt dort heim**.
+
+**Außentüren (Regel, einmal bauen):** Haupteingang (Vorplatz ↔ Foyer) ist **von außen zu, von innen offen** (Abkürzung, wenn man drin ist). Die blaue Hintertür im Schulgarten ist nur **Deko** (Bro prüft, ob als Prop oder als Tür ohne Ziel; sonst weglassen). Der Test behandelt den Haupteingang als **Einbahntür von innen nach außen**.
+
+### Stile (Aussehen, nicht der Ton: Der Ton folgt weiter der Licht-Regel y < 0 hell, y = 0 mittel, y > 0 dunkel; Außenräume `tone: outdoor`)
+
+Texturen liegen unter `assets/tiles/src/` (`school_<material>_<light|mid|dark>.png`, 640×448, nahtlos). Jeder Raum bekommt `theme: school` und eine Variante `look:` (gebaut mit Auftrag 36, siehe Architektur „Raumthemen“; Ids: neu = `new`, alt = `old`, roh = `shell`, keller = `cellar`, sanitaer = `sanitary`, halle = `gym`, aussen = `outside`/`yard`/`site`):
+
+| Stil | Wand | Boden | Besonderes |
+|---|---|---|---|
+| `neu` (renoviert) | `school_plaster` | `school_linoleum` | Decke `school_ceiling`, Glastüren, sauber |
+| `alt` | `school_plaster` | `school_wood` | Kreidetafel (`school_blackboard`), Garderobe, Holzbänke |
+| `roh` (Rohbau) | `school_waschbeton` oder `school_brick` | `school_yardconcrete` | Planen (`school_tarp`), Gerüststangen, Baustellenlicht |
+| `keller` | `school_brick` | `school_yardconcrete` | dunkel, Rohre, flackerndes Neonlicht |
+| `sanitaer` | `school_wc_tiles` / `school_white_tiles` | `school_wc_tiles` | Kabinen als Plattformen |
+| `halle` | `school_gym_panel` (außen), innen `school_plaster` mit Fensterband `school_gym_glow` | `school_wood` | Turnhalle, Geräteraum, Aula |
+| `aussen` | Fassaden: `school_brick`, `school_waschbeton`, Halle: `school_gym_fascia` und `school_gym_panel` | Vorplatz `school_hex_pavers`, Pausenhof `school_asphalt` und `school_woodchips`, Baustellenhof `school_yardconcrete` | Gras, Büsche, Bauzaun |
+
+### Karte (`map_cell` = Spalte,Zeile; y = -1 ist ein Stockwerk höher, y = 1 und 2 sind Keller)
+
+```
+         x=-2        x=-1        x=0         x=1         x=2         x=3         x=4         x=5         x=6         x=7         x=8
+y=-2                                                                                                      Dachboden   Dach
+y=-1                 Gerüst      Lehrerzim.  Sekretariat Treppenh.   Flur OG     KZ alt      KZ renov.   KZ Rohbau   Physik      WC
+y= 0     Schulgarten Baustellenh Pausenhof   Vorplatz    Foyer       Flur EG     Bücherei    Mensa       Aula        Turnhalle   Geräteraum
+y= 1                             Fahrradk.   dunk.Archiv Archiv      Kellerflur  Heizungsk.  dunk.Heizk.
+y= 2                                                                 Werkstatt
+```
+
+| Nr | Raum-id | Titel (EN) | `map_cell` | Ton | Stil |
+|---|---|---|---|---|---|
+| 01 | `school_forecourt` | Forecourt | 1,0 | outdoor (**START**) | aussen |
+| 02 | `school_playground` | Schoolyard | 0,0 | outdoor (Wippe, Basketballkorb) | aussen |
+| 03 | `school_building_yard` | Building Site Yard | -1,0 | outdoor (Container, Betonmischer) | aussen |
+| 04 | `school_garden` | School Garden | -2,0 | outdoor (Hochbeete, **Hebel**) | aussen |
+| 05 | `school_scaffolding` | Scaffolding | -1,-1 | outdoor (Gerüst an der Fassade) | aussen / roh |
+| 06 | `school_foyer` | Foyer | 2,0 | mid | neu |
+| 07 | `school_hall_ground` | Ground Floor Corridor | 3,0 | mid | alt |
+| 08 | `school_library` | Library | 4,0 | mid | alt |
+| 09 | `school_canteen` | Canteen | 5,0 | mid | neu |
+| 10 | `school_aula` | Assembly Hall | 6,0 | mid | alt (Bühne, Rundbogentür) |
+| 11 | `school_gym` | Gym | 7,0 | mid | halle |
+| 12 | `school_equipment_room` | Equipment Room | 8,0 | mid | halle |
+| 13 | `school_stairwell` | Stairwell | 2,-1 | light | neu |
+| 14 | `school_staff_room` | Staff Room | 0,-1 | light | neu |
+| 15 | `school_office` | Secretary's Office | 1,-1 | light | neu |
+| 16 | `school_hall_upper` | Upper Corridor | 3,-1 | light | alt (Garderoben) |
+| 17 | `school_classroom_old` | Old Classroom | 4,-1 | light | alt |
+| 18 | `school_classroom_new` | Renovated Classroom | 5,-1 | light | neu |
+| 19 | `school_classroom_shell` | Classroom Under Construction | 6,-1 | light | roh |
+| 20 | `school_physics` | Physics Room | 7,-1 | light | neu |
+| 21 | `school_toilets` | Toilets | 8,-1 | light | sanitaer |
+| 22 | `school_attic` | Attic | 6,-2 | light (Dachfenster, Staub) | roh |
+| 23 | `school_roof` | Roof | 7,-2 | outdoor (**Ziel**) | aussen |
+| 24 | `school_cellar_hall` | Cellar Corridor | 3,1 | dark | keller |
+| 25 | `school_boiler_room` | Boiler Room | 4,1 | dark | keller |
+| 26 | `school_boiler_dark` | Behind the Boiler | 5,1 | dark, `dark: true` | keller |
+| 27 | `school_archive` | Archive | 2,1 | dark | keller |
+| 28 | `school_archive_dark` | Deep Archive | 1,1 | dark, `dark: true` | keller |
+| 29 | `school_workshop` | Caretaker's Workshop | 3,2 | dark | keller |
+| 30 | `school_bike_cellar` | Bicycle Cellar | 0,1 | dark | keller |
+
+Die `map_cell`-Werte sind ein Vorschlag, Bro darf sie beim Bauen anpassen (kein Feld doppelt, keine Linie über ein fremdes Feld). Titel sind Arbeitstitel (Ralf liest gegen, Deutsch in `de.po`).
+
+### Verbindungen (T = Tür, S↑/S↓ = Treppe zwischen den Räumen, L = Leiter; Bild = `style` aus `doors.json`, Vorschlag)
+
+| Von | Nach | Art | Schloss | Bild |
+|---|---|---|---|---|
+| Vorplatz | Schulhof | T | offen | Tor / Lücke im Zaun (kein Bild nötig) |
+| Schulhof | Baustellenhof | T | offen (Bauzaun-Lücke) | Lücke im Zaun |
+| Baustellenhof | Schulgarten | T | offen (Gartentür) | `school_bluewood` |
+| Schulhof | Fahrradkeller | S↓ | offen (Bonus, Sackgasse) | `school_perforated` |
+| Baustellenhof | Gerüst | **Laufsteg** (`Drawbridge`, `lever="school_garden/Lever"`) | Hebel | Brett, siehe Auftrag 37 |
+| Gerüst | Lehrerzimmer | T | offen (Balkontür) | `school_frenchwindow` |
+| Lehrerzimmer | Sekretariat | T | **gelb** | `school_posthorn` |
+| Sekretariat | Treppenhaus | T | offen | `school_white` |
+| Treppenhaus | Foyer | S↓ | offen | (Treppe) |
+| Treppenhaus | Flur OG | T | offen | `school_firesteel` |
+| Foyer | Vorplatz | T | **nur von innen** (Abkürzung) | `school_glass` |
+| Foyer | Flur EG | T | offen | `school_greenglass` |
+| Flur EG | Bücherei | T | **blau** | `school_veneer` |
+| Bücherei | Mensa | T | offen | `school_pullbars` |
+| Mensa | Aula | T | offen | `school_glazedwood` |
+| Aula | Turnhalle | T | offen | `school_firesteel` |
+| Turnhalle | Geräteraum | T | offen | `school_white` |
+| Flur EG | Kellerflur | S↓ | **rot** | `school_firesteel` |
+| Kellerflur | Archiv | T | offen | `school_white` |
+| Archiv | Tiefes Archiv | T | offen | `school_white` |
+| Kellerflur | Heizungskeller | T | offen | `school_tech` |
+| Heizungskeller | Hinterm Kessel | T | offen | `school_tech` |
+| Kellerflur | Werkstatt | S↓ | **grün** | `school_greenpanel` |
+| Flur OG | Altes Klassenzimmer | T | offen | `school_white` |
+| Altes Klassenzimmer | Renoviertes Klassenzimmer | T | offen | `school_white` |
+| Renoviertes Klassenzimmer | Klassenzimmer im Bau | T | offen | `school_white` |
+| Klassenzimmer im Bau | Physiksaal | T | offen | `school_white` |
+| Physiksaal | WC | T | offen | `school_white` |
+| Klassenzimmer im Bau | Dachboden | T | **Sondertür** (Absperrband, braucht das **Cuttermesser**, Auftrag 39) | `school_osb_taped`, danach `school_osb` |
+| Dachboden | Dach | L (Dachluke) | offen | (Leiter) |
+
+**Wichtig (Umgehungen):** Mensa, Aula, Turnhalle und Geräteraum haben **keine** zweite Verbindung (nur über die Bücherei); der Kellerflur nur über die rote Tür; die Werkstatt nur über die grüne Tür;
+der Dachboden **nur** über die Sondertür (kein Weg vom Treppenhaus oder der Physik); das Lehrerzimmer nur über Gerüst und Sekretariat; das **Foyer ist von außen nicht betretbar** (nur über das Treppenhaus).
+Das Fahrradkeller ist keine Verbindung ins Haus. Der Erreichbarkeitstest muss das alles bestätigen.
+
+### Pflichtkette (muss der Erreichbarkeitstest bestätigen, siehe „Prüfung“ unten)
+
+1. **Ohne Schlüssel:** Vorplatz → Schulhof → Baustellenhof → Schulgarten (**Hebel** `Lever`, lässt den Laufsteg zum Gerüst im Baustellenhof herunter) → zurück, Laufsteg → Gerüst → Balkontür → Lehrerzimmer mit dem **gelben Schlüssel** (Schlüsselkasten).
+2. **Gelb** öffnet das Sekretariat (**blauer Schlüssel**). Weiter Treppenhaus → Foyer → Flur EG.
+3. **Blau** öffnet die Bücherei (**roter Schlüssel**). Dahinter Mensa, Aula, Turnhalle (**Medizinball**), Geräteraum (**Laterne**, `lantern`): Bonus und Hilfsmittel, kein Pflichtweg.
+4. **Rot** öffnet den Kellerflur. Heizungskeller → **Hinterm Kessel** (`dark: true`, **grüner Schlüssel**; die Laterne ist eingeplant, aber kein Test-Pflichtteil).
+5. **Grün** öffnet die Werkstatt: das **Cuttermesser** (neues Werkzeug, Auftrag 39).
+6. Zurück ins Obergeschoss (Treppenhaus, Flur OG, Altes und Renoviertes Klassenzimmer) → **Klassenzimmer im Bau**: das Band an der Sondertür mit dem Messer durchschneiden → Dachboden → Dach: **Schulglocke** (Ziel). Arnold: „Ferien.“
+
+**Bonus (kein Pflichtweg):** Archiv und Tiefes Archiv (`dark: true`), Fahrradkeller, Physiksaal, WC, Mensa, **Wippe im Schulhof** (Medizinball aus der Turnhalle, hinter der Wippe ein Absatz mit Belohnung, nie ein Schlüssel).
+
+Weichen für Sackgassen-Sicherheit (alle im Test prüfen): kein Schlüssel hinter seiner eigenen Tür; der Hebel ist ohne Laufsteg erreichbar; das **Cuttermesser liegt nicht hinter der Sondertür**; der Medizinball liegt nicht hinter der Wippe; die Laterne ist keine Pflicht;
+der Haupteingang gilt nur von innen nach außen; **kein Geheimgang** in dieser Schule (spart Aufwand).
+
+### Inhalt der Räume (Anhaltspunkte, nicht in Stein gemeißelt; Gegnerdichte und Münzen wie im Stadtschloss, nur vorhandene Gegnertypen: Läufer, Flieger, Spinnen; Taube und Ratte kommen später mit Grafik)
+
+- **Vorplatz:** Start, ruhig, Sechseck-Pflaster, junges Bäumchen mit Stütze, Absperrband, geschlossenes Glasportal (Deko, Spruch von Arnold beim ersten Mal: „Das Portal ist zu. Der Zaun nicht.“, nur wenn es einen Einmal-Spruch gibt). Kein Gegner nahe dem Spawn.
+- **Schulhof:** Hackschnitzel und Asphalt, Basketballkorb, die **Wippe** (Auftrag 38 baut sie fertig), im Hintergrund die **Turnhallenfassade** (Texturen `school_gym_*`), Läufer, Fahrradkeller-Abgang.
+- **Baustellenhof:** Container, Betonmischer, Schubkarre, Zementsäcke, Bauzaun; der **Laufsteg** zum Gerüst ist hochgeklappt und sichtbar.
+- **Schulgarten:** ruhig, Hochbeete, Sonnenblumen, der **Hebel**, die blaue Hintertür als Deko; Sackgasse.
+- **Gerüst:** Kletterraum an der Fassade (Leitern, Planen), Flieger; Ausgang ist die Balkontür.
+- **Lehrerzimmer:** Kaffeemaschine, Schlüsselkasten mit dem **gelben Schlüssel**, Ruhe, Boost-Essen.
+- **Sekretariat:** Stempel, Aktenordner, **blauer Schlüssel**.
+- **Treppenhaus / Foyer / Flur EG:** Verteiler, Garderoben im alten Teil, Läufer.
+- **Bücherei:** Regale als Plattformen, **roter Schlüssel** (oben, Leiter), ruhige Spinne.
+- **Mensa:** viele Münzen, Tresen, Tabletts (Boost-Essen und Getränke, zählen halb).
+- **Aula:** Bühne, Vorhang, zwei Ebenen.
+- **Turnhalle:** Seile, Ringe, Matten; der **Medizinball** (Auftrag 23 hat Gegenstand und Wippe); die Fensterwand `school_gym_glow` leuchtet.
+- **Geräteraum:** Matten, Bock, Barren, die **Laterne**.
+- **Flur OG / Klassenzimmer / Physiksaal / WC:** Abwechslung zwischen alt (Kreidetafel), renoviert (sauber, fast leer) und Rohbau (Planen, Gerüststangen, **Sondertür**); Physik mit Pendel als Hindernis; WC mit Kabinen als Plattformen und tropfendem Hahn.
+- **Dachboden:** Gerümpel, alte Schulbänke, Staubstrahlen, Leiter zur Dachluke.
+- **Dach:** Flachdach, Dachreiter mit der **Schulglocke** (`treasure`, Endansicht „You cleared Old School“).
+- **Kellerflur / Heizungskeller:** Rohre als Plattformen, flackerndes Licht, Brummen; **Hinterm Kessel** und **Tiefes Archiv** sind `dark: true` mit Spinnen und viel Dunkel.
+- **Archiv:** Aktenregale, Rollwagen, **Hinweis-Kuriosität** (Entwurf: ein Zeugnis von 1974, Text im Ton der anderen Kuriositäten, Ralf liest gegen); **Tiefes Archiv:** Bonus, die Belohnung für Mutige.
+- **Werkstatt:** Werkbank, **Cuttermesser**, Boost-Essen. **Fahrradkeller:** verlassene Räder als Plattformen, Bonus.
+
+**Regel für Stürze und Optik:** Fallgruben führen nie in einen Keller (wie bei allen Gebäuden). **Keine Kürbislaterne.** Neue Kuriositäten-Bilder und Schulgegner kommen später, nicht in diesen Aufträgen.
+
+### Stufen (sechs Aufträge, damit Ralf dazwischen spielen und umplanen kann)
+
+- **Auftrag 36: Schul-Look** (Texturen-Mechanismus, ein Testraum, Gebäude-Eintrag leer).
+- **Auftrag 37: Außen und Einstieg (8 Räume):** `school_forecourt`, `school_playground`, `school_building_yard`, `school_garden`, `school_scaffolding`, `school_staff_room`, `school_office`, `school_stairwell`.
+- **Auftrag 38: Erdgeschoss (8 Räume):** `school_foyer`, `school_hall_ground`, `school_library`, `school_canteen`, `school_aula`, `school_gym`, `school_equipment_room`, `school_bike_cellar`.
+- **Auftrag 39: Sondertür und Cuttermesser** (neuer Baustein, wie Wippe und Klappstuhl).
+- **Auftrag 40: Obergeschoss und Dach (8 Räume):** `school_hall_upper`, `school_classroom_old`, `school_classroom_new`, `school_classroom_shell`, `school_physics`, `school_toilets`, `school_attic`, `school_roof`.
+- **Auftrag 41: Keller und Abschluss (6 Räume):** `school_cellar_hall`, `school_boiler_room`, `school_boiler_dark`, `school_archive`, `school_archive_dark`, `school_workshop`.
+
+### Prüfung für alle Aufträge der Schule
+
+1. **Erreichbarkeitstest** auf `school` ausdehnen: Ziel erreichbar; kein Schlüssel hinter seiner eigenen Farbe; **Hebel in einem anderen Raum** (Laufsteg im Baustellenhof); Haupteingang nur von innen; Sondertür braucht das Cuttermesser, das ohne sie erreichbar ist; Umgehungen aus „Wichtig (Umgehungen)“ ausgeschlossen. Solange Teile fehlen, prüft der Test nur, was schon da ist (Türen zu noch nicht gebauten Räumen entstehen erst mit dem Zielraum, wie bei der Burgruine).
+2. Jeder Raum lädt und passt auf den Bildschirm, Türen, Treppen und Leitern zeigen auf existierende Räume und Spawns, Gegner-Plätze haben `MIN_ENEMY_DISTANCE`, **Spawns über festem Boden**.
+3. **`map_cell`** überall gesetzt, kein Feld doppelt, keine Linie über ein fremdes Feld, Licht-Regel für Innenräume (y < 0 hell, y = 0 mittel, y > 0 dunkel), Außenräume `tone: outdoor`.
+4. **Gebäude-Eintrag** `GameState.BUILDINGS["school"]` (`title` `Old School`, `start_room` `school_forecourt`, `start_spawn` `start`) kommt mit Auftrag 37, **im Menü nur in Debug-Builds** (wie `test`), bis Auftrag 41 fertig ist; dann frei. Raumzahl im Menü wächst mit; Titel in `castle.pot` und `de.po` („Old School“ / „Alte Schule“, Arbeitstitel).
+5. **Nicht bei jedem Auftrag:** Lizenzen (nur bei neuen Bildern), Texte (englisch im Code mit `tr()`, `castle.pot`, `de.po`), Sounds (neue Ereignisse in `assets/audio/SOUNDS.md`), Screenshots einzelner Räume für Ralf.
+6. Zum Schluss jedes Auftrags sagt Claude Code Ralf, worauf er beim Spielen achten soll (Wege, Sprungweiten, Gegnerdichte, ob ein Raum zu leer oder zu voll ist, ob der Schul-Look zu hell oder zu dunkel wirkt). Das Spielgefühl entscheidet Ralf, nicht der Test.
+
+### Auftrag 36: Schul-Look (Texturen-Mechanismus)
+
+1. **Zuerst Ralf einen Vorschlag machen, dann bauen** (wie bei der Wippe): Wie kommt ein zweites Texturset (`school_*` statt `stone_*`) ins Spiel? Vorschlag: Raum-Zeile `style: neu|alt|roh|keller|sanitaer|halle|aussen` (siehe Tabelle „Stile“), die für Wand, Boden und Decke die Materialien wählt; die Tonstufe (`light`/`mid`/`dark`) wählt weiter die Licht-Regel. Bro prüft, wie `stone_*` heute ausgewählt wird, und nimmt den kleinsten Eingriff (KISS).
+2. Alle **51 Schul-Texturen** (42 aus Auftrag 35 plus 9 `school_gym_*`) laden ohne Fehler; **Testraum** `tools/rooms/test/school_look.txt` (nur Debug), in dem alle Stile nebeneinander zu sehen sind, dazu Türen aus `doors.json` (`school_*`) im Vergleich. Screenshot für Ralf.
+3. **Gebäude-Eintrag** noch nicht anlegen (kommt mit Auftrag 37). Ein eigener Commit auf Englisch.
+
+### Auftrag 37: Außen und Einstieg (8 Räume)
+
+1. **Skizzen** `tools/rooms/school/<raum>.txt` für die acht Räume aus „Stufen“ (Nummern 01 bis 05, 13 bis 15), Syntax und Objektzeilen wie in `tools/rooms/ruin/`, Raum-Look per `theme: school` und `look:`. Außenräume mit Abwechslung (Höhen, Plattformen, Zaun, Container), nicht fünfmal derselbe Hof.
+2. **Mechanik:** `Lever` im Schulgarten, `Drawbridge` (Laufsteg) im Baustellenhof mit `lever="school_garden/Lever"` (Hebel in einem anderen Raum, **nicht** `one_way`); gelber Schlüssel im Lehrerzimmer (Tür zum Sekretariat gelb), blauer Schlüssel im Sekretariat (die blaue Tür steht erst in Auftrag 38; bis dahin warnt der Test nur). Die Wippe im Schulhof wird in Auftrag 38 mit dem Ball verdrahtet; bis dahin weglassen.
+3. **Gegner und Münzen** wie im Stadtschloss, keine Gegner im Startraum außer einem harmlosen Läufer weit vom Spawn. Die **Turnhallenfassade** als Hintergrund im Schulhof (Texturen `school_gym_*`), wenn der Aufwand klein ist, sonst später.
+4. **Gebäude-Eintrag** und Menü-Sichtbarkeit wie in „Prüfung“ Punkt 4. Smoke-Test grün, Screenshots (Vorplatz, Baustellenhof mit hochgeklapptem und heruntergelassenem Laufsteg, Gerüst, Lehrerzimmer) für Ralf. Ein eigener Commit auf Englisch.
+
+### Auftrag 38: Erdgeschoss (8 Räume)
+
+1. **Skizzen** für die acht Räume (Nummern 06 bis 12 und 30): Foyer, Flur EG, Bücherei (blaue Tür, **roter Schlüssel** oben), Mensa, Aula, Turnhalle (**Medizinball**), Geräteraum (**Laterne**), Fahrradkeller (Abgang vom Schulhof, `school_perforated`).
+2. **Einbahntür** Foyer → Vorplatz (nur von innen, siehe „Außentüren“); Treppenhaus → Foyer (Treppe). Die rote Tür zum Kellerflur entsteht mit Auftrag 41.
+3. **Wippe im Schulhof** (Baustein aus Auftrag 23) mit dem Medizinball aus der Turnhalle; hinter der Wippe ein Absatz mit Belohnung (Münzen, Boost-Essen), kein Schlüssel, kein Pflichtweg.
+4. Turnhalle: Fensterwand mit `school_gym_glow`, Seile und Ringe als Kletterhilfen. Aula: Bühne, Rundbogentür `school_glazedwood`. Test, Screenshots (Foyer, Bücherei, Turnhalle, Schulhof mit Wippe), Commit.
+
+### Auftrag 39: Sondertür und Cuttermesser (neuer Baustein)
+
+Details zur Idee stehen in „Ideen für weitere Gebäude“ (Sondertür „Baustelle gesperrt“, jetzt freigegeben). **Zuerst Ralf den Vorschlag machen, dann bauen.** Kurz: Die Tür `school_osb_taped` lässt sich nicht öffnen; mit dem Gegenstand **Cuttermesser** (`cutter`, `kind: tool`, wird verbraucht oder bleibt, Bro schlägt vor) und **E** an der Tür wechselt das Bild zu `school_osb`, die Tür geht auf, der Zustand wird gespeichert (Stelle wie `chair_spot`/`required_item`).
+Sprüche (Entwurf, Englisch im Code, Deutsch in `de.po`): ohne Messer „Keep out. Says the tape.“ / „Betreten verboten. Sagt das Band.“, mit Messer „The tape started it.“ / „Das Band hat angefangen.“
+**Bild fürs Cuttermesser (64/32 px) liefert Claude** (bis dahin Platzhalter), Sound `tape_cut` in `SOUNDS.md`. Tests: ohne Messer bleibt die Tür zu, mit Messer geht sie auf, Speichern und Laden stellt den Zustand wieder her, Smoke-Test. Ein eigener Commit auf Englisch.
+
+### Auftrag 40: Obergeschoss und Dach (8 Räume)
+
+1. **Skizzen** für die acht Räume (Nummern 16 bis 23). Die Klassenzimmer sind **drei verschiedene Stile** (alt, renoviert, Rohbau), die Physik mit Pendel als Hindernis, das WC mit Kabinen als Plattformen.
+2. **Sondertür** im Klassenzimmer im Bau (aus Auftrag 39) zum Dachboden, Dachboden → Dach über eine Leiter/Dachluke (`L`). Der Dachboden ist **hell** (Licht-Regel), staubig, mit Dachfenstern.
+3. **Dach:** Schulglocke als **Ziel** (`treasure`, Endansicht „You cleared Old School“, Arnold sagt „Ferien.“, wie im Stadtschloss und der Burgruine). Das Glocken-Bild kommt von Claude (bis dahin das vorhandene Schatz-Bild).
+4. Die Tür zu den Klassenzimmern von Flur OG; das Cuttermesser liegt erst mit Auftrag 41 in der Werkstatt, der Test warnt bis dahin nur. Screenshots (Altes, Renoviertes, Rohbau-Klassenzimmer, Dach) und Commit.
+
+### Auftrag 41: Keller und Abschluss (6 Räume)
+
+1. **Skizzen** für Kellerflur, Heizungskeller, **Hinterm Kessel** (`dark: true`, **grüner Schlüssel**), Archiv (Hinweis-Kuriosität), **Tiefes Archiv** (`dark: true`, Bonus), Werkstatt (**Cuttermesser**, grüne Tür `school_greenpanel`).
+2. **Rote Tür** im Flur EG (Treppe zum Kellerflur, `school_firesteel`), grüne Tür zur Werkstatt; dunkle Räume mit Spinnen, die Laterne aus dem Geräteraum ist eingeplant.
+3. **Erreichbarkeitstest** im vollen Umfang, Warnungen aus den Aufträgen 37, 38 und 40 verschwinden. **Gebäude freigeben:** Die Debug-Einschränkung für `school` entfällt, Raumzahl im Menü auf 30. Ralf spielt das Gebäude einmal komplett durch (Bro sagt ihm den schnellsten Weg über die Pflichtkette und welche Räume Bonus sind).
+4. Ein eigener Commit auf Englisch. Danach Playtest durch Ralf, Feinschliff (Look, Münzen, Gegnerdichte, Texte).
+
 ## Ideen für später (Ralf 20.11.2026, nur festgehalten, nichts davon jetzt bauen)
 
 **Höhere Priorität als die Gegenstände unten: Außenbereich** (Muster-Hof ist gebaut, offen bleibt die Übernahme ins Stadtschloss). Pro Schloss (bzw. Gebäude) ein kleiner Außenbereich
@@ -2314,7 +2533,9 @@ Lizenzzeile, Sounds in `assets/audio/SOUNDS.md` ergänzen.
 
 Gebäude müssen nicht unbedingt Burgen sein („so eng sehen wir das nicht“). Heute: `town_palace`, `ruin`. Jedes neue Gebäude ist ein Eintrag in `GameState.BUILDINGS` plus Skizzen unter `tools/rooms/<id>/`, siehe `docs/DEVELOPMENT.md`.
 
-- **Altes Schulgebäude, das gerade saniert wird und teils noch im Bau ist** (Lieblingsidee; die reine „alte Schule“ ist die einfachere Variante davon). Design: andere Wand- und Außenoptik als in den Burgen (Putz, Backstein, Linoleum statt Bruchstein; neue Tonstufe/Kacheln, Außenraum mit Schulhof); teils fertig renoviert (sauber, hell), teils Rohbau (nackter Beton, Gerüst, Plastikplanen, Baustellenlicht), teils noch alter Zustand (Kreidetafel, Garderobe). Mögliche Räume und Gags, nur als Gedankensammlung: Klassenzimmer, Turnhalle (der Medizinball aus der Burgruine würde dort „heimkommen“), Lehrerzimmer, Hausmeisterkeller, Aula, Schulhof, Dach mit Baugerüst. Baustellen-Material als Gegenstände und Hindernisse: alter Betonmischer (Ralf), Schubkarre, Zementsäcke, Absperrband, Bauzaun, Gerüstleitern, Warnleuchte. Zugang gesperrt, Schlüssel vom Hausmeister. Treffende Gegner: Taube, Ratte, Handwerker-Radio? Noch offen.
+- **Altes Schulgebäude, das gerade saniert wird und teils noch im Bau ist** (**freigegeben 11.12.2026, Plan und Aufträge 36 bis 41 im Abschnitt „Gebäude 3: Schule“**; Lieblingsidee; die reine „alte Schule“ ist die einfachere Variante davon). Design: andere Wand- und Außenoptik als in den Burgen (Putz, Backstein, Linoleum statt Bruchstein; neue Tonstufe/Kacheln, Außenraum mit Schulhof); teils fertig renoviert (sauber, hell), teils Rohbau (nackter Beton, Gerüst, Plastikplanen, Baustellenlicht), teils noch alter Zustand (Kreidetafel, Garderobe). Mögliche Räume und Gags, nur als Gedankensammlung: Klassenzimmer, Turnhalle (der Medizinball aus der Burgruine würde dort „heimkommen“), Lehrerzimmer, Hausmeisterkeller, Aula, Schulhof, Dach mit Baugerüst. Baustellen-Material als Gegenstände und Hindernisse: alter Betonmischer (Ralf), Schubkarre, Zementsäcke, Absperrband, Bauzaun, Gerüstleitern, Warnleuchte. Zugang gesperrt, Schlüssel vom Hausmeister. Treffende Gegner: Taube, Ratte, Handwerker-Radio? Noch offen.
+  - **Schul-Türen (Grafik fertig, 11.12.2026):** `assets/doors/door_school_<white|veneer|firesteel|tech|glass|glazedwood|greenpanel|perforated|osb|osb_taped|pullbars|greenglass|bluewood|frenchwindow|posthorn>` mit `_open`/`_2x`, Einträge in `doors.json`; **Achtung:** `doors.json` stammt nicht allein aus `draw_doors.py`, die Schul-Einträge kommen aus `draw_school_doors.py --merge-json assets/doors/doors.json` (`draw_doors.py` allein würde sie löschen). Vorschlag zur Verwendung: `glass` Haupteingang, `white`/`veneer` Klassenzimmer und Lehrerzimmer, `firesteel` Flur/Treppenhaus, `tech` Technikraum, `greenpanel` Hausmeisterkeller, `perforated` Fahrradkeller, `glazedwood` Aula/alter Teil, `pullbars` (Glastür mit drei Zugstangen) Nebeneingang, `greenglass` Windfang/Foyer, `bluewood` alter Hintereingang oder Hof, `frenchwindow` Lehrerzimmer/Balkon, `posthorn` (Tür mit gemaltem Horn) Musikraum oder Sekretariat.
+  - **Sondertür „Baustelle gesperrt“ (Ralf 11.12.2026, Idee von Claude, **freigegeben 11.12.2026**, Auftrag 39 im Abschnitt „Gebäude 3: Schule“):** `door_school_osb_taped` (rot-weißes Absperrband über Kreuz auf einer Sperrholztür) ist **nicht** begehbar, bis Arnold das Band **durchschneidet**: dazu ein neues Werkzeug **Cuttermesser** (`kind: tool`, liegt im Hausmeisterkeller oder in einer Werkzeugkiste), Benutzen an der Tür (wie die anderen Werkzeug-Stellen). Danach wechselt das Bild zu `door_school_osb` (Band abgefallen, nur zwei Reste hängen) und die Tür geht wie eine normale auf; Spruch beim ersten Versuch ohne Messer: „Betreten verboten. Sagt das Band.“, mit Messer: „Das Band hat angefangen.“ (Texte nur Vorschlag). Dahinter: Abkürzung oder der Teil der Schule, der „noch im Bau“ ist (Rohbau, Plastikplanen). Bild für das Cuttermesser (64/32 px) fehlt noch und kommt von Claude, wenn Ralf die Idee freigibt.
 
 ## Nächste Schritte
 
@@ -2499,6 +2720,20 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     5. **Zählung und Anzeige:** `curiosity_total(building)` (Menü, Karte, Statistik) zählt künftig nur die **ausgelosten** Kuriositäten, damit „x von y“ stimmt. Die Zahl der Kandidaten bekommt eine neue Funktion `curiosity_candidates(building)`. Die Anzeige muss nicht erklären, dass gewürfelt wurde. Wirkt sich auf Abschlussanzeige und Statistik aus: die Gesamtzahl kann von Spiel zu Spiel anders sein, das ist gewollt.
     6. **Tests** (`tests/smoke_test.gd`): Die bestehenden Schwellen (`>= 10` Stadtschloss, `>= 17` Ruine) prüfen jetzt `curiosity_candidates`, nicht mehr `curiosity_total`. Neue Tests mit **festem Seed** (der Zufallszahlengenerator für die Auslosung muss sich von außen setzen lassen): `k` liegt immer in `[ceil(R/2), min(R, N)]`; alle gezogenen sind gültige Kandidaten ohne Doppelte; alle Nicht-Kuriositäten sind unberührt; `test` hat alle aktiv; ein Spielstand speichern und laden gibt dieselbe Liste; ein alter Spielstand ohne `active_curiosities` hat alle aktiv; ein nicht gezogener Gegenstand wird im Raum nicht erzeugt, ein gezogener schon; über mehrere Seeds kommen unterschiedliche Auswahlen vor (kein fester Satz).
     7. **Doku:** `docs/DEVELOPMENT.md` (Abschnitt über Gegenstände und Spielstand: Pflicht und Kuriosität, die Auslosung, `active_curiosities`, die Konstanten, der Seed für Tests) und `tools/export/README-PLAYER.txt` (englisch und deutsch, ein Satz: in jedem neuen Spiel liegen andere Kleinigkeiten herum, nicht alle sind in jedem Spiel dabei). CLAUDE.md: Hinweis bei der Architektur, dass nur `curiosity` ausgelost wird. Bro schaut selbst, wo `curiosity_total` noch in alter Bedeutung benutzt wird (menu.gd, map_view.gd).
+
+35. ~~**Schule: Texturen liegen vor (nur ablegen, noch nichts bauen)**~~ Erledigt 12.12.2026 (51 Texturen und 60 Türbilder importiert und geladen; dabei `auto` bei Türen nach Burg und Schule getrennt, sonst hätten die 15 Schultüren jede Burgtür neu ausgelost). (Ralf 11.12.2026, freigegeben „erstmal alles rein“; ob zu hell oder zu dunkel, entscheidet Ralf erst im Spiel). Die Kacheln für das geplante Schulgebäude (Idee „Altes Schulgebäude, das saniert wird“) liegen als 640×448-Texturen in drei Tonstufen (`_light`, `_mid`, `_dark`) unter `assets/tiles/src/`, genau wie `stone_*`: Außen aus Ralfs Fotos (`school_brick`, `school_waschbeton`, `school_white_tiles`, `school_hex_pavers`, `school_yardconcrete`, `school_asphalt`, `school_woodchips`, `school_tarp`), innen erfunden und schlicht (`school_plaster`, `school_linoleum`, `school_wc_tiles`, `school_ceiling`, `school_blackboard`, `school_wood`). Lizenzzeilen stehen, Skripte `tools/art/make_school_textures.py` und `make_interior_textures.py`, `quilt.py` hat einen kleinen Fix (negative Fehlerwerte). **Aufgabe für Bro jetzt nur:** (1) Godot importieren lassen (`.import`-Dateien entstehen), prüfen, dass alle 42 Texturen ohne Fehler laden; (2) in `tools/art/README.md` zwei Zeilen zu den neuen Skripten ergänzen. **Nicht** bauen: das Gebäude, die Räume und der Shader-/Tonstufen-Mechanismus für ein zweites Texturset kommen mit dem späteren Schul-Auftrag (dann mit Ralfs Freigabe der Raumliste). Die Idee im Abschnitt „Ideen für weitere Gebäude“ bleibt stehen. **Nachtrag 11.12.2026:** Dazu liegen jetzt 9 weitere Texturen für die Turnhalle (außen, aus Ralfs Fotos) unter `assets/tiles/src/`: `school_gym_fascia_*` (braunes Fassadenband), `school_gym_panel_*` (weiße Paneele), `school_gym_glow_*` (leuchtende Riffelwand), Skript `tools/art/make_gym_textures.py`, Lizenzzeilen stehen. In Punkt (1) also **51** statt 42 Texturen prüfen, in Punkt (2) eine **dritte** README-Zeile für `make_gym_textures.py`. Der Plan für das Gebäude steht jetzt im Abschnitt „Gebäude 3: Schule“ (Aufträge 36 bis 41); Auftrag 35 bleibt trotzdem nur „ablegen und prüfen“.
+
+36. ~~**Schule: Schul-Look (Texturen-Mechanismus)**~~ Erledigt 12.12.2026 (siehe Architektur „Raumthemen“). Abweichungen nach Rücksprache mit Ralf: statt einer Zeile `style:` mit Leerwert = Burg zwei echte Felder `theme` und `look` (englische Ids `new`, `old`, `shell`, `cellar`, `sanitary`, `gym`, `outside`, `yard`, `site` statt neu/alt/roh …; außen drei Varianten für verschiedene Böden), Testraum `test_school` statt `school_look` (ein Raum hat ein TileSet; die anderen Varianten im Inspector umstellen, Screenshots aller neun für Ralf), gerade Kanten für die Schule. Zuordnung der Texturen in `themes.json`, Ralf entscheidet nach dem Anspielen. (nach 35, Plan von Ralf 11.12.2026, Abschnitt „Gebäude 3: Schule“, „Auftrag 36“). **Zuerst Ralf den Vorschlag machen, dann bauen.** Zweites Texturset (`school_*`) für das neue Gebäude, Raum-Zeile `style:`, Testraum `school_look`. Gebäude-Eintrag erst mit Auftrag 37.
+
+37. **Schule, Teil 1: Außen und Einstieg (8 Räume)** (nach 36, Abschnitt „Gebäude 3: Schule“, „Auftrag 37“). Vorplatz, Schulhof, Baustellenhof, Schulgarten, Gerüst, Lehrerzimmer, Sekretariat, Treppenhaus; Hebel mit Laufsteg, gelber und blauer Schlüssel; Gebäude-Eintrag `school` (Menü nur in Debug-Builds, bis Auftrag 41 fertig ist).
+
+38. **Schule, Teil 2: Erdgeschoss (8 Räume)** (nach 37, „Auftrag 38“). Foyer (Haupteingang nur von innen), Flur EG, Bücherei, Mensa, Aula, Turnhalle mit Medizinball, Geräteraum mit Laterne, Fahrradkeller; Wippe im Schulhof; roter Schlüssel.
+
+39. **Schule: Sondertür und Cuttermesser** (nach 38, „Auftrag 39“). Neuer Baustein (Band durchschneiden), **zuerst Ralf den Vorschlag machen**. Cuttermesser-Bild liefert Claude (Platzhalter bis dahin).
+
+40. **Schule, Teil 3: Obergeschoss und Dach (8 Räume)** (nach 39, „Auftrag 40“). Flur OG, drei Klassenzimmer-Stile, Physik, WC, Dachboden, Dach mit Schulglocke (Ziel; Bild von Claude, Platzhalter bis dahin).
+
+41. **Schule, Teil 4: Keller und Abschluss (6 Räume)** (nach 40, „Auftrag 41“). Kellerflur, Heizungskeller, Hinterm Kessel (dunkel, grüner Schlüssel), Archiv, Tiefes Archiv (dunkel), Werkstatt mit Cuttermesser; Erreichbarkeitstest für das ganze Gebäude; `school` im Menü freigeben.
 
 Offen bei der Grafik: Lesbarkeit von Arnold vor dem Hintergrund später nochmal ansehen (siehe Architektur, „Aussehen
 der Figur“), bleibt erstmal so.

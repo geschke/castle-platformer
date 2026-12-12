@@ -34,8 +34,14 @@ const DEFAULT_BUILDING := "town_palace"
 @export var building: String = DEFAULT_BUILDING
 ## Dark room: only a circle of light around Arnold (bigger with the lantern), see main.gd.
 @export var dark: bool = false
-## Wall tone: light (upper floors), mid (ground floor), dark (cellars), outdoor (rubble wall,
-## cobblestones). Picks the TileSet castle_tileset_<tone>.tres for all tile layers.
+## Theme of the room (assets/tiles/themes.json): castle, school ... Decides the tiles and which
+## door and stairs looks "auto" picks from. All rooms of a building share it (smoke test).
+@export var theme: String = Themes.DEFAULT_THEME
+## Variant within the theme: "default" for the castle; new, old, shell, cellar, sanitary, gym,
+## outside, yard, site for the school (see themes.json).
+@export var look: String = Themes.DEFAULT_LOOK
+## Wall tone: light (upper floors), mid (ground floor), dark (cellars), outdoor (outside rooms).
+## Theme, look and tone pick the TileSet tilesets/<theme>_<look>_<tone>.tres for all tile layers.
 @export_enum("light", "mid", "dark", "outdoor") var tone: String = "light"
 ## Outdoor rooms: picture behind everything (assets/outdoor/backdrop_<id>.png), "" = none.
 @export var backdrop: String = ""
@@ -56,9 +62,9 @@ const MIN_PICKUP_DISTANCE := 192.0
 const PICKUP_PATH_HEIGHT := 96.0
 const COIN_SCENE := preload("res://scenes/coin.tscn")
 const COIN_REST_HEIGHT := 14.0  # a dropped coin lies with its center this far above the ground
-const TILESET_PATH := "res://assets/tiles/castle_tileset_%s.tres"
 const BACKDROP_PATH := "res://assets/outdoor/backdrop_%s.png"
 const TileShadow := preload("res://scripts/tile_shadow.gd")
+const Themes := preload("res://scripts/themes.gd")
 
 
 func _enter_tree() -> void:
@@ -78,9 +84,11 @@ func _ready() -> void:
 	var tiles := get_node_or_null("Tiles") as TileMapLayer
 	if tiles == null:
 		return  # greybox room
-	# The tone decides the TileSet (same atlas layout, other textures), so changing the tone
-	# in the inspector is enough.
-	var tile_set: TileSet = load(TILESET_PATH % tone)
+	# Theme, look and tone decide the TileSet (same atlas layout, other textures and edges), so
+	# changing them in the inspector is enough.
+	if not Themes.is_valid(theme, look, tone):
+		push_warning("Room '%s': unknown theme/look/tone %s/%s/%s, using the castle." % [room_id, theme, look, tone])
+	var tile_set: TileSet = load(tileset_path())
 	for layer in find_children("*", "TileMapLayer", true, false):
 		layer.tile_set = tile_set
 		layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -89,6 +97,20 @@ func _ready() -> void:
 	add_child(shadow)
 	move_child(shadow, tiles.get_index())  # between the background and the tiles
 	shadow.build(tiles, get_node_or_null("Secrets"))
+
+
+## The TileSet of this room; the castle (default look, same tone) for an unknown combination.
+func tileset_path() -> String:
+	if Themes.is_valid(theme, look, tone):
+		return Themes.tileset_path(theme, look, tone)
+	return Themes.tileset_path(Themes.DEFAULT_THEME, Themes.DEFAULT_LOOK, tone)
+
+
+## Texture of one layer of this room's look ("stone" for ramps), same fallback as tileset_path().
+func layer_texture(layer: String) -> String:
+	if Themes.is_valid(theme, look, tone):
+		return Themes.texture_path(theme, look, tone, layer)
+	return Themes.texture_path(Themes.DEFAULT_THEME, Themes.DEFAULT_LOOK, tone, layer)
 
 
 ## The backdrop picture as the lowest layer (one screen, no scrolling).

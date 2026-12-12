@@ -2473,7 +2473,7 @@ func test_palace() -> void:
 		var look: TileMapLayer = room.get_node_or_null("Secrets/SecretWall1/Look")
 		check(look != null and look.get_used_cells().size() == 2 and not look.collision_enabled,
 				"the secret wall carries its own stone tiles without collision")
-		check(room.tone == "light" and tiles.tile_set.resource_path.ends_with("castle_tileset_light.tres"),
+		check(room.tone == "light" and tiles.tile_set.resource_path.ends_with("castle_default_light.tres"),
 				"without a tone line the room is light")
 		var door: Node = room.get_node("Doors/ToX")
 		check(door.position == Vector2(976, 640) and door.target_room == "room_01" and door.required_key == "red"
@@ -2501,7 +2501,7 @@ func test_palace() -> void:
 	var dark_sketch: Dictionary = builder.parse(text.replace("number: 99\n", "number: 99\ntone: dark\n"))
 	var dark_room: Node = builder.build(dark_sketch, "builder_test")
 	check(dark_room != null and dark_room.tone == "dark"
-			and dark_room.get_node("Tiles").tile_set.resource_path.ends_with("castle_tileset_dark.tres"),
+			and dark_room.get_node("Tiles").tile_set.resource_path.ends_with("castle_default_dark.tres"),
 			"tone: dark picks the dark TileSet")
 	if dark_room != null:
 		dark_room.free()
@@ -3544,7 +3544,7 @@ func test_outdoor(player: CharacterBody2D) -> void:
 	var tiles: TileMapLayer = room.get_node("Tiles")
 	var backdrop: Sprite2D = room.get_node_or_null("Backdrop")
 	check(backdrop != null and backdrop.get_index() == 0, "the backdrop lies behind everything")
-	check(tiles.tile_set.resource_path.ends_with("castle_tileset_outdoor.tres"), "tone outdoor picks the outdoor TileSet")
+	check(tiles.tile_set.resource_path.ends_with("castle_default_outdoor.tres"), "tone outdoor picks the outdoor TileSet")
 	var ground := Vector2i(10, 19)
 	var ground_data := tiles.get_cell_tile_data(ground)
 	check(tiles.get_cell_alternative_tile(ground) == 1 and ground_data != null
@@ -3978,6 +3978,103 @@ func placeholder_list(text: String) -> Array:
 	return out
 
 
+func test_themes(player: CharacterBody2D) -> void:
+	print("== Room themes")
+	var themes: Script = load("res://scripts/themes.gd")
+	check(themes.has_theme("castle") and themes.has_theme("school") and themes.edges("castle") == "rough"
+			and themes.edges("school") == "straight", "themes.json knows castle (rough edges) and school (straight)")
+	check(themes.tones("castle", "default") == ["light", "mid", "dark", "outdoor"], "the castle has one look in all four tones")
+	var files_ok := true
+	var count := 0
+	for theme in themes.theme_ids():
+		files_ok = files_ok and ResourceLoader.exists("res://assets/tiles/atlas_%s.png" % themes.edges(theme))
+		for look in themes.looks(theme):
+			for tone in themes.tones(theme, look):
+				count += 1
+				var ts := load(themes.tileset_path(theme, look, tone)) as TileSet
+				files_ok = files_ok and ts != null
+				for layer in themes.LAYERS:
+					var path: String = themes.texture_path(theme, look, tone, layer)
+					files_ok = files_ok and path != "" and ResourceLoader.exists(path)
+				var floor_path: String = themes.texture_path(theme, look, tone, themes.FLOOR)
+				if floor_path != "":
+					files_ok = files_ok and ResourceLoader.exists(floor_path) and ts != null \
+							and ts.get_source(0).has_alternative_tile(Vector2i(0, 0), themes.FLOOR_ALT)
+				if not files_ok:
+					print("        missing for %s/%s/%s" % [theme, look, tone])
+					files_ok = true
+					count = -1000
+	check(count > 20, "every theme, look and tone has its atlas, TileSet and textures (%d TileSets)" % count)
+	check(themes.theme_of_look("school_glass") == "school" and themes.theme_of_look("oak_arched") == "castle"
+			and themes.theme_of_look("stone") == "castle", "door and stairs looks belong to the theme of their prefix")
+	check(themes.texture_path("castle", "default", "outdoor", "floor").ends_with("cobble_game.png")
+			and themes.texture_path("castle", "default", "mid", "stone").ends_with("stone_mid.png")
+			and themes.texture_path("castle", "default", "mid", "floor") == "",
+			"a tone entry overrides the layers of a look, the floor is optional")
+
+	var rooms := load_rooms()
+	var valid := []
+	var per_building := {}
+	var tileset_refs := []
+	for id in rooms:
+		var r: Node = rooms[id]
+		if not themes.is_valid(r.theme, r.look, r.tone):
+			valid.append("%s (%s/%s/%s)" % [id, r.theme, r.look, r.tone])
+		if r.building != "test":
+			per_building.get_or_add(r.building, {})[r.theme] = true
+		var tiles := r.get_node_or_null("Tiles") as TileMapLayer
+		if tiles != null and tiles.tile_set != null and tiles.tile_set.resource_path != r.tileset_path():
+			tileset_refs.append(id)
+	check(valid.is_empty(), "every room has a known theme, look and tone %s" % [valid])
+	var mixed := []
+	for b in per_building:
+		if per_building[b].size() != 1:
+			mixed.append(b)
+	check(mixed.is_empty(), "all rooms of a building share one theme %s" % [mixed])
+	check(tileset_refs.is_empty(), "every tiled room scene refers to the TileSet of its theme, look and tone %s" % [tileset_refs])
+	check(rooms["room_01"].theme == "castle" and rooms["room_01"].look == "default", "castle rooms have theme castle, look default")
+	var odd: Node = rooms["room_01"]
+	odd.look = "no_such_look"
+	check(odd.tileset_path() == themes.tileset_path("castle", "default", odd.tone), "an unknown look falls back to the castle")
+	free_rooms(rooms)
+
+	game_state.reset("beginner")
+	await main._transition("test_school", "from_seesaw", false, false)
+	await frames(5)
+	var room: Node = main.room
+	var tiles: TileMapLayer = room.get_node("Tiles")
+	check(room.theme == "school" and tiles.tile_set.resource_path.ends_with("school_new_light.tres"),
+			"the school test room uses the TileSet of theme school, look new")
+	var source := tiles.tile_set.get_source(0) as TileSetAtlasSource
+	check(source.texture.resource_path.ends_with("atlas_straight.png"), "school tiles have straight edges")
+	var ground := Vector2i(5, 20)
+	var ground_data := tiles.get_cell_tile_data(ground)
+	check(tiles.get_cell_alternative_tile(ground) == themes.FLOOR_ALT and ground_data != null
+			and ((ground_data.material as ShaderMaterial).get_shader_parameter("fill") as Texture2D).resource_path
+			.ends_with("school_linoleum_light.png"), "the school floor is linoleum")
+	var ramp: Node = room.get_node("Ramps").get_child(0)
+	check(((ramp.material as ShaderMaterial).get_shader_parameter("fill") as Texture2D).resource_path
+			.ends_with("school_ceiling_light.png"), "a ramp takes the stone texture of the room's look")
+	var door: Node = room.get_node("Doors/ToSeesaw")
+	check(door._style == "school_glass" and door._theme() == "school", "the door knows its look and its room's theme")
+	player.global_position = room.get_spawn_position("from_seesaw")
+	player.velocity = Vector2.ZERO
+	await frames(20)
+	check(player.is_on_floor(), "Arnold stands on the school floor")
+
+	var builder: RefCounted = load("res://tools/room_builder.gd").new()
+	var text := FileAccess.get_file_as_string("res://tools/rooms/test/test_school.txt")
+	var built: Node = builder.build(builder.parse(text.replace("look: new", "look: shell")), "x")
+	check(built != null and built.look == "shell" and built.get_node("Tiles").tile_set.resource_path.ends_with("school_shell_light.tres"),
+			"the generator builds a room in another look")
+	if built != null:
+		built.free()
+	check(builder.build(builder.parse(text.replace("theme: school", "theme: factory")), "x") == null
+			and builder.last_error.contains("unknown theme"), "an unknown theme is an error")
+	check(builder.build(builder.parse(text.replace("look: new", "look: yard")), "x") == null
+			and builder.last_error.contains("no look"), "a look without that tone is an error")
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -4003,16 +4100,33 @@ func test_door_looks() -> void:
 		for suffix in ["", "_2x", "_open", "_open_2x"]:
 			files_ok = files_ok and ResourceLoader.exists("res://assets/doors/door_%s%s.png" % [id, suffix])
 		files_ok = files_ok and styles[id].has("lock")
-	check(styles.size() == 11 and files_ok, "every door look in doors.json has its 4 pictures and a lock (%d)" % styles.size())
+	var school_count := 0
+	for id in styles:
+		if str(id).begins_with("school_"):
+			school_count += 1
+	check(styles.size() == 26 and school_count == 15 and files_ok,
+			"every door look in doors.json has its 4 pictures and a lock (%d, %d school)" % [styles.size(), school_count])
 	var stable := true
 	var picks := {}
 	for i in 60:
 		var pick: String = door_script.style_for("auto", "palace_gallery", "room_%d" % i)
 		stable = stable and pick == door_script.style_for("auto", "palace_gallery", "room_%d" % i) and styles.has(pick)
 		stable = stable and pick == door_script.style_for("auto", "room_%d" % i, "palace_gallery")
+		stable = stable and not pick.begins_with("school_")
 		picks[pick] = true
 	check(stable and picks.size() >= 6 and door_script.style_for("iron_cross", "a", "b") == "iron_cross",
-			"auto picks a stable look, the same from both rooms, explicit looks are kept (%d different)" % picks.size())
+			"auto picks a stable castle look, the same from both rooms, explicit looks are kept (%d different)" % picks.size())
+	var school_only := true
+	var school_picks := {}
+	for i in 60:
+		var pick: String = door_script.style_for("auto", "school_foyer", "school_room_%d" % i, "school")
+		school_only = school_only and pick.begins_with("school_") \
+				and pick == door_script.style_for("auto", "school_room_%d" % i, "school_foyer", "school")
+		school_picks[pick] = true
+	check(school_only and school_picks.size() >= 6 and door_script.style_for("school_glass", "room_01", "x") == "school_glass",
+			"school-theme rooms pick only school doors on auto, an explicit school look works anywhere (%d different)" % school_picks.size())
+	check(door_script.stairs_style_for("auto", "school_foyer", "school_x", "school") in door_script.STAIRS_STYLES,
+			"a theme without stairs looks of its own falls back to all stairs")
 
 	print("== Both sides of a door look the same")
 	# Every door (kind door) of every room, as room -> [[target room, look]].
@@ -4026,7 +4140,7 @@ func test_door_looks() -> void:
 		if holder != null:
 			for d in holder.get_children():
 				if d.get("kind") == "door":
-					list.append([str(d.target_room), str(door_script.style_for(d.style, r.room_id, d.target_room)), d.name])
+					list.append([str(d.target_room), str(door_script.style_for(d.style, r.room_id, d.target_room, r.theme)), d.name])
 		doors_of[r.room_id] = list
 		r.free()
 	var mismatches := []
@@ -4214,7 +4328,7 @@ func _run() -> void:
 	check(game_state.has_position, "safe position was set")
 	var tiles: TileMapLayer = main.room.get_node_or_null("Tiles")
 	check(tiles != null and tiles.get_used_cells().size() > 200, "entrance hall is built from tiles")
-	check(main.room.tone == "mid" and tiles.tile_set.resource_path.ends_with("castle_tileset_mid.tres"),
+	check(main.room.tone == "mid" and tiles.tile_set.resource_path.ends_with("castle_default_mid.tres"),
 			"the entrance hall uses the mid tone")
 	check(main.room.get_node_or_null("Shadow") != null
 			and main.room.get_node("Shadow").get_index() == tiles.get_index() - 1,
@@ -4394,6 +4508,7 @@ func _run() -> void:
 	await test_ramps(player)
 	await test_posthorn(player)
 	await test_door_looks()
+	await test_themes(player)
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_chair(player)

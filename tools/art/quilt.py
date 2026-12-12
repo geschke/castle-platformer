@@ -54,7 +54,8 @@ def quilt(sources, out_w, out_h, block=48, overlap=14, seed=1, tol=0.12):
                 m3 = np.dstack([mask] * 3)
                 res = cv2.matchTemplate(s, templ, cv2.TM_SQDIFF, mask=m3)
                 res = np.nan_to_num(res, nan=1e30, posinf=1e30)
-                lo = res.min()
+                lo = max(float(res.min()), 0.0)
+                res = np.maximum(res, 0.0)
                 ys, xs = np.where(res <= lo * (1 + tol) + 1e-3)
                 if len(ys) > 60:
                     sel = rng.choice(len(ys), 60, replace=False)

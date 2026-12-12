@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://scripts/room.gd" id="1_mvr4p"]
-[ext_resource type="TileSet" path="res://assets/tiles/castle_tileset_light.tres" id="2_ah68v"]
+[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_light.tres" id="2_ah68v"]
 [ext_resource type="PackedScene" path="res://scenes/seesaw.tscn" id="3_hoo32"]
 [ext_resource type="Script" path="res://scripts/seesaw.gd" id="4_5jrt7"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="5_be788"]
@@ -58,6 +58,16 @@ target_room = "test_mechanics"
 target_spawn = "from_seesaw"
 label = "Mechanics"
 
+[node name="ToSchool" type="Area2D" parent="Doors" unique_id=1784520193 instance=ExtResource("5_be788")]
+position = Vector2(208, 640)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("6_sjilr")
+target_room = "test_school"
+target_spawn = "from_seesaw"
+label = "School"
+style = "school_glass"
+
 [node name="Items" type="Node2D" parent="." unique_id=536203106]
 
 [node name="MedicineBall" type="Area2D" parent="Items" unique_id=1113028006 instance=ExtResource("7_klxki")]
@@ -97,6 +107,9 @@ script = ExtResource("10_fimsw")
 
 [node name="from_mechanics" type="Marker2D" parent="Spawns" unique_id=1503002596]
 position = Vector2(112, 640)
+
+[node name="from_school" type="Marker2D" parent="Spawns" unique_id=1093755841]
+position = Vector2(208, 640)
 
 [node name="Help" type="Label" parent="." unique_id=1525436059]
 offset_left = 64.0

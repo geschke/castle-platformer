@@ -142,5 +142,185 @@
       16,
       16
     ]
+  },
+  "school_white": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      40.5,
+      46.0
+    ]
+  },
+  "school_veneer": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      40.5,
+      42.0
+    ]
+  },
+  "school_firesteel": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      11.5,
+      46.0
+    ]
+  },
+  "school_tech": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      40.5,
+      36.0
+    ]
+  },
+  "school_glass": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      38.9,
+      41.0
+    ]
+  },
+  "school_glazedwood": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": true,
+    "lock": [
+      21.6,
+      44.0
+    ]
+  },
+  "school_greenpanel": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      32.3,
+      47.0
+    ]
+  },
+  "school_perforated": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      42.7,
+      46.0
+    ]
+  },
+  "school_osb_taped": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      39.8,
+      44.0
+    ]
+  },
+  "school_osb": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      39.8,
+      44.0
+    ]
+  },
+  "school_pullbars": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      39.5,
+      50.0
+    ]
+  },
+  "school_greenglass": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      41.3,
+      43.0
+    ]
+  },
+  "school_bluewood": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      40.2,
+      52.0
+    ]
+  },
+  "school_frenchwindow": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      41.6,
+      47.0
+    ]
+  },
+  "school_posthorn": {
+    "size": [
+      48,
+      80
+    ],
+    "origin": "bottom_center",
+    "arched": false,
+    "lock": [
+      41.3,
+      50.0
+    ]
   }
 }
