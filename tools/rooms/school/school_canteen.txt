@@ -1,0 +1,40 @@
+title: Canteen
+building: school
+map_cell: 5,0
+number: 9
+theme: school
+look: new
+tone: mid
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#....................c......c..........#
+#...................===....===.........#
+#......................................#
+#...............cccc...c..c...cccc.....#
+#...%%%%%%%%%...====...====...====.....#
+#...#########..........................#
+#...#########..........................#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+door ToLibrary at=2,19 target=school_library/from_canteen label="Library" style=school_pullbars
+door ToAula at=37,19 target=school_aula/from_canteen label="Assembly Hall" style=school_glazedwood
+spawn from_library at=2,19
+spawn from_aula at=37,19
+item Crisps at=8,16 id=chips_bag
+item Lemonade at=24,16 id=herb_lemonade
+enemy CanteenWalker1 walker at=20,19 direction=1
+enemy CanteenWalker2 walker at=28,19 direction=-1
+enemy CanteenFlyer1 flyer at=24,12 travel=6,0 speed=60 tier=advanced
+enemy CanteenWalker3 walker at=31,16 direction=1 tier=expert

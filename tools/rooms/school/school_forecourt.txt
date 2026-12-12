@@ -29,7 +29,10 @@ backdrop: day
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-// Start. The portal of the main building (right) is closed; the way in is the fence gap on the left.
+// Start. The portal of the main building (right) only opens from the inside (foyer); the way in
+// is the fence gap on the left.
+door ToFoyer at=30,19 target=school_foyer/from_forecourt label="Foyer" style=school_glass inside_only=true
+spawn from_foyer at=30,19
 door ToSchoolyard at=2,19 target=school_playground/from_forecourt label="Schoolyard" style=school_perforated
 spawn start at=33,19
 spawn from_schoolyard at=2,19

@@ -1045,3 +1045,27 @@ msgstr "Treppenhaus"
 
 msgid "Walkway"
 msgstr "Laufsteg"
+
+msgid "Foyer"
+msgstr "Foyer"
+
+msgid "Ground Floor Corridor"
+msgstr "Flur Erdgeschoss"
+
+msgid "Canteen"
+msgstr "Mensa"
+
+msgid "Assembly Hall"
+msgstr "Aula"
+
+msgid "Gym"
+msgstr "Turnhalle"
+
+msgid "Equipment Room"
+msgstr "Geräteraum"
+
+msgid "Bicycle Cellar"
+msgstr "Fahrradkeller"
+
+msgid "Locked. It only opens from the inside."
+msgstr "Verschlossen. Geht nur von innen auf."

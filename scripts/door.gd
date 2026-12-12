@@ -14,6 +14,9 @@ extends Area2D
 ## Empty = no tool needed. Otherwise an item id (e.g. "meat_hook" for a boarded door).
 ## Like a key it opens the door for good (unlock_door); a consumed tool is used up.
 @export var required_item: String = ""
+## Opens only from the other side: locked from here until it is opened from there (the door back
+## has no lock and unlocks this one, see _find_mirror()). The main entrance of the school.
+@export var inside_only: bool = false
 ## Nailed shut with boards (look only; the tool is required_item).
 @export var boarded: bool = false
 ## Caption above the door (usually the room behind it; translated when drawn).
@@ -72,7 +75,7 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	if kind == "door":
 		_style = style_for(style, _room_id(), target_room, _theme())
-		if required_key == "" and required_item == "":
+		if required_key == "" and required_item == "" and not inside_only:
 			_mirror = _find_mirror()
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		# Load the pictures here, not for the first time inside _draw() (see gate.gd).
@@ -175,7 +178,8 @@ func _find_mirror() -> Dictionary:
 		var room := _room_node()
 		var best := INF
 		for d in (holder.get_children() if holder != null else []):
-			if d.get("kind") != "door" or d.target_room != here or (d.required_key == "" and d.required_item == ""):
+			if d.get("kind") != "door" or d.target_room != here \
+					or (d.required_key == "" and d.required_item == "" and not d.inside_only):
 				continue
 			var spawn: Node2D = room.get_node_or_null("Spawns/" + str(d.target_spawn))
 			var dist: float = spawn.position.distance_to(position) if spawn != null else 0.0
@@ -218,11 +222,13 @@ func _door_id() -> String:
 
 
 func _is_locked() -> bool:
-	return (required_key != "" or required_item != "") and not GameState.is_door_unlocked(_door_id())
+	return (required_key != "" or required_item != "" or inside_only) and not GameState.is_door_unlocked(_door_id())
 
 
 ## What is still missing to open it: "" = nothing.
 func _missing_text() -> String:
+	if inside_only:
+		return tr("Locked. It only opens from the inside.")
 	if required_key != "" and not GameState.has_key(required_key):
 		return tr("Locked. You need %s.") % GameState.key_phrase(required_key)
 	if required_item != "" and not GameState.has_item(required_item):

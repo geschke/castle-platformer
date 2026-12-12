@@ -478,14 +478,22 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
   Stockwerksregel für Tonstufen gilt nicht für Außenräume. Neue Räume eines Gebäudes heißen `<gebäude-kürzel>_<name>`
   (Raum-IDs sind Dateinamen und über alle Gebäude eindeutig).
 - **Schule** (`school`, „Old School“/„Alte Schule“, Plan im Abschnitt „Gebäude 3: Schule“; im Bau, nur Debug-Build, `dev_only`).
-  Gebaut (Auftrag 37): Vorplatz `school_forecourt` (Start, Fassade rechts mit dem geschlossenen Portal, die Tür kommt mit 38),
-  Schulhof `school_playground` (`yard`, Terrasse, Platz für Wippe und Fahrradkeller), Baustellenhof `school_building_yard`
+  Gebaut (Auftrag 37): Vorplatz `school_forecourt` (Start, Fassade rechts mit dem Glasportal `ToFoyer`, `inside_only`),
+  Schulhof `school_playground` (`yard`, Wippe vor einem Absatz mit Chips und Münzen, Treppe hinunter in den Fahrradkeller), Baustellenhof `school_building_yard`
   (`site`, Gerüstdeck 320 px hoch an der Fassade, Leiter hinauf ins Gerüst, Laufsteg `Walkway` = Zugbrücke am Hebel
   `school_garden/Lever` vom Absatz rechts), Schulgarten `school_garden` (Hebel auf dem Hochbeet, Schild „Walkway“, Gummibärchen),
   Gerüst `school_scaffolding` (Decks und kurze Leitern, Balkontür `school_frenchwindow`), Lehrerzimmer `school_staff_room`
   (gelber Schlüssel auf dem hohen Regal, Cola, gelbe Tür `school_posthorn`), Sekretariat `school_office` (blauer Schlüssel oben
-  auf den Aktenregalen), Treppenhaus `school_stairwell` (zwei Treppenläufe, unten rechts Platz für die Treppe ins Foyer, oben rechts
-  für die Tür zum Flur OG). Zauntüren `school_perforated`, alle Türstile fest auf beiden Seiten. Fassaden ohne Zinnen.
+  auf den Aktenregalen), Treppenhaus `school_stairwell` (zwei Treppenläufe, unten rechts die Treppe ins Foyer, oben rechts Platz
+  für die Tür zum Flur OG). Auftrag 38 (12.12.2026): Foyer `school_foyer` (Glasportal hinaus, Treppe hinauf ins Treppenhaus), Flur EG
+  `school_hall_ground` (alt, Spinde, blaue Tür `school_veneer` zur Bücherei, Platz für die rote Kellertreppe), Bücherei `school_library`
+  (Leiter zur Galerie, roter Schlüssel auf dem obersten Brett, Spinne), Mensa `school_canteen` (Tresen, Tische, Chips, Kräuterlimonade),
+  Aula `school_aula` (Bühne über eine Rampe mit der Tür zur Turnhalle, Empore mit Leiter), Turnhalle `school_gym` (`gym`, Kletterseil,
+  Sprossenwand zum hohen Balken mit dem Medizinball), Geräteraum `school_equipment_room` (Laterne oben, Sackgasse), Fahrradkeller
+  `school_bike_cellar` (`cellar`, Bonus). **Einbahntür** (`door.inside_only`): von hier zu („Locked. It only opens from the inside.“), bis
+  man sie von der anderen Seite öffnet; die Gegentür hat kein Schloss und schließt sie über `_find_mirror()` mit auf; die
+  Erreichbarkeitsprüfung lässt sie von außen nie zu (`room_exits()`, Gegenstand „(inside only)“), `test_school_portal()` spielt es nach.
+  Zauntüren `school_perforated`, alle Türstile fest auf beiden Seiten. Fassaden ohne Zinnen.
   Erreichbarkeit: Ausgänge auf der Scharnier-Seite einer Zugbrücke brauchen den Hebel nur, wenn sie auf Brückenhöhe oder höher liegen
   (`bridge_lever()`), die Gartentür unter dem Deck nicht; `test_school_walkway()` läuft mit und ohne Laufsteg wirklich hinüber.
 - **Burgruine** (`ruin`, Plan im Abschnitt „Gebäude 2: Burgruine“; fertig mit 25 Räumen, #01 bis #25, Skizzen in
@@ -2738,7 +2746,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
 
 37. **Schule, Teil 1: Außen und Einstieg (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 36, Abschnitt „Gebäude 3: Schule“, „Auftrag 37“). Vorplatz, Schulhof, Baustellenhof, Schulgarten, Gerüst, Lehrerzimmer, Sekretariat, Treppenhaus; Hebel mit Laufsteg, gelber und blauer Schlüssel; Gebäude-Eintrag `school` (Menü nur in Debug-Builds, bis Auftrag 41 fertig ist).
 
-38. **Schule, Teil 2: Erdgeschoss (8 Räume)** (nach 37, „Auftrag 38“). Foyer (Haupteingang nur von innen), Flur EG, Bücherei, Mensa, Aula, Turnhalle mit Medizinball, Geräteraum mit Laterne, Fahrradkeller; Wippe im Schulhof; roter Schlüssel.
+38. **Schule, Teil 2: Erdgeschoss (8 Räume)** (gebaut 12.12.2026, siehe Architektur „Schule“; Ralf spielt an) (nach 37, „Auftrag 38“). Foyer (Haupteingang nur von innen), Flur EG, Bücherei, Mensa, Aula, Turnhalle mit Medizinball, Geräteraum mit Laterne, Fahrradkeller; Wippe im Schulhof; roter Schlüssel.
 
 39. **Schule: Sondertür und Cuttermesser** (nach 38, „Auftrag 39“). Neuer Baustein (Band durchschneiden), **zuerst Ralf den Vorschlag machen**. Cuttermesser-Bild liefert Claude (Platzhalter bis dahin).
 

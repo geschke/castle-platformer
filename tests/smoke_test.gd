@@ -1973,11 +1973,14 @@ func on_ladder(room: Node, point: Vector2) -> bool:
 
 ## Exits of a room: [{"target", "spawn", "key", "item", "lever"}] from doors, stairs and ladders.
 ## "lever": an exit on the hinge side of a drawbridge (opposite its tip) needs the bridge down,
-## so the lever ("<room_id>/<name>") of the bridge.
+## so the lever ("<room_id>/<name>") of the bridge. A door that opens only from the inside
+## (inside_only) never lets anybody in from here: item "(inside only)", which nobody holds.
 func room_exits(room: Node) -> Array:
 	var out := []
 	for d in nodes_with_script(room, "door.gd"):
 		var item: String = d.required_item if d.required_item != "" else seesaw_item(room, room_pos(d, room))
+		if d.inside_only:
+			item = "(inside only)"
 		out.append({"target": d.target_room, "spawn": d.target_spawn, "key": d.required_key, "item": item,
 				"lever": bridge_lever(room, room_pos(d, room))})
 	for c in nodes_with_script(room, "climbable.gd"):
@@ -2237,7 +2240,7 @@ func test_school_building(rooms: Dictionary) -> void:
 			school.append(id)
 	check(game_state.BUILDINGS.has("school") and rooms.has(game_state.BUILDINGS["school"]["start_room"])
 			and rooms["school_forecourt"].get_node_or_null("Spawns/start") != null, "the old school starts on the forecourt")
-	check(school.size() >= 8, "the old school has its first 8 rooms (%d)" % school.size())
+	check(school.size() >= 16, "the old school has its first 16 rooms (%d)" % school.size())
 	var named := true
 	for id in school:
 		named = named and id.begins_with("school_") and rooms[id].theme == "school"
@@ -2262,8 +2265,24 @@ func test_school_building(rooms: Dictionary) -> void:
 			keys[key.key_color] = id
 			check(reachable(rooms, "school", "key:" + key.key_color).has(id),
 					"the %s key does not lie behind a %s door" % [key.key_color, key.key_color])
-	check(keys.get("yellow") == "school_staff_room" and keys.get("blue") == "school_office",
-			"yellow key in the staff room, blue key in the office")
+	check(keys.get("yellow") == "school_staff_room" and keys.get("blue") == "school_office"
+			and keys.get("red") == "school_library", "yellow key in the staff room, blue in the office, red in the library")
+	var no_blue := reachable(rooms, "school", "key:blue")
+	check(no_blue.has("school_hall_ground") and not no_blue.has("school_library") and not no_blue.has("school_gym"),
+			"the library (and everything behind it) needs the blue key")
+	# The main portal opens only from the foyer: from the forecourt the way in is the scaffolding.
+	var portal: Node = rooms["school_forecourt"].get_node_or_null("Doors/ToFoyer")
+	check(portal != null and portal.inside_only and portal.target_room == "school_foyer",
+			"the main portal on the forecourt opens only from the inside")
+	check(not reachable(rooms, "school", "key:yellow").has("school_foyer"),
+			"the foyer is not reachable through the portal from outside")
+	var found := {}
+	for id in school:
+		for pickup in nodes_with_script(rooms[id], "item_pickup.gd"):
+			found[pickup.item_id] = id
+	check(found.get("medicine_ball") == "school_gym" and found.get("lantern") == "school_equipment_room",
+			"medicine ball in the gym, lantern in the equipment room")
+	check_seesaws(rooms, school, reach, "old school")
 	var cows := 0
 	for id in school:
 		cows += nodes_with_script(rooms[id], "cow.gd").size()
@@ -4145,6 +4164,28 @@ func test_school_walkway(player: CharacterBody2D) -> void:
 			check(player.global_position.y > 600, "without the walkway Arnold drops to the ground (%s)" % player.global_position)
 
 
+## The main portal of the school opens only from the inside: shut from the forecourt, opened from
+## the foyer, and from then on open from both sides.
+func test_school_portal() -> void:
+	print("== Old school: the portal opens only from the inside")
+	game_state.reset("beginner", "school")
+	await main._transition("school_forecourt", "start", false, false)
+	var outside: Node = main.room.get_node("Doors/ToFoyer")
+	outside._try_open()
+	await frames(5)
+	check(not main._changing and main.room.room_id == "school_forecourt"
+			and main.hud._toast.text == "Locked. It only opens from the inside.",
+			"from the forecourt the portal stays shut (%s)" % main.hud._toast.text)
+	await main._transition("school_foyer", "from_hall", false, false)
+	main.room.get_node("Doors/ToForecourt")._try_open()
+	await wait_idle()
+	check(main.room.room_id == "school_forecourt" and game_state.is_door_unlocked("school_forecourt/ToFoyer"),
+			"from the foyer it opens and leads out to the forecourt")
+	main.room.get_node("Doors/ToFoyer")._try_open()
+	await wait_idle()
+	check(main.room.room_id == "school_foyer", "afterwards it opens from the forecourt too")
+
+
 func test_key_coin_looks() -> void:
 	print("== Key and coin looks")
 	var key_script: Script = load("res://scripts/key_pickup.gd")
@@ -4580,6 +4621,7 @@ func _run() -> void:
 	await test_door_looks()
 	await test_themes(player)
 	await test_school_walkway(player)
+	await test_school_portal()
 	test_key_coin_looks()
 	await test_fireplace(player)
 	await test_chair(player)

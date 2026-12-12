@@ -1,0 +1,40 @@
+title: Foyer
+building: school
+map_cell: 2,0
+number: 6
+theme: school
+look: new
+tone: mid
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#.......................cc.............#
+#......................====............#
+#......................................#
+#.................ccc..................#
+#................=====.................#
+#......................................#
+#......................................#
+#.........%%%%%........................#
+#.........#####........................#
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#
+########################################
+########################################
+// The portal opens from here and then stays open from the forecourt too (inside_only on the other side).
+door ToForecourt at=2,19 target=school_forecourt/from_foyer label="Forecourt" style=school_glass
+stairs ToStairwell at=30,19 kind=up target=school_stairwell/from_foyer label="Stairwell"
+door ToHall at=37,19 target=school_hall_ground/from_foyer label="Ground Floor Corridor" style=school_greenglass
+spawn from_forecourt at=2,19
+spawn from_stairwell at=30,19
+spawn from_hall at=37,19
+enemy FoyerWalker1 walker at=16,19 direction=1
+enemy FoyerFlyer1 flyer at=20,11 travel=4,0 speed=55 tier=advanced
+enemy FoyerWalker2 walker at=19,14 direction=-1 tier=expert

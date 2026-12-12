@@ -29,8 +29,10 @@ tone: light
 ########################################
 ########################################
 door ToOffice at=2,19 target=school_office/from_stairwell label="Secretary's Office" style=school_white
+stairs ToFoyer at=32,19 kind=down target=school_foyer/from_stairwell label="Foyer"
 spawn from_office at=2,19
+spawn from_foyer at=32,19
 enemy StairWalker1 walker at=30,9 direction=1
-enemy StairWalker2 walker at=25,19 direction=-1
+enemy StairWalker2 walker at=22,19 direction=-1
 enemy StairFlyer1 flyer at=13,11 travel=5,0 speed=55 tier=advanced
 enemy StairWalker3 walker at=15,14 direction=1 tier=expert

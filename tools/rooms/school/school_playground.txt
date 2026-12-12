@@ -19,24 +19,29 @@ backdrop: day
 #......................................#
 #......................................#
 #......................................#
-#.........cc.......cc..................#
-#........====.....====.................#
 #......................................#
-#...........................ccc........#
-#...............%%%%%%%%...=====.......#
-#...............########...............#
-#...............########...............#
+#......................................#
+#....................cccc..............#
+#..........cc.......%%%%%%........cc...#
+#.........====......######.......====..#
+#...................######.............#
+#...................######.............#
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 door ToForecourt at=37,19 target=school_forecourt/from_schoolyard label="Forecourt" style=school_perforated
 door ToBuildingYard at=2,19 target=school_building_yard/from_schoolyard label="Building Site Yard" style=school_perforated
+stairs ToBikeCellar at=7,19 kind=down target=school_bike_cellar/from_schoolyard label="Bicycle Cellar"
 spawn from_forecourt at=37,19
 spawn from_building_yard at=2,19
-prop Tree at=34,19 kind=plane_autumn
-prop Bush1 at=6,19 kind=bush
-prop Bush2 at=25,19 kind=bush
-enemy YardWalker1 walker at=12,19 direction=1
-enemy YardWalker2 walker at=27,19 direction=-1
-enemy YardFlyer1 flyer at=10,12 travel=5,0 speed=60 tier=advanced
-enemy YardWalker3 walker at=19,16 direction=1 tier=expert
+spawn from_bike_cellar at=7,19
+// Seesaw: the plank tips up to the ledge once the medicine ball (gym) lies on it.
+seesaw Seesaw at=17,19 direction=right
+item Crisps at=24,15 id=chips_bag
+prop Tree at=30,19 kind=plane_autumn
+prop Bush1 at=4,19 kind=bush
+prop Bush2 at=28,19 kind=bush
+enemy YardWalker1 walker at=14,19 direction=1
+enemy YardWalker2 walker at=29,19 direction=-1
+enemy YardFlyer1 flyer at=10,14 travel=4,0 speed=60 tier=advanced
+enemy YardWalker3 walker at=34,16 direction=1 tier=expert

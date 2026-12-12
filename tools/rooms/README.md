@@ -67,7 +67,7 @@ items in the middle of the tile).
 
 | Type | Parameters |
 |---|---|
-| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true`, `style=` (a look from `assets/doors/doors.json`, default `auto` = a stable pick among the looks of the room's theme; both sides of a passage must match) |
+| `door` | `target=room/spawn`, optional `key=red`, `label="..."`, `dev_only=true`, `inside_only=true` (opens only from the other side, e.g. a main entrance: locked from here until it was opened from inside, then open both ways), `style=` (a look from `assets/doors/doors.json`, default `auto` = a stable pick among the looks of the room's theme; both sides of a passage must match) |
 | `stairs` | `kind=up`/`down`, otherwise like `door` |
 | `key` | `color=red` (colours from `GameState.KEY_COLORS`) |
 | `item` | `id=...` (from `GameState.ITEMS`) |

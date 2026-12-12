@@ -1043,3 +1043,27 @@ msgstr ""
 
 msgid "Walkway"
 msgstr ""
+
+msgid "Foyer"
+msgstr ""
+
+msgid "Ground Floor Corridor"
+msgstr ""
+
+msgid "Canteen"
+msgstr ""
+
+msgid "Assembly Hall"
+msgstr ""
+
+msgid "Gym"
+msgstr ""
+
+msgid "Equipment Room"
+msgstr ""
+
+msgid "Bicycle Cellar"
+msgstr ""
+
+msgid "Locked. It only opens from the inside."
+msgstr ""
