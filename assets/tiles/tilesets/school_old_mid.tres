@@ -1,26 +1,26 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://wlw5ynhvdo4i"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_n5fep"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_brick_mid.png" id="2_wjn40"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_wood_mid.png" id="3_02le1"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/wood_mid.png" id="4_ubvlw"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_linoleum_mid.png" id="5_l0p3m"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_straight.png" id="6_b08r8"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_n5fep"]
+[ext_resource type="Texture2D" uid="uid://d2rd0uc6llxvd" path="res://assets/tiles/src/school_brick_mid.png" id="2_wjn40"]
+[ext_resource type="Texture2D" uid="uid://dtosfoyfsfu1b" path="res://assets/tiles/src/school_wood_mid.png" id="3_02le1"]
+[ext_resource type="Texture2D" uid="uid://dvlenep5pqro7" path="res://assets/tiles/src/wood_mid.png" id="4_ubvlw"]
+[ext_resource type="Texture2D" uid="uid://cgj3rw0nn5lx5" path="res://assets/tiles/src/school_linoleum_mid.png" id="5_l0p3m"]
+[ext_resource type="Texture2D" uid="uid://ugym0f4px1qp" path="res://assets/tiles/atlas_straight.png" id="6_b08r8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hdvxc"]
 shader = ExtResource("1_n5fep")
 shader_parameter/fill = ExtResource("2_wjn40")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wd8m1"]
 shader = ExtResource("1_n5fep")
 shader_parameter/fill = ExtResource("3_02le1")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_d7o5k"]
 shader = ExtResource("1_n5fep")
 shader_parameter/fill = ExtResource("4_ubvlw")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_np81h"]
 shader = ExtResource("1_n5fep")

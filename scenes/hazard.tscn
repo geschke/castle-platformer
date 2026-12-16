@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dp4klapceqs3c"]
 
-[ext_resource type="Script" path="res://scripts/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://bw1dni6cduw5c" path="res://scripts/hazard.gd" id="1"]
 
-[node name="Hazard" type="Area2D"]
+[node name="Hazard" type="Area2D" unique_id=1612776109]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1")

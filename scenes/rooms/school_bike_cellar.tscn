@@ -1,21 +1,14 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dvfwc2qabcuc0"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_bt6xi"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/school_cellar_dark.tres" id="2_oq1nf"]
-[ext_resource type="PackedScene" path="res://scenes/seesaw.tscn" id="3_3dx7b"]
-[ext_resource type="Script" path="res://scripts/seesaw.gd" id="4_l023m"]
-[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="5_fpr51"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="6_88hpq"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="7_ys3kp"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="8_fe78c"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="9_01xqm"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="10_bcw8i"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="11_dhhn0"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="12_1kdho"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="13_1iftg"]
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="14_v6foe"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="15_bfqsw"]
-[ext_resource type="Script" path="res://scripts/spider.gd" id="16_vt76b"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_bt6xi"]
+[ext_resource type="TileSet" uid="uid://7pfk40miy81r" path="res://assets/tiles/tilesets/school_cellar_dark.tres" id="2_oq1nf"]
+[ext_resource type="PackedScene" uid="uid://g102nwyyyr2n" path="res://scenes/seesaw.tscn" id="3_3dx7b"]
+[ext_resource type="PackedScene" uid="uid://bpiq15pamf7bs" path="res://scenes/stairs.tscn" id="5_fpr51"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="7_ys3kp"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="9_01xqm"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="11_dhhn0"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="13_1iftg"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="15_bfqsw"]
 
 [node name="SchoolBikeCellar" type="Node2D" unique_id=339824571]
 script = ExtResource("1_bt6xi")
@@ -50,104 +43,64 @@ tile_set = ExtResource("2_oq1nf")
 
 [node name="Mechanics" type="Node2D" parent="." unique_id=912376996]
 
-[node name="Seesaw" type="Area2D" parent="Mechanics" unique_id=1542821158 instance=ExtResource("3_3dx7b")]
+[node name="Seesaw" parent="Mechanics" unique_id=1542821158 instance=ExtResource("3_3dx7b")]
 position = Vector2(960, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_l023m")
 
 [node name="Doors" type="Node2D" parent="." unique_id=999593622]
 
-[node name="ToSchoolyard" type="Area2D" parent="Doors" unique_id=31901189 instance=ExtResource("5_fpr51")]
+[node name="ToSchoolyard" parent="Doors" unique_id=31901189 instance=ExtResource("5_fpr51")]
 position = Vector2(112, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_88hpq")
-kind = "stairs_up"
 target_room = "school_playground"
 target_spawn = "from_bike_cellar"
 label = "Schoolyard"
 
 [node name="Items" type="Node2D" parent="." unique_id=346369283]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=2057575741 instance=ExtResource("7_ys3kp")]
+[node name="Coin1" parent="Items" unique_id=2057575741 instance=ExtResource("7_ys3kp")]
 position = Vector2(528, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=160421568 instance=ExtResource("7_ys3kp")]
+[node name="Coin2" parent="Items" unique_id=160421568 instance=ExtResource("7_ys3kp")]
 position = Vector2(560, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=677868125 instance=ExtResource("7_ys3kp")]
+[node name="Coin3" parent="Items" unique_id=677868125 instance=ExtResource("7_ys3kp")]
 position = Vector2(1104, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=744151824 instance=ExtResource("7_ys3kp")]
+[node name="Coin4" parent="Items" unique_id=744151824 instance=ExtResource("7_ys3kp")]
 position = Vector2(1136, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=2127225757 instance=ExtResource("7_ys3kp")]
+[node name="Coin5" parent="Items" unique_id=2127225757 instance=ExtResource("7_ys3kp")]
 position = Vector2(1200, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=419279907 instance=ExtResource("7_ys3kp")]
+[node name="Coin6" parent="Items" unique_id=419279907 instance=ExtResource("7_ys3kp")]
 position = Vector2(336, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin7" type="Area2D" parent="Items" unique_id=614215143 instance=ExtResource("7_ys3kp")]
+[node name="Coin7" parent="Items" unique_id=614215143 instance=ExtResource("7_ys3kp")]
 position = Vector2(368, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin8" type="Area2D" parent="Items" unique_id=543503299 instance=ExtResource("7_ys3kp")]
+[node name="Coin8" parent="Items" unique_id=543503299 instance=ExtResource("7_ys3kp")]
 position = Vector2(720, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Coin9" type="Area2D" parent="Items" unique_id=97192989 instance=ExtResource("7_ys3kp")]
+[node name="Coin9" parent="Items" unique_id=97192989 instance=ExtResource("7_ys3kp")]
 position = Vector2(752, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_fe78c")
 
-[node name="Crisps" type="Area2D" parent="Items" unique_id=56846908 instance=ExtResource("9_01xqm")]
+[node name="Crisps" parent="Items" unique_id=56846908 instance=ExtResource("9_01xqm")]
 position = Vector2(1168, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_bcw8i")
 item_id = "chips_bag"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=955444718]
 
-[node name="BikeWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1676743899 instance=ExtResource("11_dhhn0")]
+[node name="BikeWalker1" parent="Enemies" unique_id=1676743899 instance=ExtResource("11_dhhn0")]
 position = Vector2(560, 640)
-script = ExtResource("12_1kdho")
 direction = 1
 
-[node name="BikeFlyer1" type="Node2D" parent="Enemies" unique_id=235251918 instance=ExtResource("13_1iftg")]
+[node name="BikeFlyer1" parent="Enemies" unique_id=235251918 instance=ExtResource("13_1iftg")]
 position = Vector2(528, 336)
-script = ExtResource("14_v6foe")
 travel = Vector2(160, 0)
 speed = 55.0
 tier = "advanced"
 
-[node name="BikeSpider1" type="Node2D" parent="Enemies" unique_id=1087482258 instance=ExtResource("15_bfqsw")]
+[node name="BikeSpider1" parent="Enemies" unique_id=1087482258 instance=ExtResource("15_bfqsw")]
 position = Vector2(720, 32)
-script = ExtResource("16_vt76b")
 drop = 300.0
 tier = "expert"
 

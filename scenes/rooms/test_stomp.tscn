@@ -1,93 +1,93 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bm5lqefd04ng7"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="7"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://csq2phin5gb6s" path="res://scenes/armor_pickup.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://bpiq15pamf7bs" path="res://scenes/stairs.tscn" id="7"]
 
-[node name="TestStomp" type="Node2D"]
+[node name="TestStomp" type="Node2D" unique_id=2143051408]
 script = ExtResource("1")
 room_id = "test_stomp"
-map_cell = Vector2i(2, 2)
 room_title = "Test: Stomp"
 room_number = 93
-building = "test"
 all_enemies = true
+map_cell = Vector2i(2, 2)
+building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=1514325730]
 
-[node name="Floor" parent="Solids" instance=ExtResource("2")]
+[node name="Floor" parent="Solids" unique_id=355008652 instance=ExtResource("2")]
 position = Vector2(0, 640)
 size = Vector2(1280, 80)
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=1690194305 instance=ExtResource("2")]
 size = Vector2(32, 640)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=6184566 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 640)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=1282149759 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="Ledge" parent="Solids" instance=ExtResource("2")]
+[node name="Ledge" parent="Solids" unique_id=842078705 instance=ExtResource("2")]
 position = Vector2(480, 480)
 size = Vector2(320, 24)
 
-[node name="Stopper" parent="Solids" instance=ExtResource("2")]
+[node name="Stopper" parent="Solids" unique_id=437183357 instance=ExtResource("2")]
 position = Vector2(832, 576)
 size = Vector2(32, 64)
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=1198456015]
 
-[node name="WalkerLedge" parent="Enemies" instance=ExtResource("4")]
+[node name="WalkerLedge" parent="Enemies" unique_id=233843884 instance=ExtResource("4")]
 position = Vector2(640, 480)
 
-[node name="WalkerFloor" parent="Enemies" instance=ExtResource("4")]
+[node name="WalkerFloor" parent="Enemies" unique_id=738450661 instance=ExtResource("4")]
 position = Vector2(1040, 640)
 direction = 1
 
-[node name="FlyerH" parent="Enemies" instance=ExtResource("5")]
+[node name="FlyerH" parent="Enemies" unique_id=131977097 instance=ExtResource("5")]
 position = Vector2(880, 380)
 travel = Vector2(280, 0)
 
-[node name="FlyerV" parent="Enemies" instance=ExtResource("5")]
+[node name="FlyerV" parent="Enemies" unique_id=503582806 instance=ExtResource("5")]
 position = Vector2(300, 300)
 travel = Vector2(0, 260)
 speed = 70.0
 wait = 0.5
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=2020123379]
 
-[node name="ToTestEnemies" parent="Doors" instance=ExtResource("3")]
+[node name="ToTestEnemies" parent="Doors" unique_id=1359179154 instance=ExtResource("3")]
 position = Vector2(80, 640)
 target_room = "test_enemies"
 target_spawn = "from_stomp"
 label = "Spiders"
 
-[node name="ToMechanics" parent="Doors" instance=ExtResource("7")]
+[node name="ToMechanics" parent="Doors" unique_id=1668167648 instance=ExtResource("7")]
 position = Vector2(1180, 640)
 target_room = "test_mechanics"
 target_spawn = "from_stomp"
 label = "Mechanics"
 
-[node name="Items" type="Node2D" parent="."]
+[node name="Items" type="Node2D" parent="." unique_id=188479577]
 
-[node name="Armor" parent="Items" instance=ExtResource("6")]
+[node name="Armor" parent="Items" unique_id=1679467694 instance=ExtResource("6")]
 position = Vector2(220, 616)
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=334026216]
 
-[node name="from_enemies" type="Marker2D" parent="Spawns"]
+[node name="from_enemies" type="Marker2D" parent="Spawns" unique_id=1514965666]
 position = Vector2(80, 640)
 
-[node name="from_mechanics" type="Marker2D" parent="Spawns"]
+[node name="from_mechanics" type="Marker2D" parent="Spawns" unique_id=1470486851]
 position = Vector2(1180, 640)
 
-[node name="Help" type="Label" parent="."]
+[node name="Help" type="Label" parent="." unique_id=620731410]
 offset_left = 300.0
 offset_top = 80.0
 offset_right = 1100.0

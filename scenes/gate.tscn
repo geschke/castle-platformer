@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d1hro6t1behp0"]
 
-[ext_resource type="Script" path="res://scripts/gate.gd" id="1"]
+[ext_resource type="Script" uid="uid://btjek4evf6wkm" path="res://scripts/gate.gd" id="1"]
 
-[node name="Gate" type="StaticBody2D"]
+[node name="Gate" type="StaticBody2D" unique_id=1002651220]
 script = ExtResource("1")

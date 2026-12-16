@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://g102nwyyyr2n"]
 
-[ext_resource type="Script" path="res://scripts/seesaw.gd" id="1"]
+[ext_resource type="Script" uid="uid://t2lo3mvgcoex" path="res://scripts/seesaw.gd" id="1"]
 
-[node name="Seesaw" type="Area2D"]
+[node name="Seesaw" type="Area2D" unique_id=1062160464]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1")

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dg3pifr6mckvx"]
 
-[ext_resource type="Script" path="res://scripts/water_spout.gd" id="1"]
+[ext_resource type="Script" uid="uid://bfc0cdly7l1xj" path="res://scripts/water_spout.gd" id="1"]
 
-[node name="WaterSpout" type="Node2D"]
+[node name="WaterSpout" type="Node2D" unique_id=705598792]
 script = ExtResource("1")

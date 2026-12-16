@@ -1,70 +1,70 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cuuiq0qju7j4r"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="4"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://dfbryiphcocri" path="res://scenes/climbable.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="4"]
 
-[node name="TestClimbUpper" type="Node2D"]
+[node name="TestClimbUpper" type="Node2D" unique_id=2765079]
 script = ExtResource("1")
 room_id = "test_climb_upper"
-map_cell = Vector2i(0, 1)
 room_title = "Test: Upper Floor"
 room_number = 91
+map_cell = Vector2i(0, 1)
 building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=2081699240]
 
-[node name="BlockLeft" parent="Solids" instance=ExtResource("2")]
+[node name="BlockLeft" parent="Solids" unique_id=306631261 instance=ExtResource("2")]
 position = Vector2(0, 400)
 size = Vector2(640, 320)
 
-[node name="BlockRight" parent="Solids" instance=ExtResource("2")]
+[node name="BlockRight" parent="Solids" unique_id=1259835359 instance=ExtResource("2")]
 position = Vector2(672, 400)
 size = Vector2(608, 320)
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=1046395518 instance=ExtResource("2")]
 size = Vector2(32, 400)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=2069110092 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 400)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=1463612675 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="Climbables" type="Node2D" parent="."]
+[node name="Climbables" type="Node2D" parent="." unique_id=1892649109]
 
-[node name="LadderDown" parent="Climbables" instance=ExtResource("3")]
+[node name="LadderDown" parent="Climbables" unique_id=897252776 instance=ExtResource("3")]
 position = Vector2(656, 400)
 height = 320.0
 exit_down_room = "test_climb"
 exit_down_spawn = "from_above"
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=1905099381]
 
-[node name="ToHazards" parent="Doors" instance=ExtResource("4")]
+[node name="ToHazards" parent="Doors" unique_id=1052546731 instance=ExtResource("4")]
 position = Vector2(1000, 400)
 target_room = "test_hazards"
 target_spawn = "from_upper"
 label = "Hazards"
 
-[node name="ToRamp" parent="Doors" instance=ExtResource("4")]
+[node name="ToRamp" parent="Doors" unique_id=1922235883 instance=ExtResource("4")]
 position = Vector2(110, 400)
 target_room = "test_ramp"
 target_spawn = "from_upper"
 label = "Ramp"
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=1698327266]
 
-[node name="start" type="Marker2D" parent="Spawns"]
+[node name="start" type="Marker2D" parent="Spawns" unique_id=1101755531]
 position = Vector2(280, 400)
 
-[node name="from_below" type="Marker2D" parent="Spawns"]
+[node name="from_below" type="Marker2D" parent="Spawns" unique_id=1677734099]
 position = Vector2(656, 700)
 
-[node name="from_ramp" type="Marker2D" parent="Spawns"]
+[node name="from_ramp" type="Marker2D" parent="Spawns" unique_id=1331442958]
 position = Vector2(110, 400)
 
-[node name="from_hazards" type="Marker2D" parent="Spawns"]
+[node name="from_hazards" type="Marker2D" parent="Spawns" unique_id=758813845]
 position = Vector2(1000, 400)

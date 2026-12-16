@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bi5du6ka115lc"]
 
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="1"]
+[ext_resource type="Script" uid="uid://cwr7pepiq4c03" path="res://scripts/flyer.gd" id="1"]
 
-[node name="Flyer" type="Node2D"]
+[node name="Flyer" type="Node2D" unique_id=878109938]
 script = ExtResource("1")

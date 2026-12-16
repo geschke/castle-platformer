@@ -1,21 +1,14 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dsyrq425616r0"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_sl5ch"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_sl5ch"]
 [ext_resource type="TileSet" path="res://assets/tiles/tilesets/school_shell_light.tres" id="2_5wyl2"]
-[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="3_6lw2r"]
-[ext_resource type="Script" path="res://scripts/climbable.gd" id="4_f0qmy"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="5_wwhxg"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="6_1n8mw"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="7_i2h5c"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="8_ujsdh"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="9_5r6uj"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="10_ph58e"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="11_o8htl"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="12_50bbk"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="13_e4h0d"]
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="14_b0lqe"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="15_rnivl"]
-[ext_resource type="Script" path="res://scripts/spider.gd" id="16_ckbwv"]
+[ext_resource type="PackedScene" uid="uid://dfbryiphcocri" path="res://scenes/climbable.tscn" id="3_6lw2r"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="5_wwhxg"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="7_i2h5c"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="9_5r6uj"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="11_o8htl"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="13_e4h0d"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="15_rnivl"]
 
 [node name="SchoolAttic" type="Node2D" unique_id=352454181]
 script = ExtResource("1_sl5ch")
@@ -47,11 +40,8 @@ tile_set = ExtResource("2_5wyl2")
 
 [node name="Climbables" type="Node2D" parent="." unique_id=83391415]
 
-[node name="HatchLadder" type="Area2D" parent="Climbables" unique_id=2143011091 instance=ExtResource("3_6lw2r")]
+[node name="HatchLadder" parent="Climbables" unique_id=2143011091 instance=ExtResource("3_6lw2r")]
 position = Vector2(1104, 0)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_f0qmy")
 height = 320.0
 exit_up_room = "school_roof"
 exit_up_spawn = "from_attic"
@@ -60,11 +50,8 @@ exit_up_spawn = "from_attic"
 
 [node name="Doors" type="Node2D" parent="." unique_id=551627367]
 
-[node name="ToClassroomShell" type="Area2D" parent="Doors" unique_id=861584011 instance=ExtResource("5_wwhxg")]
+[node name="ToClassroomShell" parent="Doors" unique_id=861584011 instance=ExtResource("5_wwhxg")]
 position = Vector2(112, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_1n8mw")
 target_room = "school_classroom_shell"
 target_spawn = "from_attic"
 label = "Classroom Under Construction"
@@ -73,89 +60,55 @@ unlocked_style = "school_osb"
 
 [node name="Items" type="Node2D" parent="." unique_id=18724810]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1983378112 instance=ExtResource("7_i2h5c")]
+[node name="Coin1" parent="Items" unique_id=1983378112 instance=ExtResource("7_i2h5c")]
 position = Vector2(976, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=1833202454 instance=ExtResource("7_i2h5c")]
+[node name="Coin2" parent="Items" unique_id=1833202454 instance=ExtResource("7_i2h5c")]
 position = Vector2(1008, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1605709248 instance=ExtResource("7_i2h5c")]
+[node name="Coin3" parent="Items" unique_id=1605709248 instance=ExtResource("7_i2h5c")]
 position = Vector2(1200, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=1791304518 instance=ExtResource("7_i2h5c")]
+[node name="Coin4" parent="Items" unique_id=1791304518 instance=ExtResource("7_i2h5c")]
 position = Vector2(560, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=1526538652 instance=ExtResource("7_i2h5c")]
+[node name="Coin5" parent="Items" unique_id=1526538652 instance=ExtResource("7_i2h5c")]
 position = Vector2(624, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=431088552 instance=ExtResource("7_i2h5c")]
+[node name="Coin6" parent="Items" unique_id=431088552 instance=ExtResource("7_i2h5c")]
 position = Vector2(368, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin7" type="Area2D" parent="Items" unique_id=1404810433 instance=ExtResource("7_i2h5c")]
+[node name="Coin7" parent="Items" unique_id=1404810433 instance=ExtResource("7_i2h5c")]
 position = Vector2(400, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="Coin8" type="Area2D" parent="Items" unique_id=1392775439 instance=ExtResource("7_i2h5c")]
+[node name="Coin8" parent="Items" unique_id=1392775439 instance=ExtResource("7_i2h5c")]
 position = Vector2(432, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_ujsdh")
 
-[node name="ChickenLeg" type="Area2D" parent="Items" unique_id=899089761 instance=ExtResource("9_5r6uj")]
+[node name="ChickenLeg" parent="Items" unique_id=899089761 instance=ExtResource("9_5r6uj")]
 position = Vector2(784, 336)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_ph58e")
 item_id = "chicken_leg"
 
-[node name="Crown" type="Area2D" parent="Items" unique_id=2084146169 instance=ExtResource("9_5r6uj")]
+[node name="Crown" parent="Items" unique_id=2084146169 instance=ExtResource("9_5r6uj")]
 position = Vector2(1072, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_ph58e")
 item_id = "dented_crown"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=2085269483]
 
-[node name="AtticWalker1" type="CharacterBody2D" parent="Enemies" unique_id=468014990 instance=ExtResource("11_o8htl")]
+[node name="AtticWalker1" parent="Enemies" unique_id=468014990 instance=ExtResource("11_o8htl")]
 position = Vector2(656, 640)
-script = ExtResource("12_50bbk")
 direction = 1
 
-[node name="AtticWalker2" type="CharacterBody2D" parent="Enemies" unique_id=62999738 instance=ExtResource("11_o8htl")]
+[node name="AtticWalker2" parent="Enemies" unique_id=62999738 instance=ExtResource("11_o8htl")]
 position = Vector2(912, 640)
-script = ExtResource("12_50bbk")
 
-[node name="AtticFlyer1" type="Node2D" parent="Enemies" unique_id=1880387503 instance=ExtResource("13_e4h0d")]
+[node name="AtticFlyer1" parent="Enemies" unique_id=1880387503 instance=ExtResource("13_e4h0d")]
 position = Vector2(400, 464)
-script = ExtResource("14_b0lqe")
 travel = Vector2(128, 0)
 speed = 50.0
 tier = "advanced"
 
-[node name="AtticSpider1" type="Node2D" parent="Enemies" unique_id=650886160 instance=ExtResource("15_rnivl")]
+[node name="AtticSpider1" parent="Enemies" unique_id=650886160 instance=ExtResource("15_rnivl")]
 position = Vector2(592, 32)
-script = ExtResource("16_ckbwv")
 drop = 300.0
 tier = "expert"
 

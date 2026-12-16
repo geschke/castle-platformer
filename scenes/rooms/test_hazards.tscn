@@ -1,118 +1,117 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://3hbyuosmux35"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://scenes/armor_pickup.tscn" id="7"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://dfbryiphcocri" path="res://scenes/climbable.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://dp4klapceqs3c" path="res://scenes/hazard.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://csq2phin5gb6s" path="res://scenes/armor_pickup.tscn" id="7"]
 
-[node name="TestHazards" type="Node2D"]
+[node name="TestHazards" type="Node2D" unique_id=1361863264]
 script = ExtResource("1")
 room_id = "test_hazards"
-map_cell = Vector2i(1, 1)
 room_title = "Test: Hazards"
 room_number = 94
+map_cell = Vector2i(1, 1)
 building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=57953765]
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=97026621 instance=ExtResource("2")]
 size = Vector2(32, 640)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=14104336 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 640)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=2026191186 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="FloorA" parent="Solids" instance=ExtResource("2")]
+[node name="FloorA" parent="Solids" unique_id=247791725 instance=ExtResource("2")]
 position = Vector2(0, 640)
 size = Vector2(320, 80)
 
-[node name="FloorB" parent="Solids" instance=ExtResource("2")]
+[node name="FloorB" parent="Solids" unique_id=969559356 instance=ExtResource("2")]
 position = Vector2(448, 640)
 size = Vector2(192, 80)
 
-[node name="FloorC" parent="Solids" instance=ExtResource("2")]
+[node name="FloorC" parent="Solids" unique_id=1697477516 instance=ExtResource("2")]
 position = Vector2(768, 640)
 size = Vector2(192, 80)
 
-[node name="FloorD" parent="Solids" instance=ExtResource("2")]
+[node name="FloorD" parent="Solids" unique_id=1398954285 instance=ExtResource("2")]
 position = Vector2(1056, 640)
 size = Vector2(224, 80)
 
-[node name="HighLedge" parent="Solids" instance=ExtResource("2")]
+[node name="HighLedge" parent="Solids" unique_id=1319090118 instance=ExtResource("2")]
 position = Vector2(32, 320)
 size = Vector2(160, 24)
 
-[node name="Hazards" type="Node2D" parent="."]
+[node name="Hazards" type="Node2D" parent="." unique_id=1848586261]
 
-[node name="Pit" parent="Hazards" instance=ExtResource("5")]
+[node name="Pit" parent="Hazards" unique_id=1150416049 instance=ExtResource("5")]
 position = Vector2(320, 640)
-size = Vector2(128, 80)
 
-[node name="Water" parent="Hazards" instance=ExtResource("5")]
+[node name="Water" parent="Hazards" unique_id=351834208 instance=ExtResource("5")]
 position = Vector2(640, 656)
 kind = "water"
 size = Vector2(128, 64)
 
-[node name="Grate" parent="Hazards" instance=ExtResource("5")]
+[node name="Grate" parent="Hazards" unique_id=1612444510 instance=ExtResource("5")]
 position = Vector2(960, 640)
 kind = "grate"
 size = Vector2(96, 80)
 
-[node name="Climbables" type="Node2D" parent="."]
+[node name="Climbables" type="Node2D" parent="." unique_id=1517369175]
 
-[node name="LadderToLedge" parent="Climbables" instance=ExtResource("4")]
+[node name="LadderToLedge" parent="Climbables" unique_id=1424315523 instance=ExtResource("4")]
 position = Vector2(208, 320)
 height = 320.0
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=698608624]
 
-[node name="ToUpper" parent="Doors" instance=ExtResource("3")]
+[node name="ToUpper" parent="Doors" unique_id=854784472 instance=ExtResource("3")]
 position = Vector2(80, 640)
 target_room = "test_climb_upper"
 target_spawn = "from_hazards"
 label = "Upper Floor"
 
-[node name="ToMechanics" parent="Doors" instance=ExtResource("3")]
+[node name="ToMechanics" parent="Doors" unique_id=1744031127 instance=ExtResource("3")]
 position = Vector2(1180, 640)
 target_room = "test_mechanics"
 target_spawn = "from_hazards"
 label = "Mechanics"
 
-[node name="Items" type="Node2D" parent="."]
+[node name="Items" type="Node2D" parent="." unique_id=148446617]
 
-[node name="Coin1" parent="Items" instance=ExtResource("6")]
+[node name="Coin1" parent="Items" unique_id=928337666 instance=ExtResource("6")]
 position = Vector2(260, 600)
 
-[node name="Coin2" parent="Items" instance=ExtResource("6")]
+[node name="Coin2" parent="Items" unique_id=127420703 instance=ExtResource("6")]
 position = Vector2(290, 600)
 
-[node name="Coin3" parent="Items" instance=ExtResource("6")]
+[node name="Coin3" parent="Items" unique_id=1454974176 instance=ExtResource("6")]
 position = Vector2(384, 560)
 
-[node name="Coin4" parent="Items" instance=ExtResource("6")]
+[node name="Coin4" parent="Items" unique_id=755206798 instance=ExtResource("6")]
 position = Vector2(704, 560)
 
-[node name="Coin5" parent="Items" instance=ExtResource("6")]
+[node name="Coin5" parent="Items" unique_id=2146448137 instance=ExtResource("6")]
 position = Vector2(100, 290)
 
-[node name="Armor" parent="Items" instance=ExtResource("7")]
+[node name="Armor" parent="Items" unique_id=123426442 instance=ExtResource("7")]
 position = Vector2(150, 292)
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=986060668]
 
-[node name="from_upper" type="Marker2D" parent="Spawns"]
+[node name="from_upper" type="Marker2D" parent="Spawns" unique_id=2124364224]
 position = Vector2(80, 640)
 
-[node name="from_mechanics" type="Marker2D" parent="Spawns"]
+[node name="from_mechanics" type="Marker2D" parent="Spawns" unique_id=1728820501]
 position = Vector2(1180, 640)
 
-[node name="Help" type="Label" parent="."]
+[node name="Help" type="Label" parent="." unique_id=1122072649]
 offset_left = 300.0
 offset_top = 200.0
 offset_right = 1000.0

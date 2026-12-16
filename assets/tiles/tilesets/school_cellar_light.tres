@@ -1,26 +1,26 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cku0547o16xyd"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_5mecr"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_waschbeton_light.png" id="2_vyjqo"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_yardconcrete_light.png" id="3_yg76r"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/wood_light.png" id="4_g54kp"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_brick_light.png" id="5_qxxmr"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_straight.png" id="6_mw2xq"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_5mecr"]
+[ext_resource type="Texture2D" uid="uid://bghje31wsovvl" path="res://assets/tiles/src/school_waschbeton_light.png" id="2_vyjqo"]
+[ext_resource type="Texture2D" uid="uid://csfqpx7xlf7v2" path="res://assets/tiles/src/school_yardconcrete_light.png" id="3_yg76r"]
+[ext_resource type="Texture2D" uid="uid://c7qvdd138ksrk" path="res://assets/tiles/src/wood_light.png" id="4_g54kp"]
+[ext_resource type="Texture2D" uid="uid://da7haabkrin2h" path="res://assets/tiles/src/school_brick_light.png" id="5_qxxmr"]
+[ext_resource type="Texture2D" uid="uid://ugym0f4px1qp" path="res://assets/tiles/atlas_straight.png" id="6_mw2xq"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_q08x0"]
 shader = ExtResource("1_5mecr")
 shader_parameter/fill = ExtResource("2_vyjqo")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_nm2oq"]
 shader = ExtResource("1_5mecr")
 shader_parameter/fill = ExtResource("3_yg76r")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_uas4c"]
 shader = ExtResource("1_5mecr")
 shader_parameter/fill = ExtResource("4_g54kp")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_pohry"]
 shader = ExtResource("1_5mecr")

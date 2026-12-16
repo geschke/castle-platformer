@@ -1,13 +1,13 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://e8qm1bs5vvtg"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_u2ehr"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_light.tres" id="2_lsefu"]
-[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="3_vu150"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_icgei"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="7_q3ym4"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="8_p17mh"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="9_hf5o3"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="11_8rige"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_u2ehr"]
+[ext_resource type="TileSet" uid="uid://cxsmhyrlw2dok" path="res://assets/tiles/tilesets/castle_default_light.tres" id="2_lsefu"]
+[ext_resource type="PackedScene" uid="uid://bpiq15pamf7bs" path="res://scenes/stairs.tscn" id="3_vu150"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="5_icgei"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="7_q3ym4"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="8_p17mh"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="9_hf5o3"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="11_8rige"]
 
 [node name="RuinKeepLower" type="Node2D" unique_id=1700099387]
 script = ExtResource("1_u2ehr")

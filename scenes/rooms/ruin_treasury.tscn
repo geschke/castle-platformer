@@ -1,13 +1,10 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://b2fhr4xixu7qu"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_kylxt"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_dark.tres" id="2_j75je"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3_d6s3c"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="4_q1gkr"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_6qwlg"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="6_65f8p"]
-[ext_resource type="PackedScene" path="res://scenes/treasure.tscn" id="7_0cjpr"]
-[ext_resource type="Script" path="res://scripts/treasure.gd" id="8_nk60m"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_kylxt"]
+[ext_resource type="TileSet" uid="uid://3dydqs7axiu3" path="res://assets/tiles/tilesets/castle_default_dark.tres" id="2_j75je"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3_d6s3c"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="5_6qwlg"]
+[ext_resource type="PackedScene" uid="uid://bbv6d2eps5rcx" path="res://scenes/treasure.tscn" id="7_0cjpr"]
 
 [node name="RuinTreasury" type="Node2D" unique_id=1862748957]
 script = ExtResource("1_kylxt")
@@ -42,82 +39,46 @@ tile_set = ExtResource("2_j75je")
 
 [node name="Doors" type="Node2D" parent="." unique_id=1351433092]
 
-[node name="ToPassage" type="Area2D" parent="Doors" unique_id=1477388231 instance=ExtResource("3_d6s3c")]
+[node name="ToPassage" parent="Doors" unique_id=1477388231 instance=ExtResource("3_d6s3c")]
 position = Vector2(80, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_q1gkr")
 target_room = "ruin_secret_passage"
 target_spawn = "from_treasury"
 label = "Secret Passage"
 
 [node name="Items" type="Node2D" parent="." unique_id=1047147340]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1773628639 instance=ExtResource("5_6qwlg")]
+[node name="Coin1" parent="Items" unique_id=1773628639 instance=ExtResource("5_6qwlg")]
 position = Vector2(336, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=784707694 instance=ExtResource("5_6qwlg")]
+[node name="Coin2" parent="Items" unique_id=784707694 instance=ExtResource("5_6qwlg")]
 position = Vector2(368, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1868011111 instance=ExtResource("5_6qwlg")]
+[node name="Coin3" parent="Items" unique_id=1868011111 instance=ExtResource("5_6qwlg")]
 position = Vector2(912, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=1407726437 instance=ExtResource("5_6qwlg")]
+[node name="Coin4" parent="Items" unique_id=1407726437 instance=ExtResource("5_6qwlg")]
 position = Vector2(944, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=14152929 instance=ExtResource("5_6qwlg")]
+[node name="Coin5" parent="Items" unique_id=14152929 instance=ExtResource("5_6qwlg")]
 position = Vector2(464, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=281944928 instance=ExtResource("5_6qwlg")]
+[node name="Coin6" parent="Items" unique_id=281944928 instance=ExtResource("5_6qwlg")]
 position = Vector2(496, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin7" type="Area2D" parent="Items" unique_id=459680736 instance=ExtResource("5_6qwlg")]
+[node name="Coin7" parent="Items" unique_id=459680736 instance=ExtResource("5_6qwlg")]
 position = Vector2(784, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin8" type="Area2D" parent="Items" unique_id=553346004 instance=ExtResource("5_6qwlg")]
+[node name="Coin8" parent="Items" unique_id=553346004 instance=ExtResource("5_6qwlg")]
 position = Vector2(816, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin9" type="Area2D" parent="Items" unique_id=1422703992 instance=ExtResource("5_6qwlg")]
+[node name="Coin9" parent="Items" unique_id=1422703992 instance=ExtResource("5_6qwlg")]
 position = Vector2(1072, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Coin10" type="Area2D" parent="Items" unique_id=1304318973 instance=ExtResource("5_6qwlg")]
+[node name="Coin10" parent="Items" unique_id=1304318973 instance=ExtResource("5_6qwlg")]
 position = Vector2(1104, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_65f8p")
 
-[node name="Treasure" type="Area2D" parent="Items" unique_id=1249891190 instance=ExtResource("7_0cjpr")]
+[node name="Treasure" parent="Items" unique_id=1249891190 instance=ExtResource("7_0cjpr")]
 position = Vector2(656, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_nk60m")
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1877436104]
 

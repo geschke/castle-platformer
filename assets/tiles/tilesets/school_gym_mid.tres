@@ -1,25 +1,25 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://dnyxfm0fdt1x4"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_4b2xc"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_gym_panel_mid.png" id="2_om2b1"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_wood_mid.png" id="3_lyymc"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_plaster_mid.png" id="4_n64w2"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_straight.png" id="5_e8cs7"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_4b2xc"]
+[ext_resource type="Texture2D" uid="uid://dgcn5g03yy1hb" path="res://assets/tiles/src/school_gym_panel_mid.png" id="2_om2b1"]
+[ext_resource type="Texture2D" uid="uid://dtosfoyfsfu1b" path="res://assets/tiles/src/school_wood_mid.png" id="3_lyymc"]
+[ext_resource type="Texture2D" uid="uid://bjal8rai8aoq2" path="res://assets/tiles/src/school_plaster_mid.png" id="4_n64w2"]
+[ext_resource type="Texture2D" uid="uid://ugym0f4px1qp" path="res://assets/tiles/atlas_straight.png" id="5_e8cs7"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_brjcf"]
 shader = ExtResource("1_4b2xc")
 shader_parameter/fill = ExtResource("2_om2b1")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vpas4"]
 shader = ExtResource("1_4b2xc")
 shader_parameter/fill = ExtResource("3_lyymc")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8txn5"]
 shader = ExtResource("1_4b2xc")
 shader_parameter/fill = ExtResource("3_lyymc")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_d1xqd"]
 shader = ExtResource("1_4b2xc")

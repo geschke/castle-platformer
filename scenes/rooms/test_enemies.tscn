@@ -1,84 +1,84 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://djs6a5mb38o6"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="4"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="4"]
 
-[node name="TestEnemies" type="Node2D"]
+[node name="TestEnemies" type="Node2D" unique_id=1319712105]
 script = ExtResource("1")
 room_id = "test_enemies"
-map_cell = Vector2i(1, 2)
 room_title = "Test: Enemies"
 room_number = 92
-building = "test"
 all_enemies = true
+map_cell = Vector2i(1, 2)
+building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=1487900056]
 
-[node name="Floor" parent="Solids" instance=ExtResource("2")]
+[node name="Floor" parent="Solids" unique_id=1953248933 instance=ExtResource("2")]
 position = Vector2(0, 640)
 size = Vector2(1280, 80)
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=1343008915 instance=ExtResource("2")]
 size = Vector2(32, 640)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=1816480768 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 640)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=654269520 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=129905318]
 
-[node name="SpiderEntrance" parent="Enemies" instance=ExtResource("4")]
+[node name="SpiderEntrance" parent="Enemies" unique_id=1333405795 instance=ExtResource("4")]
 position = Vector2(230, 32)
 drop = 560.0
 
-[node name="Spider1" parent="Enemies" instance=ExtResource("4")]
+[node name="Spider1" parent="Enemies" unique_id=645276571 instance=ExtResource("4")]
 position = Vector2(480, 32)
 drop = 560.0
 
-[node name="Spider2" parent="Enemies" instance=ExtResource("4")]
+[node name="Spider2" parent="Enemies" unique_id=303645378 instance=ExtResource("4")]
 position = Vector2(700, 32)
 drop = 400.0
 
-[node name="Spider3" parent="Enemies" instance=ExtResource("4")]
+[node name="Spider3" parent="Enemies" unique_id=520501928 instance=ExtResource("4")]
 position = Vector2(880, 32)
 drop = 560.0
 
-[node name="Spider4" parent="Enemies" instance=ExtResource("4")]
+[node name="Spider4" parent="Enemies" unique_id=1551352142 instance=ExtResource("4")]
 position = Vector2(1040, 32)
 drop = 560.0
 
-[node name="Spider5" parent="Enemies" instance=ExtResource("4")]
+[node name="Spider5" parent="Enemies" unique_id=229670537 instance=ExtResource("4")]
 position = Vector2(1160, 32)
 drop = 560.0
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=1676387048]
 
-[node name="ToTestClimb" parent="Doors" instance=ExtResource("3")]
+[node name="ToTestClimb" parent="Doors" unique_id=1888109266 instance=ExtResource("3")]
 position = Vector2(80, 640)
 target_room = "test_climb"
 target_spawn = "from_enemies"
 label = "Climbing"
 
-[node name="ToTestStomp" parent="Doors" instance=ExtResource("3")]
+[node name="ToTestStomp" parent="Doors" unique_id=1134533874 instance=ExtResource("3")]
 position = Vector2(1210, 640)
 target_room = "test_stomp"
 target_spawn = "from_enemies"
 label = "Stomp"
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=1310571651]
 
-[node name="from_test_climb" type="Marker2D" parent="Spawns"]
+[node name="from_test_climb" type="Marker2D" parent="Spawns" unique_id=82688957]
 position = Vector2(80, 640)
 
-[node name="from_stomp" type="Marker2D" parent="Spawns"]
+[node name="from_stomp" type="Marker2D" parent="Spawns" unique_id=695457859]
 position = Vector2(1210, 640)
 
-[node name="Help" type="Label" parent="."]
+[node name="Help" type="Label" parent="." unique_id=1056535630]
 offset_left = 300.0
 offset_top = 120.0
 offset_right = 1000.0

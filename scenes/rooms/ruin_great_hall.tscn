@@ -1,16 +1,20 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://djgldatv7qweg"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_onb6n"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_mid.tres" id="2_4xrq5"]
-[ext_resource type="PackedScene" path="res://scenes/fireplace.tscn" id="3_8qccr"]
-[ext_resource type="PackedScene" path="res://scenes/ramp.tscn" id="5_o0kqx"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="7_tu8cn"]
-[ext_resource type="PackedScene" path="res://scenes/stairs.tscn" id="9_2btn2"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="10_3u38q"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="11_en8r7"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="12_wwa7s"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="14_u3myy"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="16_m7rd6"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_onb6n"]
+[ext_resource type="TileSet" uid="uid://4mtey1gq41v1" path="res://assets/tiles/tilesets/castle_default_mid.tres" id="2_4xrq5"]
+[ext_resource type="PackedScene" uid="uid://c1s0d1yljssjr" path="res://scenes/fireplace.tscn" id="3_8qccr"]
+[ext_resource type="PackedScene" uid="uid://b625qqu4w17y3" path="res://scenes/ramp.tscn" id="5_o0kqx"]
+[ext_resource type="Shader" uid="uid://bwrl58sbhedrd" path="res://assets/tiles/ramp_fill.gdshader" id="5_yqncp"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="7_tu8cn"]
+[ext_resource type="PackedScene" uid="uid://bpiq15pamf7bs" path="res://scenes/stairs.tscn" id="9_2btn2"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="10_3u38q"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="11_en8r7"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="12_wwa7s"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="14_u3myy"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="16_m7rd6"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4j4w4"]
+shader = ExtResource("5_yqncp")
 
 [node name="RuinGreatHall" type="Node2D" unique_id=588885136]
 script = ExtResource("1_onb6n")
@@ -41,6 +45,7 @@ tile_set = ExtResource("2_4xrq5")
 [node name="Ramps" type="Node2D" parent="." unique_id=270454256]
 
 [node name="Ramp1" parent="Ramps" unique_id=46176246 instance=ExtResource("5_o0kqx")]
+material = SubResource("ShaderMaterial_4j4w4")
 position = Vector2(448, 640)
 steps = 6
 step_width = 32.0

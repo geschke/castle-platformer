@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://3lobwp2ivi5"]
 
-[ext_resource type="Script" path="res://scripts/drawbridge.gd" id="1"]
+[ext_resource type="Script" uid="uid://dq41h2esd6gtu" path="res://scripts/drawbridge.gd" id="1"]
 
-[node name="Drawbridge" type="StaticBody2D"]
+[node name="Drawbridge" type="StaticBody2D" unique_id=1544339435]
+texture_filter = 2
 script = ExtResource("1")

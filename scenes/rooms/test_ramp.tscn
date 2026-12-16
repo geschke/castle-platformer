@@ -1,13 +1,20 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://cxh41fyurrnt4"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/ramp.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="6"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b625qqu4w17y3" path="res://scenes/ramp.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://dfbryiphcocri" path="res://scenes/climbable.tscn" id="4"]
+[ext_resource type="Shader" uid="uid://bwrl58sbhedrd" path="res://assets/tiles/ramp_fill.gdshader" id="4_m0wks"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="6"]
 
-[node name="TestRamp" type="Node2D"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ifhpo"]
+shader = ExtResource("4_m0wks")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4bocf"]
+shader = ExtResource("4_m0wks")
+
+[node name="TestRamp" type="Node2D" unique_id=2072473472]
 script = ExtResource("1")
 room_id = "test_ramp"
 room_title = "Test: Ramps"
@@ -16,87 +23,88 @@ all_enemies = true
 map_cell = Vector2i(-1, 1)
 building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=1514209716]
 
-[node name="Floor" parent="Solids" instance=ExtResource("2")]
+[node name="Floor" parent="Solids" unique_id=1377743472 instance=ExtResource("2")]
 position = Vector2(0, 640)
 size = Vector2(1280, 80)
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=2080992968 instance=ExtResource("2")]
 size = Vector2(32, 640)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=943442720 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 640)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=971298182 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="LevelLeft" parent="Solids" instance=ExtResource("2")]
+[node name="LevelLeft" parent="Solids" unique_id=747622518 instance=ExtResource("2")]
 position = Vector2(448, 512)
 size = Vector2(320, 24)
 
-[node name="UpperA" parent="Solids" instance=ExtResource("2")]
+[node name="UpperA" parent="Solids" unique_id=1010620668 instance=ExtResource("2")]
 position = Vector2(480, 352)
 size = Vector2(96, 24)
 
-[node name="UpperB" parent="Solids" instance=ExtResource("2")]
+[node name="UpperB" parent="Solids" unique_id=1055765866 instance=ExtResource("2")]
 position = Vector2(608, 352)
 size = Vector2(160, 24)
 
-[node name="LevelRight" parent="Solids" instance=ExtResource("2")]
+[node name="LevelRight" parent="Solids" unique_id=342840951 instance=ExtResource("2")]
 position = Vector2(864, 512)
 size = Vector2(160, 24)
 
-[node name="Ramps" type="Node2D" parent="."]
+[node name="Ramps" type="Node2D" parent="." unique_id=722006440]
 
-[node name="RampGentle" parent="Ramps" instance=ExtResource("3")]
+[node name="RampGentle" parent="Ramps" unique_id=2115197799 instance=ExtResource("3")]
+material = SubResource("ShaderMaterial_ifhpo")
 position = Vector2(192, 640)
 
-[node name="RampSteep" parent="Ramps" instance=ExtResource("3")]
+[node name="RampSteep" parent="Ramps" unique_id=1478747420 instance=ExtResource("3")]
+material = SubResource("ShaderMaterial_4bocf")
 position = Vector2(1152, 640)
 step_width = 32.0
 direction = "left"
 
-[node name="Climbables" type="Node2D" parent="."]
+[node name="Climbables" type="Node2D" parent="." unique_id=157518871]
 
-[node name="ShortLadder" parent="Climbables" instance=ExtResource("4")]
+[node name="ShortLadder" parent="Climbables" unique_id=704621718 instance=ExtResource("4")]
 position = Vector2(592, 352)
-height = 160.0
 
-[node name="GapLadder" parent="Climbables" instance=ExtResource("4")]
+[node name="GapLadder" parent="Climbables" unique_id=22299541 instance=ExtResource("4")]
 position = Vector2(848, 512)
 height = 128.0
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=2087555300]
 
-[node name="WalkerRamp" parent="Enemies" instance=ExtResource("6")]
+[node name="WalkerRamp" parent="Enemies" unique_id=725964939 instance=ExtResource("6")]
 position = Vector2(320, 576)
 direction = 1
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=1252797714]
 
-[node name="ToUpper" parent="Doors" instance=ExtResource("5")]
+[node name="ToUpper" parent="Doors" unique_id=1302923398 instance=ExtResource("5")]
 position = Vector2(80, 640)
 target_room = "test_climb_upper"
 target_spawn = "from_ramp"
 label = "Upper Floor"
 
-[node name="ToHearth" parent="Doors" instance=ExtResource("5")]
+[node name="ToHearth" parent="Doors" unique_id=1681152294 instance=ExtResource("5")]
 position = Vector2(1200, 640)
 target_room = "test_hearth"
 target_spawn = "from_ramp"
 label = "Fireplace"
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=849320806]
 
-[node name="from_upper" type="Marker2D" parent="Spawns"]
+[node name="from_upper" type="Marker2D" parent="Spawns" unique_id=162809818]
 position = Vector2(80, 640)
 
-[node name="from_hearth" type="Marker2D" parent="Spawns"]
+[node name="from_hearth" type="Marker2D" parent="Spawns" unique_id=1057722452]
 position = Vector2(1200, 640)
 
-[node name="Help" type="Label" parent="."]
+[node name="Help" type="Label" parent="." unique_id=1790677776]
 offset_left = 60.0
 offset_top = 80.0
 offset_right = 760.0

@@ -1,17 +1,12 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dnhpbenxrv54d"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_5sfq5"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/castle_default_dark.tres" id="2_45rh6"]
-[ext_resource type="PackedScene" path="res://scenes/hazard.tscn" id="3_afiba"]
-[ext_resource type="Script" path="res://scripts/hazard.gd" id="4_tbwnp"]
-[ext_resource type="PackedScene" path="res://scenes/climbable.tscn" id="5_tb7x8"]
-[ext_resource type="Script" path="res://scripts/climbable.gd" id="6_tybqo"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="7_nfr4g"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="8_nwyok"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="9_fleam"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="10_r8oj2"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="11_52yb5"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="12_odoxn"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_5sfq5"]
+[ext_resource type="TileSet" uid="uid://3dydqs7axiu3" path="res://assets/tiles/tilesets/castle_default_dark.tres" id="2_45rh6"]
+[ext_resource type="PackedScene" uid="uid://dp4klapceqs3c" path="res://scenes/hazard.tscn" id="3_afiba"]
+[ext_resource type="PackedScene" uid="uid://dfbryiphcocri" path="res://scenes/climbable.tscn" id="5_tb7x8"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="7_nfr4g"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="9_fleam"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="11_52yb5"]
 
 [node name="RuinWellShaft" type="Node2D" unique_id=563221713]
 script = ExtResource("1_5sfq5")
@@ -40,21 +35,15 @@ tile_set = ExtResource("2_45rh6")
 
 [node name="Hazards" type="Node2D" parent="." unique_id=156353763]
 
-[node name="Water1" type="Area2D" parent="Hazards" unique_id=725107051 instance=ExtResource("3_afiba")]
+[node name="Water1" parent="Hazards" unique_id=725107051 instance=ExtResource("3_afiba")]
 position = Vector2(704, 672)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_tbwnp")
 kind = "water"
 size = Vector2(128, 48)
 
 [node name="Climbables" type="Node2D" parent="." unique_id=293914706]
 
-[node name="ShaftLadder" type="Area2D" parent="Climbables" unique_id=715830586 instance=ExtResource("5_tb7x8")]
+[node name="ShaftLadder" parent="Climbables" unique_id=715830586 instance=ExtResource("5_tb7x8")]
 position = Vector2(656, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_tybqo")
 height = 80.0
 exit_down_room = "ruin_cave"
 exit_down_spawn = "from_well_shaft"
@@ -63,58 +52,34 @@ exit_down_spawn = "from_well_shaft"
 
 [node name="Doors" type="Node2D" parent="." unique_id=407345186]
 
-[node name="ToWineCellar" type="Area2D" parent="Doors" unique_id=1571276586 instance=ExtResource("7_nfr4g")]
+[node name="ToWineCellar" parent="Doors" unique_id=1571276586 instance=ExtResource("7_nfr4g")]
 position = Vector2(1200, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_nwyok")
 target_room = "ruin_wine_cellar"
 target_spawn = "from_well_shaft"
 label = "Wine Cellar"
 
 [node name="Items" type="Node2D" parent="." unique_id=81611706]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=205220563 instance=ExtResource("9_fleam")]
+[node name="Coin1" parent="Items" unique_id=205220563 instance=ExtResource("9_fleam")]
 position = Vector2(336, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=1347808429 instance=ExtResource("9_fleam")]
+[node name="Coin2" parent="Items" unique_id=1347808429 instance=ExtResource("9_fleam")]
 position = Vector2(368, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1926699307 instance=ExtResource("9_fleam")]
+[node name="Coin3" parent="Items" unique_id=1926699307 instance=ExtResource("9_fleam")]
 position = Vector2(944, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=244988775 instance=ExtResource("9_fleam")]
+[node name="Coin4" parent="Items" unique_id=244988775 instance=ExtResource("9_fleam")]
 position = Vector2(976, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=1833203065 instance=ExtResource("9_fleam")]
+[node name="Coin5" parent="Items" unique_id=1833203065 instance=ExtResource("9_fleam")]
 position = Vector2(752, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=997841344 instance=ExtResource("9_fleam")]
+[node name="Coin6" parent="Items" unique_id=997841344 instance=ExtResource("9_fleam")]
 position = Vector2(784, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("10_r8oj2")
 
-[node name="Cable" type="Area2D" parent="Items" unique_id=1680880140 instance=ExtResource("11_52yb5")]
+[node name="Cable" parent="Items" unique_id=1680880140 instance=ExtResource("11_52yb5")]
 position = Vector2(272, 624)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("12_odoxn")
 item_id = "usb_cable"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=766347450]

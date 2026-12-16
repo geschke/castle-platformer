@@ -1,25 +1,25 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cvdt1t8q2laer"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/menu.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/map_view.gd" id="4"]
+[ext_resource type="Script" uid="uid://balq2b14jtpac" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" uid="uid://doukenwwv2vb4" path="res://scripts/hud.gd" id="2"]
+[ext_resource type="Script" uid="uid://c0og70w1ci6rb" path="res://scripts/menu.gd" id="3"]
+[ext_resource type="Script" uid="uid://cvp6g77mp1jr5" path="res://scripts/map_view.gd" id="4"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=271481618]
 script = ExtResource("1")
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node2D" parent="." unique_id=603499459]
 
-[node name="Hud" type="CanvasLayer" parent="."]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=960573868]
 layer = 5
 script = ExtResource("2")
 
-[node name="Menu" type="CanvasLayer" parent="."]
+[node name="Menu" type="CanvasLayer" parent="." unique_id=962138381]
 process_mode = 3
 layer = 10
 script = ExtResource("3")
 
-[node name="Map" type="CanvasLayer" parent="."]
+[node name="Map" type="CanvasLayer" parent="." unique_id=117427729]
 process_mode = 3
 layer = 8
 script = ExtResource("4")

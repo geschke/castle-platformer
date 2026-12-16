@@ -1,17 +1,12 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://w7mcbgqw6rlh"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_0u5md"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_0u5md"]
 [ext_resource type="TileSet" path="res://assets/tiles/tilesets/school_gym_mid.tres" id="2_0k82q"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3_igp8b"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="4_663uc"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_bpifv"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="6_jvgko"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="7_esigy"]
-[ext_resource type="Script" path="res://scripts/item_pickup.gd" id="8_q62ys"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="9_mvpox"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="10_mtvi5"]
-[ext_resource type="PackedScene" path="res://scenes/flyer.tscn" id="11_e1y3r"]
-[ext_resource type="Script" path="res://scripts/flyer.gd" id="12_7dj38"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3_igp8b"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="5_bpifv"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="7_esigy"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="9_mvpox"]
+[ext_resource type="PackedScene" uid="uid://bi5du6ka115lc" path="res://scenes/flyer.tscn" id="11_e1y3r"]
 
 [node name="SchoolEquipmentRoom" type="Node2D" unique_id=697765688]
 script = ExtResource("1_0u5md")
@@ -48,11 +43,8 @@ tile_set = ExtResource("2_0k82q")
 
 [node name="Doors" type="Node2D" parent="." unique_id=1482370290]
 
-[node name="ToGym" type="Area2D" parent="Doors" unique_id=236094092 instance=ExtResource("3_igp8b")]
+[node name="ToGym" parent="Doors" unique_id=236094092 instance=ExtResource("3_igp8b")]
 position = Vector2(80, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_663uc")
 target_room = "school_gym"
 target_spawn = "from_equipment"
 label = "Gym"
@@ -60,54 +52,36 @@ style = "school_white"
 
 [node name="Items" type="Node2D" parent="." unique_id=1239302792]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1240772671 instance=ExtResource("5_bpifv")]
+[node name="Coin1" parent="Items" unique_id=1240772671 instance=ExtResource("5_bpifv")]
 position = Vector2(944, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_jvgko")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=287500498 instance=ExtResource("5_bpifv")]
+[node name="Coin2" parent="Items" unique_id=287500498 instance=ExtResource("5_bpifv")]
 position = Vector2(976, 432)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_jvgko")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=1668839130 instance=ExtResource("5_bpifv")]
+[node name="Coin3" parent="Items" unique_id=1668839130 instance=ExtResource("5_bpifv")]
 position = Vector2(368, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_jvgko")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=1643019329 instance=ExtResource("5_bpifv")]
+[node name="Coin4" parent="Items" unique_id=1643019329 instance=ExtResource("5_bpifv")]
 position = Vector2(432, 560)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_jvgko")
 
-[node name="Lantern" type="Area2D" parent="Items" unique_id=1495643759 instance=ExtResource("7_esigy")]
+[node name="Lantern" parent="Items" unique_id=1495643759 instance=ExtResource("7_esigy")]
 position = Vector2(1104, 336)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_q62ys")
 item_id = "lantern"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1771689629]
 
-[node name="EquipWalker1" type="CharacterBody2D" parent="Enemies" unique_id=351995201 instance=ExtResource("9_mvpox")]
+[node name="EquipWalker1" parent="Enemies" unique_id=351995201 instance=ExtResource("9_mvpox")]
 position = Vector2(592, 640)
-script = ExtResource("10_mtvi5")
 direction = 1
 
-[node name="EquipFlyer1" type="Node2D" parent="Enemies" unique_id=1873870301 instance=ExtResource("11_e1y3r")]
+[node name="EquipFlyer1" parent="Enemies" unique_id=1873870301 instance=ExtResource("11_e1y3r")]
 position = Vector2(656, 432)
-script = ExtResource("12_7dj38")
 travel = Vector2(128, 0)
 speed = 50.0
 tier = "advanced"
 
-[node name="EquipWalker2" type="CharacterBody2D" parent="Enemies" unique_id=1910501101 instance=ExtResource("9_mvpox")]
+[node name="EquipWalker2" parent="Enemies" unique_id=1910501101 instance=ExtResource("9_mvpox")]
 position = Vector2(848, 544)
-script = ExtResource("10_mtvi5")
 tier = "expert"
 
 [node name="Spawns" type="Node2D" parent="." unique_id=313073182]

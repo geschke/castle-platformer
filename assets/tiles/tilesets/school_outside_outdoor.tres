@@ -1,31 +1,31 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://ewe2mj3gk7ai"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_w8v6u"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_brick_mid.png" id="2_v7i1d"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_hex_pavers_mid.png" id="3_nqfiu"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_wood_mid.png" id="4_acwdn"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_plaster_mid.png" id="5_jhpka"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_straight.png" id="6_7g2c7"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_w8v6u"]
+[ext_resource type="Texture2D" uid="uid://d2rd0uc6llxvd" path="res://assets/tiles/src/school_brick_mid.png" id="2_v7i1d"]
+[ext_resource type="Texture2D" uid="uid://b6q03n1pgamgk" path="res://assets/tiles/src/school_hex_pavers_mid.png" id="3_nqfiu"]
+[ext_resource type="Texture2D" uid="uid://dtosfoyfsfu1b" path="res://assets/tiles/src/school_wood_mid.png" id="4_acwdn"]
+[ext_resource type="Texture2D" uid="uid://bjal8rai8aoq2" path="res://assets/tiles/src/school_plaster_mid.png" id="5_jhpka"]
+[ext_resource type="Texture2D" uid="uid://ugym0f4px1qp" path="res://assets/tiles/atlas_straight.png" id="6_7g2c7"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_efw46"]
 shader = ExtResource("1_w8v6u")
 shader_parameter/fill = ExtResource("2_v7i1d")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bx8go"]
 shader = ExtResource("1_w8v6u")
 shader_parameter/fill = ExtResource("3_nqfiu")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ew7go"]
 shader = ExtResource("1_w8v6u")
 shader_parameter/fill = ExtResource("4_acwdn")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eam2m"]
 shader = ExtResource("1_w8v6u")
 shader_parameter/fill = ExtResource("5_jhpka")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8bxtx"]
 texture = ExtResource("6_7g2c7")

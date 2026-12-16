@@ -1,26 +1,26 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://b7yu2elak3g6w"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_fnvxr"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_waschbeton_dark.png" id="2_bkv68"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_yardconcrete_dark.png" id="3_pfm8d"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/wood_dark.png" id="4_puh6d"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/school_tarp_dark.png" id="5_12eig"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_straight.png" id="6_bs2cf"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_fnvxr"]
+[ext_resource type="Texture2D" uid="uid://bjo88yvp2x5lr" path="res://assets/tiles/src/school_waschbeton_dark.png" id="2_bkv68"]
+[ext_resource type="Texture2D" uid="uid://cnj2efxahifgl" path="res://assets/tiles/src/school_yardconcrete_dark.png" id="3_pfm8d"]
+[ext_resource type="Texture2D" uid="uid://dvw3hxs2agnnl" path="res://assets/tiles/src/wood_dark.png" id="4_puh6d"]
+[ext_resource type="Texture2D" uid="uid://uwh4bwbj3kkg" path="res://assets/tiles/src/school_tarp_dark.png" id="5_12eig"]
+[ext_resource type="Texture2D" uid="uid://ugym0f4px1qp" path="res://assets/tiles/atlas_straight.png" id="6_bs2cf"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mmm3v"]
 shader = ExtResource("1_fnvxr")
 shader_parameter/fill = ExtResource("2_bkv68")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_tlk80"]
 shader = ExtResource("1_fnvxr")
 shader_parameter/fill = ExtResource("3_pfm8d")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_45pb5"]
 shader = ExtResource("1_fnvxr")
 shader_parameter/fill = ExtResource("4_puh6d")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8fjyn"]
 shader = ExtResource("1_fnvxr")

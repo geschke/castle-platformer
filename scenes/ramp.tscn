@@ -1,6 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b625qqu4w17y3"]
 
-[ext_resource type="Script" path="res://scripts/ramp.gd" id="1"]
+[ext_resource type="Script" uid="uid://2j1vx487smug" path="res://scripts/ramp.gd" id="1"]
+[ext_resource type="Shader" uid="uid://bwrl58sbhedrd" path="res://assets/tiles/ramp_fill.gdshader" id="1_l6boi"]
+[ext_resource type="Texture2D" uid="uid://bh0w2xgrb4ger" path="res://assets/tiles/src/stone_light.png" id="2_fejpf"]
 
-[node name="Ramp" type="StaticBody2D"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_r8iot"]
+shader = ExtResource("1_l6boi")
+shader_parameter/fill = ExtResource("2_fejpf")
+
+[node name="Ramp" type="StaticBody2D" unique_id=2009024558]
+material = SubResource("ShaderMaterial_r8iot")
+collision_mask = 0
 script = ExtResource("1")

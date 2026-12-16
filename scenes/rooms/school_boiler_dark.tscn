@@ -1,17 +1,12 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://ebi1oqy3pogy"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1_8nxt1"]
-[ext_resource type="TileSet" path="res://assets/tiles/tilesets/school_cellar_dark.tres" id="2_tp1gs"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3_gcaoh"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="4_davjh"]
-[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_1s6gf"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="6_n3pn0"]
-[ext_resource type="PackedScene" path="res://scenes/key_pickup.tscn" id="7_3cen5"]
-[ext_resource type="Script" path="res://scripts/key_pickup.gd" id="8_31sqp"]
-[ext_resource type="PackedScene" path="res://scenes/walker.tscn" id="9_a1htv"]
-[ext_resource type="Script" path="res://scripts/walker.gd" id="10_osxxy"]
-[ext_resource type="PackedScene" path="res://scenes/spider.tscn" id="11_m8pl7"]
-[ext_resource type="Script" path="res://scripts/spider.gd" id="12_7xi8j"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1_8nxt1"]
+[ext_resource type="TileSet" uid="uid://7pfk40miy81r" path="res://assets/tiles/tilesets/school_cellar_dark.tres" id="2_tp1gs"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3_gcaoh"]
+[ext_resource type="PackedScene" uid="uid://skv22k3atc55" path="res://scenes/coin.tscn" id="5_1s6gf"]
+[ext_resource type="PackedScene" uid="uid://bdxmtkanpudjd" path="res://scenes/key_pickup.tscn" id="7_3cen5"]
+[ext_resource type="PackedScene" uid="uid://bnwgd1xtwxeib" path="res://scenes/walker.tscn" id="9_a1htv"]
+[ext_resource type="PackedScene" uid="uid://bp1stanu8klyi" path="res://scenes/spider.tscn" id="11_m8pl7"]
 
 [node name="SchoolBoilerDark" type="Node2D" unique_id=1069040279]
 script = ExtResource("1_8nxt1")
@@ -49,11 +44,8 @@ tile_set = ExtResource("2_tp1gs")
 
 [node name="Doors" type="Node2D" parent="." unique_id=1355915514]
 
-[node name="ToBoilerRoom" type="Area2D" parent="Doors" unique_id=1928292943 instance=ExtResource("3_gcaoh")]
+[node name="ToBoilerRoom" parent="Doors" unique_id=1928292943 instance=ExtResource("3_gcaoh")]
 position = Vector2(112, 640)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_davjh")
 target_room = "school_boiler_room"
 target_spawn = "from_boiler_dark"
 label = "Boiler Room"
@@ -61,75 +53,45 @@ style = "school_tech"
 
 [node name="Items" type="Node2D" parent="." unique_id=674700589]
 
-[node name="Coin1" type="Area2D" parent="Items" unique_id=1680992623 instance=ExtResource("5_1s6gf")]
+[node name="Coin1" parent="Items" unique_id=1680992623 instance=ExtResource("5_1s6gf")]
 position = Vector2(880, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin2" type="Area2D" parent="Items" unique_id=1530808743 instance=ExtResource("5_1s6gf")]
+[node name="Coin2" parent="Items" unique_id=1530808743 instance=ExtResource("5_1s6gf")]
 position = Vector2(944, 304)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin3" type="Area2D" parent="Items" unique_id=555509123 instance=ExtResource("5_1s6gf")]
+[node name="Coin3" parent="Items" unique_id=555509123 instance=ExtResource("5_1s6gf")]
 position = Vector2(688, 400)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin4" type="Area2D" parent="Items" unique_id=46920261 instance=ExtResource("5_1s6gf")]
+[node name="Coin4" parent="Items" unique_id=46920261 instance=ExtResource("5_1s6gf")]
 position = Vector2(752, 400)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin5" type="Area2D" parent="Items" unique_id=2023104815 instance=ExtResource("5_1s6gf")]
+[node name="Coin5" parent="Items" unique_id=2023104815 instance=ExtResource("5_1s6gf")]
 position = Vector2(496, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin6" type="Area2D" parent="Items" unique_id=1248170184 instance=ExtResource("5_1s6gf")]
+[node name="Coin6" parent="Items" unique_id=1248170184 instance=ExtResource("5_1s6gf")]
 position = Vector2(560, 496)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin7" type="Area2D" parent="Items" unique_id=1447755126 instance=ExtResource("5_1s6gf")]
+[node name="Coin7" parent="Items" unique_id=1447755126 instance=ExtResource("5_1s6gf")]
 position = Vector2(304, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="Coin8" type="Area2D" parent="Items" unique_id=568892123 instance=ExtResource("5_1s6gf")]
+[node name="Coin8" parent="Items" unique_id=568892123 instance=ExtResource("5_1s6gf")]
 position = Vector2(336, 528)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("6_n3pn0")
 
-[node name="GreenKey" type="Area2D" parent="Items" unique_id=1766519939 instance=ExtResource("7_3cen5")]
+[node name="GreenKey" parent="Items" unique_id=1766519939 instance=ExtResource("7_3cen5")]
 position = Vector2(1104, 208)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("8_31sqp")
 key_color = "green"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=482698186]
 
-[node name="DarkWalker1" type="CharacterBody2D" parent="Enemies" unique_id=1601701718 instance=ExtResource("9_a1htv")]
+[node name="DarkWalker1" parent="Enemies" unique_id=1601701718 instance=ExtResource("9_a1htv")]
 position = Vector2(848, 640)
-script = ExtResource("10_osxxy")
 
-[node name="DarkSpider1" type="Node2D" parent="Enemies" unique_id=1458332710 instance=ExtResource("11_m8pl7")]
+[node name="DarkSpider1" parent="Enemies" unique_id=1458332710 instance=ExtResource("11_m8pl7")]
 position = Vector2(912, 32)
-script = ExtResource("12_7xi8j")
 tier = "advanced"
 
-[node name="DarkSpider2" type="Node2D" parent="Enemies" unique_id=1661102136 instance=ExtResource("11_m8pl7")]
+[node name="DarkSpider2" parent="Enemies" unique_id=1661102136 instance=ExtResource("11_m8pl7")]
 position = Vector2(336, 32)
-script = ExtResource("12_7xi8j")
 drop = 300.0
 tier = "expert"
 

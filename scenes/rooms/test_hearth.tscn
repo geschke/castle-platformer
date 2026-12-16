@@ -1,13 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://dc2f5wttrgenf"]
 
-[ext_resource type="Script" path="res://scripts/room.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/block.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/fireplace.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/item_pickup.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/squirrel.tscn" id="6"]
+[ext_resource type="Script" uid="uid://c8ess8sesuom8" path="res://scripts/room.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bu44vu3b8bmhu" path="res://scenes/block.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b22cg6msg4p5q" path="res://scenes/door.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://c1s0d1yljssjr" path="res://scenes/fireplace.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://dusnb5kjug6j7" path="res://scenes/item_pickup.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://cy5vs0fiw0hsn" path="res://scenes/squirrel.tscn" id="6"]
 
-[node name="TestHearth" type="Node2D"]
+[node name="TestHearth" type="Node2D" unique_id=402121098]
 script = ExtResource("1")
 room_id = "test_hearth"
 room_title = "Test: Fireplace"
@@ -15,69 +15,69 @@ room_number = 97
 map_cell = Vector2i(-1, 2)
 building = "test"
 
-[node name="Solids" type="Node2D" parent="."]
+[node name="Solids" type="Node2D" parent="." unique_id=1146297627]
 
-[node name="Floor" parent="Solids" instance=ExtResource("2")]
+[node name="Floor" parent="Solids" unique_id=44612981 instance=ExtResource("2")]
 position = Vector2(0, 640)
 size = Vector2(1280, 80)
 
-[node name="WallLeft" parent="Solids" instance=ExtResource("2")]
+[node name="WallLeft" parent="Solids" unique_id=818942596 instance=ExtResource("2")]
 size = Vector2(32, 640)
 
-[node name="WallRight" parent="Solids" instance=ExtResource("2")]
+[node name="WallRight" parent="Solids" unique_id=126521954 instance=ExtResource("2")]
 position = Vector2(1248, 0)
 size = Vector2(32, 640)
 
-[node name="Ceiling" parent="Solids" instance=ExtResource("2")]
+[node name="Ceiling" parent="Solids" unique_id=1829149558 instance=ExtResource("2")]
 size = Vector2(1280, 32)
 
-[node name="Props" type="Node2D" parent="."]
+[node name="Props" type="Node2D" parent="." unique_id=2052198814]
 
-[node name="Fireplace" parent="Props" instance=ExtResource("4")]
+[node name="Fireplace" parent="Props" unique_id=1705028619 instance=ExtResource("4")]
 position = Vector2(704, 640)
 
-[node name="Squirrel" parent="Props" instance=ExtResource("6")]
+[node name="Squirrel" parent="Props" unique_id=538917971 instance=ExtResource("6")]
 position = Vector2(1180, 640)
 facing = -1
 
-[node name="Items" type="Node2D" parent="."]
+[node name="Items" type="Node2D" parent="." unique_id=1132232333]
 
-[node name="Firewood" parent="Items" instance=ExtResource("5")]
+[node name="Firewood" parent="Items" unique_id=1035389616 instance=ExtResource("5")]
 position = Vector2(256, 616)
 item_id = "firewood"
 
-[node name="Lighter" parent="Items" instance=ExtResource("5")]
+[node name="Lighter" parent="Items" unique_id=464433949 instance=ExtResource("5")]
 position = Vector2(352, 616)
 item_id = "lighter"
 
-[node name="FuelCan" parent="Items" instance=ExtResource("5")]
+[node name="FuelCan" parent="Items" unique_id=1597913950 instance=ExtResource("5")]
 position = Vector2(448, 616)
 item_id = "fuel_can"
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=1918234134]
 
-[node name="ToRamp" parent="Doors" instance=ExtResource("3")]
+[node name="ToRamp" parent="Doors" unique_id=1772662678 instance=ExtResource("3")]
 position = Vector2(80, 640)
 target_room = "test_ramp"
 target_spawn = "from_hearth"
 label = "Ramps"
 
-[node name="ToCourtyard" parent="Doors" instance=ExtResource("3")]
+[node name="ToCourtyard" parent="Doors" unique_id=1690084391 instance=ExtResource("3")]
 position = Vector2(560, 640)
 target_room = "test_courtyard"
 target_spawn = "from_hearth"
 label = "Courtyard"
 style = "oak_arched"
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="." unique_id=760000996]
 
-[node name="from_ramp" type="Marker2D" parent="Spawns"]
+[node name="from_ramp" type="Marker2D" parent="Spawns" unique_id=729884888]
 position = Vector2(80, 640)
 
-[node name="from_courtyard" type="Marker2D" parent="Spawns"]
+[node name="from_courtyard" type="Marker2D" parent="Spawns" unique_id=336081678]
 position = Vector2(560, 640)
 
-[node name="Help" type="Label" parent="."]
+[node name="Help" type="Label" parent="." unique_id=645415300]
 offset_left = 60.0
 offset_top = 80.0
 offset_right = 860.0

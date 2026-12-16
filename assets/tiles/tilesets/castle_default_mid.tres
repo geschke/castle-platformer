@@ -1,20 +1,20 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://4mtey1gq41v1"]
 
-[ext_resource type="Shader" path="res://assets/tiles/tile_fill.gdshader" id="1_ptxvv"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/stone_mid.png" id="2_5xi22"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/wood_mid.png" id="3_6lrsv"]
-[ext_resource type="Texture2D" path="res://assets/tiles/src/background_mid.png" id="4_bfo4f"]
-[ext_resource type="Texture2D" path="res://assets/tiles/atlas_rough.png" id="5_a7i1s"]
+[ext_resource type="Shader" uid="uid://biex82tnat6a2" path="res://assets/tiles/tile_fill.gdshader" id="1_ptxvv"]
+[ext_resource type="Texture2D" uid="uid://corxhj38dregv" path="res://assets/tiles/src/stone_mid.png" id="2_5xi22"]
+[ext_resource type="Texture2D" uid="uid://dvlenep5pqro7" path="res://assets/tiles/src/wood_mid.png" id="3_6lrsv"]
+[ext_resource type="Texture2D" uid="uid://bevul6yqgavid" path="res://assets/tiles/src/background_mid.png" id="4_bfo4f"]
+[ext_resource type="Texture2D" uid="uid://bei6v5wmfpq7o" path="res://assets/tiles/atlas_rough.png" id="5_a7i1s"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sgylg"]
 shader = ExtResource("1_ptxvv")
 shader_parameter/fill = ExtResource("2_5xi22")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eluhl"]
 shader = ExtResource("1_ptxvv")
 shader_parameter/fill = ExtResource("3_6lrsv")
-shader_parameter/tint = null
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_x7twe"]
 shader = ExtResource("1_ptxvv")
