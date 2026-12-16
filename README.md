@@ -6,7 +6,7 @@ A small 2D platformer for casual players. Arnold, a bearded walker in a yellow r
 find keys, open doors, pull levers, discover secret passages, and look for the treasure. Offline, single player, no
 story baggage, and a dry sense of humour.
 
-Made with [Godot](https://godotengine.org) 4.7 (GDScript). Code under the MIT licence.
+Made with [Godot](https://godotengine.org) 4.8 (GDScript). Code under the MIT licence.
 
 ## What is in the game
 
@@ -26,7 +26,7 @@ Made with [Godot](https://godotengine.org) 4.7 (GDScript). Code under the MIT li
 **Windows build (beta):** unzip, start `CastlesAndThings.exe`. Nothing gets installed. The exe is not signed, so Windows may
 warn you once. The ZIP contains `README-PLAYER.txt` with the details.
 
-**From source:** install the standard (not .NET) version of Godot 4.7, choose *Import*, select `project.godot`, press **F5**.
+**From source:** install the standard (not .NET) version of Godot 4.8, choose *Import*, select `project.godot`, press **F5**.
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ### Controls

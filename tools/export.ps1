@@ -1,6 +1,6 @@
 # Builds the portable Windows ZIP for beta testers.
 #
-#   ./tools/export.ps1 [-Version 0.1.0-beta1] [-Godot "C:\path\Godot_v4.7.2-stable_win64.exe"]
+#   ./tools/export.ps1 [-Version 0.1.0-beta1] [-Godot "C:\path\Godot_v4.8-stable_win64.exe"]
 #
 # Godot: -Godot, else the environment variable GODOT, else "godot" on the PATH.
 # Version: -Version, else application/config/version from project.godot.
@@ -40,8 +40,10 @@ if (-not $Godot) {
 }
 $GodotVersion = (& $Godot --version | Select-Object -Last 1).Trim()   # e.g. 4.7.2.stable.official.ed1daf0bf
 $Parts = $GodotVersion.Split(".")
-if ($Parts.Count -lt 4) { Fail "Unexpected Godot version: $GodotVersion" }
-$TemplateVersion = ($Parts[0..3] -join ".")                               # 4.7.2.stable
+# The template folder is the numbers plus the status: 4.7.2.stable, but 4.8.stable (no patch number).
+$Status = [Array]::FindIndex($Parts, [Predicate[string]]{ param($p) $p -notmatch '^\d+$' })
+if ($Status -lt 2) { Fail "Unexpected Godot version: $GodotVersion" }
+$TemplateVersion = ($Parts[0..$Status] -join ".")                        # 4.7.2.stable, 4.8.stable
 Write-Host "Godot $GodotVersion"
 
 $TemplateDir = Join-Path $env:APPDATA "Godot\export_templates\$TemplateVersion"

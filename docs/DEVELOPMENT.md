@@ -5,7 +5,7 @@ how to *test* is in [TESTING.md](TESTING.md).
 
 ## Requirements
 
-- **Godot 4.7** (tested with 4.7.2), the standard version, **not** the .NET build. The project uses the GL Compatibility renderer.
+- **Godot 4.8** (tested with 4.8), the standard version, **not** the .NET build. The project uses the GL Compatibility renderer.
 - Windows is the main target (exports, save folder). The game itself is plain GDScript and runs wherever Godot does.
 - Optional, only for the art scripts in `tools/art/`: Python 3 with Pillow, NumPy, OpenCV (see the script headers).
 - Optional, only for the export: PowerShell and the Godot export templates of the matching version.

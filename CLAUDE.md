@@ -29,12 +29,12 @@ Bezeichner und Daten-IDs ebenfalls Englisch (z. B. Schlüsselfarben `red`, `blue
 
 ## Technik und Regeln
 
-- Godot 4.7 (Standardversion, nicht .NET), nur **GDScript**. Kein C#.
+- Godot 4.8 (Standardversion, nicht .NET), nur **GDScript**. Kein C#.
 - Nur Open-Source-Werkzeuge und -Bibliotheken. Das fertige Spiel soll als Open Source veröffentlicht werden.
 - KISS: lieber die einfachste Lösung, die funktioniert. Keine Framework-Bauten auf Vorrat.
 - Ralf ist Webentwickler (Backend, Datenbanken). GDScript-Eigenheiten kurz erklären, wenn sie auffallen.
-- Aufgebaut und getestet wurde das Gerüst mit Godot 4.3. Ralf nutzt 4.7. Bei Warnungen oder
-  geänderten Funktionen in 4.7 bitte prüfen und anpassen.
+- Aufgebaut und getestet wurde das Gerüst mit Godot 4.3. Ralf nutzt seit 16.12.2026 4.8 (vorher 4.7). Bei Warnungen oder
+  geänderten Funktionen in 4.8 bitte prüfen und anpassen.
 - Kein `class_name` für Querverweise zwischen Scripts. Stattdessen Gruppen (`player`, `room`) und
   Duck-Typing, das vermeidet Probleme mit dem Klassen-Cache.
 
