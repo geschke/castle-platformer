@@ -33,6 +33,6 @@ door ToGym at=37,15 target=school_gym/from_aula label="Gym" style=school_fireste
 spawn from_canteen at=2,19
 spawn from_gym at=37,15
 enemy AulaWalker1 walker at=28,15 direction=-1
-enemy AulaWalker2 walker at=17,19 direction=1
+enemy AulaWalker2 walker at=11,19 direction=1
 enemy AulaFlyer1 flyer at=6,7 travel=5,0 speed=55 tier=advanced
 enemy AulaWalker3 walker at=8,9 direction=1 tier=expert

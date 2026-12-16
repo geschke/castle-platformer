@@ -100,7 +100,7 @@ position = Vector2(1040, 496)
 position = Vector2(912, 512)
 
 [node name="AulaWalker2" parent="Enemies" unique_id=354521938 instance=ExtResource("11_52s5v")]
-position = Vector2(560, 640)
+position = Vector2(368, 640)
 direction = 1
 
 [node name="AulaFlyer1" parent="Enemies" unique_id=2033776147 instance=ExtResource("13_vkyq6")]

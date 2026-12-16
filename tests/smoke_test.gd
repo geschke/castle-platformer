@@ -2505,6 +2505,37 @@ func test_palace() -> void:
 				floating.append("%s/%s %s" % [id, m.name, feet])
 	check(floating.is_empty(), "no spawn hangs in the air %s" % [floating])
 
+	print("== Rooms: no walker starts stuck in a wall or a ramp")
+	# A walker whose body overlaps the world at the start only jitters on the spot (school_aula).
+	var stuck := []
+	var walker_size: Vector2 = load("res://scripts/walker.gd").SIZE
+	for id in rooms:
+		var ramps := []
+		for r in nodes_with_script(rooms[id], "ramp.gd"):
+			var shape := PackedVector2Array()
+			var at: Vector2 = room_pos(r, rooms[id])
+			for p in r.polygon():
+				shape.append(at + p)
+			ramps.append(shape)
+		for w in nodes_with_script(rooms[id], "walker.gd"):
+			var feet: Vector2 = room_pos(w, rooms[id])
+			var half: float = walker_size.x / 2.0 - 1.0
+			var inside := false
+			var y: float = feet.y - walker_size.y + 1.0
+			while y <= feet.y - 1.0 and not inside:
+				var x: float = feet.x - half
+				while x <= feet.x + half and not inside:
+					var pt := Vector2(x, y)
+					inside = solid_at(rooms[id], pt)
+					x += 2.0
+				y += 2.0
+			# On a slope the corners of the body always dip in a little: only the feet must be above it.
+			for shape in ramps:
+				inside = inside or Geometry2D.is_point_in_polygon(feet + Vector2(0, -4), shape)
+			if inside:
+				stuck.append("%s/%s %s" % [id, w.name, feet])
+	check(stuck.is_empty(), "no walker starts inside a wall or a ramp %s" % [stuck])
+
 	print("== Rooms: a ladder through a floor ends flush with it")
 	# Only the top end of a ladder is solid (one-way). A ladder sticking up above a floor leaves
 	# the hole in that floor open: walking sideways, Arnold drops into the shaft.
