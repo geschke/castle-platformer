@@ -187,7 +187,7 @@ the engine by `tools/export_licenses.gd`) and `README-PLAYER.txt` (template `too
 everything to `build/CastlesAndThings-<version>-windows-x64.zip` and writes a `.sha256` file.
 
 - The version comes from `config/version` in `project.godot` (it is also shown bottom right in the main menu).
-  `file_version` and `product_version` in the export preset must match it (`0.1.0-beta2` → `0.1.0.2`); the script checks.
+  `file_version` and `product_version` in the export preset must match it (`0.1.0-beta3` → `0.1.0.3`); the script checks.
 - The export templates of the exact Godot version must be installed (*Editor → Manage Export Templates*).
 - The exe is not signed, so Windows warns once on the first start.
 - Nothing is uploaded anywhere; the script only writes into `build/`.
