@@ -7,7 +7,8 @@ extends CanvasLayer
 ##   buildings choose the building for a new game (also shown on the very first start)
 ##   mode      then choose the game mode
 ##   game_over New Game, Load, Quit (quitting does NOT autosave here)
-##   main      main menu with the active player: Continue, New Game, Load, Switch player, Options, Quit
+##   main      main menu with the active player: Continue, New Game, Load, Switch player, Options, About, Quit
+##   about     about this game: text from assets/ui/about_<language>.txt and the names (main menu only)
 ##             (the game starts here; nothing is saved while it is open)
 ##   players   choose a player or type a new name (before the first game, or Switch player)
 ##   confirm   a question with Yes/No (existing name, delete player)
@@ -17,6 +18,7 @@ extends CanvasLayer
 signal new_game_requested(building: String, mode: String)
 
 const ItemPickup := preload("res://scripts/item_pickup.gd")
+const CREDITS := preload("res://scripts/credits_overlay.gd")   # parse() for the about text
 const GAME_OVER_SCRIPT := preload("res://scripts/game_over_screen.gd")   # stat_lines() for the end view
 const INVENTORY_WIDTH := 480.0
 # Main menu (and its sub-views): the title picture blurred and dimmed behind it.
@@ -27,6 +29,13 @@ const DIM := 0.65
 const INVENTORY_LIST_HEIGHT := 320.0  # the item list scrolls beyond this
 const INVENTORY_ROW_HEIGHT := 52.0
 const INVENTORY_SCROLL_STEP := 40.0   # px per Up/Down press (repeats while held)
+# About page: text per language in a file (Ralf writes it, no code change needed), names below it.
+const ABOUT_PATH := "res://assets/ui/about_%s.txt"
+const ABOUT_FALLBACK := "en"
+const ABOUT_WIDTH := 640.0
+const ABOUT_TEXT_HEIGHT := 300.0      # the text scrolls beyond this
+const ABOUT_NAMES := ["Game design: Ralf Geschke", "Music: Ralf Geschke, made with Suno AI",
+		"Visuals: Gemini and scripts", "Code: Claude Code", "Engine: Godot"]
 
 var _pause_box: VBoxContainer
 var _inventory_box: VBoxContainer
@@ -41,6 +50,11 @@ var _options_box: VBoxContainer
 var _players_box: VBoxContainer
 var _confirm_box: VBoxContainer
 var _help_box: VBoxContainer
+var _about_box: VBoxContainer
+## The text of the about page (scrolled with Up/Down).
+var _about_scroll: ScrollContainer
+## Where the about text is read from (the smoke test points it at missing files).
+var about_path: String = ABOUT_PATH
 ## Name input and its error line in the players view.
 var _name_edit: LineEdit
 var _name_error: Label
@@ -78,7 +92,12 @@ func _on_focus_changed(_control: Control) -> void:
 ## Up/Down scrolls the inventory list. In _input, before the buttons use the keys to move
 ## the focus (the list itself has nothing focusable, so the keys would never reach it).
 func _input(event: InputEvent) -> void:
-	if not visible or not _inventory_box.visible or _inventory_scroll == null:
+	var scroll: ScrollContainer = null
+	if visible and _inventory_box.visible:
+		scroll = _inventory_scroll
+	elif visible and _about_box.visible:
+		scroll = _about_scroll
+	if scroll == null:
 		return
 	var step := 0.0
 	if event.is_action_pressed("move_down", true) or event.is_action_pressed("ui_down", true):
@@ -86,13 +105,16 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_up", true) or event.is_action_pressed("ui_up", true):
 		step = -INVENTORY_SCROLL_STEP
 	if step != 0.0:
-		_inventory_scroll.scroll_vertical += int(step)
+		scroll.scroll_vertical += int(step)
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if visible:
+		if visible and _about_box.visible:   # Esc leaves the about page (the main menu itself stays)
+			AudioManager.play_sfx("ui_back")
+			_show_main_menu()
+		elif visible:
 			if not _locked:
 				AudioManager.play_sfx("ui_back")
 				_close()
@@ -187,6 +209,7 @@ func _build() -> void:
 	_cleared_box = _make_box(stack, "")
 	_options_box = _make_box(stack, "")
 	_help_box = _make_box(stack, "")
+	_about_box = _make_box(stack, "")
 	_show_only(null)
 
 
@@ -231,7 +254,7 @@ func _add_button(parent: Control, text: String, callback: Callable) -> Button:
 
 func _show_only(box: VBoxContainer) -> void:
 	for b in [_pause_box, _inventory_box, _load_box, _building_box, _mode_box, _over_box, _main_box, _cleared_box,
-			_options_box, _players_box, _confirm_box, _help_box]:
+			_options_box, _players_box, _confirm_box, _help_box, _about_box]:
 		b.visible = b == box
 	_dim.visible = box != _over_box
 	var backdrop := _home == "main" and box != null
@@ -358,6 +381,73 @@ func _show_help() -> void:
 
 func _show_main() -> void:
 	_show_only(_pause_box)
+
+
+## Main menu: about this game. Name and subtitle, the text of the current language, the names.
+## A plain static page (the credits animation is for the title screen).
+func _show_about() -> void:
+	_clear(_about_box)
+	var title := _add_title(_about_box, "Castles and Things")
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var subtitle := _about_label("Arnold Takes a Walk", 20)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_about_box.add_child(subtitle)
+	_about_scroll = null
+	var paragraphs := about_paragraphs(TranslationServer.get_locale(), about_path)
+	if not paragraphs.is_empty():
+		_about_scroll = ScrollContainer.new()
+		_about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_about_scroll.custom_minimum_size = Vector2(ABOUT_WIDTH, 0)
+		var text := VBoxContainer.new()
+		text.add_theme_constant_override("separation", 12)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for paragraph in paragraphs:
+			text.add_child(_about_label(paragraph, 18))
+		_about_scroll.add_child(text)
+		_about_box.add_child(_about_scroll)
+		# Short text: as high as it is; long text: ABOUT_TEXT_HEIGHT and it scrolls.
+		_about_scroll.custom_minimum_size.y = minf(ABOUT_TEXT_HEIGHT, text.get_combined_minimum_size().y)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 2)
+	for line in ABOUT_NAMES:
+		var label := _about_label(line, 16)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.modulate.a = 0.8
+		names.add_child(label)
+	_about_box.add_child(names)
+	_add_button(_about_box, "Back", _show_main_menu)
+	_show_only(_about_box)
+
+
+func _about_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # the file is per language already
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(ABOUT_WIDTH, 0)
+	label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+
+## Paragraphs of the about text for a locale ("de", "de_AT", ...): about_<language>.txt, else the
+## English one, else none. Missing or empty files are no error.
+static func about_paragraphs(locale: String, pattern: String = ABOUT_PATH) -> Array:
+	var language := locale.get_slice("_", 0)
+	for lang in [language, ABOUT_FALLBACK]:
+		var path := pattern % lang
+		if FileAccess.file_exists(path):
+			var paragraphs := parse_about(FileAccess.get_file_as_string(path))
+			if not paragraphs.is_empty():
+				return paragraphs
+	return []
+
+
+## Paragraphs of a text (pure): separated by empty lines, the lines of a paragraph joined with spaces.
+static func parse_about(text: String) -> Array:
+	var paragraphs: Array = []
+	for block in CREDITS.parse(text):
+		paragraphs.append(" ".join(block))
+	return paragraphs
 
 
 func _show_home() -> void:
@@ -644,6 +734,7 @@ func _show_main_menu() -> void:
 	_add_button(_main_box, "Load …", _require_player.bind(_show_load))
 	_add_button(_main_box, "Switch player", _show_players.bind(_show_main_menu))
 	_add_button(_main_box, "Options", _show_options)
+	_add_button(_main_box, "About", _show_about)
 	_add_button(_main_box, "Quit", func() -> void: get_tree().quit())  # saved when it opened
 	_show_only(_main_box)
 

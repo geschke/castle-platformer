@@ -630,6 +630,9 @@ msgstr ""
 msgid "Switch player"
 msgstr ""
 
+msgid "About"
+msgstr ""
+
 msgid "Please choose your player name"
 msgstr ""
 

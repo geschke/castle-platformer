@@ -64,5 +64,5 @@ Save games live in `%APPDATA%\CastlePlatformer`, one folder per player profile. 
 - Code: MIT, see [LICENSE](LICENSE).
 - Graphics, sounds, music and fonts: each file is listed with its origin and licence in
   [assets/LICENSE-ASSETS.md](assets/LICENSE-ASSETS.md).
-- Concept and music: Ralf Geschke (music made with Suno AI). Visuals: Gemini and own drawings made with code.
+- Game design and music: Ralf Geschke (music made with Suno AI). Visuals: Gemini and own drawings made with code.
   Code: Claude Code. Engine: Godot (MIT, © Juan Linietsky, Ariel Manzur and contributors).

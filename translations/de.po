@@ -632,6 +632,9 @@ msgstr "Fortsetzen"
 msgid "Switch player"
 msgstr "Spieler wechseln"
 
+msgid "About"
+msgstr "Über das Spiel"
+
 msgid "Please choose your player name"
 msgstr "Bitte wähle deinen Spielernamen"
 

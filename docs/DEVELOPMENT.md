@@ -123,6 +123,11 @@ do not let Godot regenerate them. Texts in `GameState.BUILDINGS`, `MODES` and `I
 place where they are shown. The language is chosen in the options menu (`scripts/autoload/settings.gd`); the names of
 the languages are never translated.
 
+Two texts are plain files instead, never translated through gettext: the credits on the title screen
+(`assets/ui/credits.txt`, English only) and the about page of the main menu (`assets/ui/about_en.txt`, `about_de.txt`:
+paragraphs separated by an empty line; the page reads the file of the current language and falls back to English). Edit
+them without touching any code. The export filter `*.txt` takes them along.
+
 ## Graphics
 
 - **Wall tiles:** room scenes use a TileMap (32 px grid). An edge atlas (`assets/tiles/atlas_<edges>.png`) holds only the

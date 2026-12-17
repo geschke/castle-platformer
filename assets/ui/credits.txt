@@ -1,4 +1,4 @@
-Concept: Ralf Geschke
+Game design: Ralf Geschke
 
 Music: Ralf Geschke
 made with Suno AI
@@ -7,3 +7,5 @@ suno.com/@gorbixyz
 Visuals: Gemini
 
 Code: Claude Code
+
+Engine: Godot

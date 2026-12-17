@@ -1,0 +1,3 @@
+[About-Text, Absatz 1: Was das Spiel ist und warum es das gibt. Schreibt Ralf.]
+
+[About-Text, Absatz 2: Wie es entstanden ist und wer geholfen hat. Schreibt Ralf.]
