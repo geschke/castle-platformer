@@ -22,6 +22,7 @@ the results are checked in (`assets/tiles/src/stone_*.png`).
 - `make_interior_textures.py` invented, plain school interior textures (plaster, linoleum, toilet tiles, ceiling, blackboard, wood floor), no photos needed; `python make_interior_textures.py OUT_DIR`
 - `make_gym_textures.py` photos of the gym facade -> `school_gym_fascia_*` (brown band), `school_gym_panel_*` (white panels), `school_gym_glow_*` (glowing ribbed wall); `python make_gym_textures.py PHOTO_DIR OUT_DIR [name ...]`
 - `draw_school_doors.py` draws the 15 school doors; run it with `--merge-json assets/doors/doors.json`, because `draw_doors.py` alone rewrites `doors.json` without the school entries
+- `make_far_leg.py` rebuilds Arnold's far leg (`characters/parts/` and `armor/parts/arnold_leg_far.png`) from the near leg, shifted to the far hip (90 px) and darkened; needs OpenCV; `python make_far_leg.py CHARACTERS_DIR OUT_DIR`
 - `preview_edges.py` test scene of the edge look (reference for `tools/build_tiles.gd`)
 - `tilelib.py`, `quilt.py`, `edge_render.py` helpers
 
