@@ -76,9 +76,6 @@ style = "school_bluewood"
 [node name="Coin1" parent="Items" unique_id=1586911827 instance=ExtResource("9_oiynk")]
 position = Vector2(720, 464)
 
-[node name="Coin2" parent="Items" unique_id=1791507677 instance=ExtResource("9_oiynk")]
-position = Vector2(752, 464)
-
 [node name="Coin3" parent="Items" unique_id=1536901823 instance=ExtResource("9_oiynk")]
 position = Vector2(784, 464)
 

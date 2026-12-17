@@ -91,7 +91,7 @@ position = Vector2(528, 432)
 item_id = "cola_bottle"
 
 [node name="CoffeeCup" parent="Items" unique_id=231854559 instance=ExtResource("9_iryph")]
-position = Vector2(752, 304)
+position = Vector2(688, 336)
 item_id = "coffee_cup"
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1964956080]

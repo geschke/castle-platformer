@@ -75,7 +75,7 @@ position = Vector2(528, 528)
 position = Vector2(592, 528)
 
 [node name="VisitorBadge" parent="Items" unique_id=16783887 instance=ExtResource("7_5doy7")]
-position = Vector2(784, 208)
+position = Vector2(720, 240)
 item_id = "visitor_badge"
 
 [node name="BlueKey" parent="Items" unique_id=565156577 instance=ExtResource("9_fvhh6")]

@@ -34,7 +34,7 @@ spawn from_scaffolding at=2,19
 spawn from_office at=37,19
 key YellowKey at=24,10 color=yellow
 item Cola at=16,13 id=cola_bottle
-item CoffeeCup at=23,9 id=coffee_cup
+item CoffeeCup at=21,10 id=coffee_cup
 enemy StaffWalker1 walker at=20,19 direction=-1
 enemy StaffFlyer1 flyer at=17,8 travel=5,0 speed=55 tier=advanced
 enemy StaffSpider1 spider at=27,1 drop=380 tier=expert

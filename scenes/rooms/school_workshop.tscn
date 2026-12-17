@@ -60,9 +60,6 @@ position = Vector2(688, 464)
 [node name="Coin3" parent="Items" unique_id=689225631 instance=ExtResource("5_u1hqw")]
 position = Vector2(1072, 528)
 
-[node name="Coin4" parent="Items" unique_id=1646769837 instance=ExtResource("5_u1hqw")]
-position = Vector2(1104, 528)
-
 [node name="Cutter" parent="Items" unique_id=2029601815 instance=ExtResource("7_a733s")]
 position = Vector2(400, 560)
 item_id = "cutter"

@@ -2536,6 +2536,42 @@ func test_palace() -> void:
 				stuck.append("%s/%s %s" % [id, w.name, feet])
 	check(stuck.is_empty(), "no walker starts inside a wall or a ramp %s" % [stuck])
 
+	print("== Rooms: pickups do not overlap, no tile reaches into a door")
+	# Two things on one spot hide each other (a coin under an item, a badge on a key). Coins in a row
+	# next to an item (32 px apart) are fine.
+	var piled := []
+	var into_doors := []
+	for id in rooms:
+		var pickups := []
+		for file in ["item_pickup.gd", "key_pickup.gd", "armor_pickup.gd", "treasure.gd", "coin.gd"]:
+			for p in nodes_with_script(rooms[id], file):
+				pickups.append([p, file == "coin.gd"])
+		for i in pickups.size():
+			for j in range(i + 1, pickups.size()):
+				if pickups[i][1] and pickups[j][1]:
+					continue
+				var limit := 24.0 if pickups[i][1] or pickups[j][1] else 48.0
+				var a: Vector2 = room_pos(pickups[i][0], rooms[id])
+				var b: Vector2 = room_pos(pickups[j][0], rooms[id])
+				if a.distance_to(b) < limit:
+					piled.append("%s: %s / %s" % [id, pickups[i][0].name, pickups[j][0].name])
+		# A platform touching a door or stairs looks as if the door went into it (8 px of air above).
+		for d in nodes_with_script(rooms[id], "door.gd"):
+			var feet: Vector2 = room_pos(d, rooms[id])
+			var half: float = 24.0 if d.kind == "door" else 32.0
+			var hit := false
+			var y: float = feet.y - 88.0
+			while y <= feet.y - 1.0 and not hit:
+				var x: float = feet.x - half + 1.0
+				while x <= feet.x + half - 1.0 and not hit:
+					hit = solid_at(rooms[id], Vector2(x, y))
+					x += 4.0
+				y += 4.0
+			if hit:
+				into_doors.append("%s/%s" % [id, d.name])
+	check(piled.is_empty(), "no two pickups lie on the same spot %s" % [piled])
+	check(into_doors.is_empty(), "no tile or block reaches into a door or stairs %s" % [into_doors])
+
 	print("== Rooms: a ladder through a floor ends flush with it")
 	# Only the top end of a ladder is solid (one-way). A ladder sticking up above a floor leaves
 	# the hole in that floor open: walking sideways, Arnold drops into the shaft.
@@ -2864,6 +2900,30 @@ func test_palace() -> void:
 		ramp_room.free()
 	check(builder.build(builder.parse(ramp_text.replace("direction=left", "direction=up")), "x") == null,
 			"a ramp line with a wrong direction is an error")
+
+	print("== Room builder: back wall")
+	var wall_text := ramp_text + "backwall Back at=1,2 size=38,18 texture=school_brick tone=dark shade=0.9\n"
+	var wall_room: Node = builder.build(builder.parse(wall_text), "walls")
+	check(wall_room != null, "a sketch with a back wall builds (%s)" % builder.last_error)
+	if wall_room != null:
+		var back: Node = wall_room.get_node_or_null("Backwalls/Back")
+		check(back != null and back.position == Vector2(32, 64) and back.size == Vector2(1216, 576)
+				and back.texture == "school_brick" and back.tone == "dark" and is_equal_approx(back.shade, 0.9),
+				"backwall: position, size, texture, tone and shade from the line")
+		check(wall_room.get_node("Backwalls").get_index() == wall_room.get_node("Background").get_index() + 1
+				and wall_room.get_node("Backwalls").get_index() < wall_room.get_node("Tiles").get_index(),
+				"the back wall lies right above the background, below the tiles")
+		wall_room.free()
+	var plain_room: Node = builder.build(builder.parse(ramp_text), "x")
+	check(plain_room.get_node_or_null("Backwalls") == null, "a room without a back wall gets no Backwalls node")
+	plain_room.free()
+	check(builder.build(builder.parse(wall_text.replace("size=38,18", "size=40,18")), "x") == null
+			and builder.last_error.contains("leaves the room"), "a back wall outside the room is a clear error: %s" % builder.last_error)
+	check(builder.build(builder.parse(wall_text.replace("texture=school_brick", "texture=nothing")), "x") == null
+			and builder.last_error.contains("not found"), "an unknown back wall texture is an error")
+	var backwall_script: Script = load("res://scripts/backwall.gd")
+	for tone in backwall_script.TONES:
+		check(ResourceLoader.exists(backwall_script.texture_path("school_brick", tone)), "back wall texture school_brick %s exists" % tone)
 
 
 ## Puts an item pickup into the current room at x (on the floor of test_mechanics).
@@ -5022,6 +5082,42 @@ func test_profiles() -> void:
 	menu._show_options()
 	check(menu._options_box.get_children().any(func(c: Node) -> bool: return c is Button and c.text == "Delete player …"),
 			"Delete player is in the options of the main menu")
+
+	print("== Main menu: about page")
+	var menu_script: Script = menu.get_script()
+	check(menu_script.parse_about("\n\nOne\nline.\n\n\n\nTwo.\n\n") == ["One line.", "Two."],
+			"about text: paragraphs split at empty lines, lines joined, empty edges ignored")
+	check(menu_script.parse_about("").is_empty() and menu_script.parse_about("\n \n").is_empty(), "an empty about text has no paragraphs")
+	check(str(menu_script.about_paragraphs("de_AT")[0]).begins_with("[About-Text"), "German players read about_de.txt")
+	check(str(menu_script.about_paragraphs("fr")[0]).begins_with("[About text"), "a language without a file falls back to English")
+	check(menu_script.about_paragraphs("de", "res://assets/ui/does_not_exist_%s.txt").is_empty(), "no files: no paragraphs, no error")
+	menu._show_main_menu()
+	var main_buttons: Array = menu._main_box.get_children().filter(func(c: Node) -> bool: return c is Button).map(
+			func(c: Button) -> String: return c.text)
+	check(main_buttons.find("About") == main_buttons.find("Options") + 1 and main_buttons.find("Quit") == main_buttons.find("About") + 1,
+			"About sits between Options and Quit %s" % [main_buttons])
+	_press(menu._main_box, "About")
+	var about_text := _labels_text(menu._about_box)
+	check(menu._about_box.visible and about_text.contains("Castles and Things") and about_text.contains("Arnold Takes a Walk"),
+			"About opens a page with the name and the subtitle")
+	check(about_text.contains("[About text, paragraph 1") and about_text.contains("Game design: Ralf Geschke")
+			and about_text.contains("Engine: Godot"), "it shows the text and the names")
+	var esc := InputEventAction.new()
+	esc.action = "pause"
+	esc.pressed = true
+	menu._unhandled_input(esc)
+	check(menu._main_box.visible and not menu._about_box.visible, "Esc goes back to the main menu")
+	menu.about_path = "res://assets/ui/does_not_exist_%s.txt"
+	_press(menu._main_box, "About")
+	about_text = _labels_text(menu._about_box)
+	check(menu._about_box.visible and about_text.contains("Code: Claude Code") and not about_text.contains("[About"),
+			"without the text files the page shows only the names")
+	_press(menu._about_box, "Back")
+	check(menu._main_box.visible, "Back goes to the main menu")
+	menu.about_path = menu_script.ABOUT_PATH
+	check(str(FileAccess.get_file_as_string("res://assets/ui/credits.txt")).begins_with("Game design: Ralf Geschke"),
+			"the credits say Game design, not Concept")
+	menu._show_options()
 	menu._show_delete_players()
 	_press(menu._players_box, "__Test_B__")
 	check(menu._confirm_box.visible and _labels_text(menu._confirm_box).contains("All saves of '__Test_B__' will be lost"),

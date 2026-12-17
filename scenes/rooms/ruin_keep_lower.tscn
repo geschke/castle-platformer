@@ -59,9 +59,6 @@ label = "Keep, Upper Floor"
 [node name="Coin1" parent="Items" unique_id=291794161 instance=ExtResource("5_icgei")]
 position = Vector2(528, 432)
 
-[node name="Coin2" parent="Items" unique_id=1997076965 instance=ExtResource("5_icgei")]
-position = Vector2(560, 432)
-
 [node name="Coin3" parent="Items" unique_id=13030538 instance=ExtResource("5_icgei")]
 position = Vector2(592, 432)
 

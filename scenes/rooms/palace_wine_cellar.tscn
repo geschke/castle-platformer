@@ -53,7 +53,7 @@ label = "Cellar"
 position = Vector2(784, 400)
 
 [node name="Coin2" parent="Items" unique_id=679433745 instance=ExtResource("5_ux8o5")]
-position = Vector2(912, 400)
+position = Vector2(880, 400)
 
 [node name="Coin3" parent="Items" unique_id=1828083905 instance=ExtResource("5_ux8o5")]
 position = Vector2(624, 496)
@@ -72,7 +72,7 @@ position = Vector2(336, 560)
 item_id = "pewter_mug"
 
 [node name="Crank" parent="Items" unique_id=919920154 instance=ExtResource("9_nsv2d")]
-position = Vector2(880, 400)
+position = Vector2(912, 400)
 item_id = "crank"
 
 [node name="Posthorn" parent="Items" unique_id=530360017 instance=ExtResource("9_nsv2d")]

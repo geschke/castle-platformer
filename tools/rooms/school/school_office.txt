@@ -32,7 +32,7 @@ door ToStaffRoom at=2,19 target=school_staff_room/from_office label="Staff Room"
 door ToStairwell at=37,19 target=school_stairwell/from_office label="Stairwell" style=school_white
 spawn from_staff_room at=2,19
 spawn from_stairwell at=37,19
-item VisitorBadge at=24,6 id=visitor_badge
+item VisitorBadge at=22,7 id=visitor_badge
 key BlueKey at=24,7 color=blue
 enemy OfficeWalker1 walker at=26,19 direction=-1
 enemy OfficeFlyer1 flyer at=9,14 travel=5,0 speed=55 tier=advanced

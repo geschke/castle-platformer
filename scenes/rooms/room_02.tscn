@@ -98,9 +98,6 @@ position = Vector2(496, 432)
 [node name="Coin9" parent="Items" unique_id=1927710093 instance=ExtResource("9_lfer4")]
 position = Vector2(560, 432)
 
-[node name="Coin10" parent="Items" unique_id=1874111861 instance=ExtResource("9_lfer4")]
-position = Vector2(1104, 624)
-
 [node name="GreenKey" parent="Items" unique_id=1894482506 instance=ExtResource("11_mdklg")]
 position = Vector2(1168, 624)
 key_color = "green"

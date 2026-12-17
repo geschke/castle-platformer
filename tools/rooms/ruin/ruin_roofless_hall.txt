@@ -33,8 +33,8 @@ stairs ToChapel at=19,13 kind=up target=ruin_chapel/from_roofless_hall label="Ch
 spawn from_fountain_yard at=2,19
 spawn from_great_hall at=37,19
 spawn from_chapel at=19,13
-stairs ToStorageCellar at=7,19 kind=down target=ruin_storage_cellar/from_roofless_hall label="Storage Cellar"
-spawn from_storage_cellar at=7,19
+stairs ToStorageCellar at=6,19 kind=down target=ruin_storage_cellar/from_roofless_hall label="Storage Cellar"
+spawn from_storage_cellar at=6,19
 prop Grass at=20,19 kind=grass_top width=1216
 prop Bush at=26,19 kind=bush
 prop Boulder at=12,19 kind=boulder
@@ -45,7 +45,6 @@ coin GalleryCoin4 at=24,13
 coin LeftCoin1 at=9,16
 coin LeftCoin2 at=10,16
 coin RightCoin1 at=30,16
-coin RightCoin2 at=31,16
 enemy HallFlyer1 flyer at=8,10 travel=6,0 speed=60
 enemy HallFlyer2 flyer at=29,9 travel=0,4 speed=50
 enemy HallWalker1 walker at=31,19 direction=-1
