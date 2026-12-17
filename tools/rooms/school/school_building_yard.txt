@@ -32,6 +32,8 @@ backdrop: school
 // Walkway from the landing (right) to the scaffold deck: lowered by the lever in the school garden.
 // The gap is 8 tiles, the deck 320 px up: without the walkway there is no way onto it.
 drawbridge Walkway at=11,9 length=256 side=right lever=school_garden/Lever
+// Back wall behind the facade: closes the ladder shaft and the edge of the deck.
+backwall Back at=1,3 size=10,17 texture=school_brick tone=mid
 ladder ScaffoldLadder at=6,5 up=school_scaffolding/from_building_yard
 door ToGarden at=2,19 target=school_garden/from_building_yard label="School Garden" style=school_bluewood
 door ToSchoolyard at=37,19 target=school_playground/from_building_yard label="Schoolyard" style=school_perforated

@@ -38,7 +38,7 @@ Header lines: `title`, `building`, `map_cell`, `number`, optional `all_enemies: 
 rubble stone wall and paving, no background wall) and `backdrop: day` or `backdrop: school` (a picture behind everything for outdoor rooms, `assets/outdoor/backdrop_<id>.png`:
 `day` the castle mountain, `school` a cloudy sky over trees, for every outdoor room of the school),
 and `theme:` and `look:` (default `castle` and `default`; the school uses `theme: school` with `look: new`, `old`, `shell`,
-`cellar`, `sanitary`, `gym` or, with `tone: outdoor`, `outside`, `yard`, `site`; the list is `assets/tiles/themes.json`).
+`cellar`, `sanitary`, `gym` or, with `tone: outdoor`, `outside`, `yard`, `site`, `scaffold` (like `site`, lighter facade); the list is `assets/tiles/themes.json`).
 Comment lines start with `//`.
 
 ## Grid (one character = one tile, 32 px)
@@ -83,6 +83,7 @@ items in the middle of the tile).
 | `spout` | water spout (decoration, water runs all the time): `at` = tile of the upper left corner of the picture, `kind=beard`/`lion`/`pipe`, `fall=174` (px from the outlet to the floor), optional `flip=true`, optional `setting=auto`/`indoor`/`outdoor` (which remarks Arnold makes; `auto` = outdoor in outdoor rooms). Stands in front of the facade, no collision. Arnold gets wet when he walks under it (tint, drops, a dry remark), the nearest spout trickles |
 | `prop` | decoration without effect, feet = middle of the lower edge, `kind=spruce` (kinds in `prop.gd` `KINDS`), optional `width=960` (picture repeated side by side, e.g. `grass_top`, `fence_iron`), `flip=true` |
 | `ramp` | flatter stairs: `at` = tile where it starts at the bottom, `steps=4`, `step_width=64` (64 = about 27 degrees), `step_height=32`, `direction=right`/`left` |
+| `backwall` | plain wall surface behind a facade, so the sky does not show through its gaps (ladder shafts, deck edges): `at` = upper left tile, `size=38,18` in tiles (must stay inside the room), `texture=school_brick` (a texture in `assets/tiles/src/` without the tone), `tone=light`/`mid`/`dark`, optional `shade=0.9` (brightness factor). Lies right above the background layer, below the facade and the tiles; no collision |
 | `gate` | `at` = upper left tile, `size=1,5` in tiles, `lever=Name` or `lever=room/Name` |
 | `drawbridge` | drawbridge: `at` = tile in which the hinge stands (hinge = its lower left corner, i.e. the top edge of the floor below), `length=256` (px), `side=right`/`left` (where it reaches when lowered), `lever=Name` or `lever=room/Name`. Raised, it stands vertically at the hinge, without collision. The reachability check assumes that everything on the hinge side (opposite the tip) at the height of the bridge or above can only be reached with the lever; exits on the ground below a raised walkway count as reachable on foot |
 | `enemy Name walker` | feet, `direction=-1`, `speed_min`, `speed_max` |

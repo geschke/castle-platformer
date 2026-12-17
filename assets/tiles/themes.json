@@ -82,6 +82,13 @@
 				"floor": "tiles/src/school_yardconcrete_mid.png",
 				"wood": "tiles/src/wood_mid.png",
 				"background": "tiles/src/school_plaster_mid.png"
+			},
+			"scaffold": {
+				"tones": ["outdoor"],
+				"stone": "tiles/src/school_waschbeton_light.png",
+				"floor": "tiles/src/school_yardconcrete_mid.png",
+				"wood": "tiles/src/wood_mid.png",
+				"background": "tiles/src/school_plaster_mid.png"
 			}
 		}
 	}

@@ -55,6 +55,7 @@ const SCENES := {
 	"seesaw": "res://scenes/seesaw.tscn",
 	"spout": "res://scenes/water_spout.tscn",
 	"prop": "res://scenes/prop.tscn",
+	"backwall": "res://scenes/backwall.tscn",
 }
 ## Object type -> parent node in the room.
 const PARENTS := {
@@ -486,6 +487,27 @@ func _build_object(room: Node2D, groups: Dictionary, climbables: Dictionary, obj
 			# at = the cell of the picture's top left corner.
 			node = _instance("spout", obj["name"])
 			node.position = Vector2(c * TILE, r * TILE)
+		"backwall":
+			# at = top left cell, size = columns,rows. Lies right above the background layer, below the
+			# facade and the tiles (created on first use, so rooms without one stay as they were).
+			var cells := _vec(args.get("size", "1,1"))
+			if cells.x < 1 or cells.y < 1 or c + cells.x > COLS or r + cells.y > ROWS:
+				return "the back wall %d,%d size %d,%d leaves the room (%d x %d cells)" % [c, r, cells.x, cells.y, COLS, ROWS]
+			args.erase("size")
+			node = _instance("backwall", obj["name"])
+			node.position = Vector2(c * TILE, r * TILE)
+			node.size = cells * TILE
+			var tone: String = args.get("tone", "mid")
+			if not ResourceLoader.exists(node.texture_path(args.get("texture", node.texture), tone)):
+				return "texture %s not found" % node.texture_path(args.get("texture", node.texture), tone)
+			var holder := room.get_node_or_null("Backwalls")
+			if holder == null:
+				holder = Node2D.new()
+				holder.name = "Backwalls"
+				_add(room, room, holder)
+				room.move_child(holder, room.get_node("Background").get_index() + 1)
+			_add(room, holder, node)
+			return _apply(node, args)
 		"gate":
 			node = _instance("gate", obj["name"])
 			node.position = Vector2(c * TILE, r * TILE)
