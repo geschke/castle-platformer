@@ -31,7 +31,7 @@ Controls
   not all of them turn up in every game.
 
 Save games
-  They are in %APPDATA%\CastlePlatformer (paste that into the Explorer address bar).
+  They are in %APPDATA%\CastlesAndThings (paste that into the Explorer address bar).
   You can simply delete the folder to start fresh. Several people can play on one PC:
   each picks a player name in the main menu and gets their own save games.
   Nothing is ever sent anywhere.
@@ -81,7 +81,7 @@ Steuerung
   sind in jedem Spiel dabei.
 
 Spielstände
-  Sie liegen in %APPDATA%\CastlePlatformer (in die Adresszeile des Explorers
+  Sie liegen in %APPDATA%\CastlesAndThings (in die Adresszeile des Explorers
   einfügen). Den Ordner kann man einfach löschen, dann fängt alles neu an. Mehrere
   Leute können an einem PC spielen: jeder wählt im Hauptmenü einen Spielernamen und
   hat eigene Spielstände. Es wird nichts verschickt.

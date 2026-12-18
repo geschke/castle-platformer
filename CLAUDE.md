@@ -1995,7 +1995,7 @@ Ein eigener Commit auf Englisch. Am Ende Ralf sagen, worauf er achten soll (Grö
 
 **Stand nach dem Bau:** `./tools/export.ps1` baut `build/CastlePlatformer-<Version>-windows-x64.zip` (exe ca. 171 MB, ZIP ca. 101 MB,
 davon ca. 109 MB Engine). Geprüft: entpackt außerhalb des Projekts gestartet, keine Fehler im Log, Musik, Credits (also `credits.txt`),
-Titelbild, Hauptmenü mit unscharfem Hintergrund und Version, deutsche Systemsprache, Speicherordner `%APPDATA%\CastlePlatformer`.
+Titelbild, Hauptmenü mit unscharfem Hintergrund und Version, deutsche Systemsprache, Speicherordner `%APPDATA%\CastlePlatformer` (seit 18.12.2026 `%APPDATA%\CastlesAndThings`, Ralf: die Teststände sind egal).
 Abweichungen und Funde:
 - `include_filter="*.txt, *.json"` (auch `assets/doors/doors.json` wird per `FileAccess` gelesen), `exclude_filter` zusätzlich `build/*`
   (sonst packt `*.txt` die Ausgabe des letzten Exports mit ein); das Skript legt außerdem `build/.gdignore` an.
@@ -2640,7 +2640,7 @@ Reihenfolge (mit Ralf abgestimmt, Stand 21.11.2026).
     feste Tastentext in der Eingangshalle durch die Tastenübersicht (kurz beim Start, H, Pausenmenü „Help“).
 
 18. ~~**Spielname „Castles and Things“ umsetzen**~~ Erledigt 05.12.2026 (Titelbild per Screenshot gegen die Vorlage geprüft; Ralf schaut es sich an). (Ralf 04.12.2026, Name steht fest; Untertitel „Arnold Takes a Walk“). Nur der **Anzeigename** ändert sich, nicht der Ordner, nicht das Repo, nicht der Speicherordner:
-    1. `project.godot`: `config/name="Castles and Things"` (ohne „(Arbeitstitel)“). Der Fenstertitel zeigt dann den neuen Namen. **`config/custom_user_dir_name="CastlePlatformer"` bleibt unverändert**, sonst gehen Spielstände verloren.
+    1. `project.godot`: `config/name="Castles and Things"` (ohne „(Arbeitstitel)“). Der Fenstertitel zeigt dann den neuen Namen. **`config/custom_user_dir_name="CastlePlatformer"` bleibt unverändert (später doch umgestellt, 18.12.2026: `CastlesAndThings`)**, sonst gehen Spielstände verloren.
     2. `README.md` (Überschrift), Kopfzeile von `CLAUDE.md`, `export_presets.cfg` (`application/product_name` und `file_description`), `tools/export/README-PLAYER.txt` bzw. der Ersatz `{GAME}` in `tools/export.ps1`: Anzeigename „Castles and Things“.
     3. `tools/export.ps1`: `$GameName = "CastlesAndThings"` (Dateiname ohne Leerzeichen für EXE und ZIP). Die Ersetzung `{GAME}` bekommt den Anzeigenamen mit Leerzeichen, nicht `$GameName`. Der alte Ordner `build/CastlePlatformer-…` bleibt liegen, wird nicht gelöscht.
     4. Titelbild: `SUBTITLE := "Arnold Takes a Walk"`, Titel in zwei Zeilen („Castles“ / „and Things“) in **Cinzel Decorative**, Untertitel schlicht, rechtsbündig, **Hut frei**; Schriften, Maße und Vorlage stehen im Abschnitt „Titel-Schriftzug als Overlay“ (Punkte 4 und 5), sie ersetzen dort die älteren Angaben „Größe 96“ und „Untertitel 32“. Der Titel bleibt mit `fit_font_size` gegen zu große Breite abgesichert. Bild anschauen und Ralf zeigen (Screenshot), bevor es als fertig gilt; nicht blind raten.

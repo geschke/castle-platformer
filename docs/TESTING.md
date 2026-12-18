@@ -47,7 +47,7 @@ When you test a build, a short note helps a lot:
 - the version (bottom right in the main menu),
 - what you did and what went wrong (or what felt wrong: too hard, too empty, a jump that is not fair),
 - the room number from the debug overlay,
-- the save game, if it is about a state you cannot easily reach again (the files are in `%APPDATA%\CastlePlatformer`,
+- the save game, if it is about a state you cannot easily reach again (the files are in `%APPDATA%\CastlesAndThings`,
   see [DEVELOPMENT.md](DEVELOPMENT.md)); to start completely fresh, delete that folder.
 
 Things that are deliberately rough at the moment: some sound effects are placeholders (ugly on purpose), and texts

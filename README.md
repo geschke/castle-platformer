@@ -48,7 +48,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 ### Save games
 
 The game saves by itself when you change rooms, every 30 seconds and when you quit (three rotating slots per building).
-Save games live in `%APPDATA%\CastlePlatformer`, one folder per player profile. Delete the folder to start fresh.
+Save games live in `%APPDATA%\CastlesAndThings`, one folder per player profile. Delete the folder to start fresh.
 
 ## Documentation
 
